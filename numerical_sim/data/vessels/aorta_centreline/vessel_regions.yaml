@@ -1,3 +1,10 @@
+# Wall moduli and territories copied from i4h-digital-twin patient_digital_twin.vessels.TERRITORY_STIFFNESS,
+# as its bundle export writes them (the twin sets stiffness; the simulation consumes it). The regions are
+# coarse VMTK branches, so each takes a territory value: the trunk and arch outlets (brachiocephalic,
+# common carotid, subclavian) are aortic, 400 kPa; the iliac/femoral paths from the femoral ends to the
+# aortic bifurcation, in typical anatomy mostly external iliac and femoral, are peripheral, 800 kPa.
+# Wang & Parker 2004, Table 1, doi:10.1016/j.jbiomech.2003.09.007. The case's mesh is not a segmented
+# patient, so this split is an assignment, not a measurement.
 schema_version: 1
 default: unassigned
 branches:
@@ -13,3 +20,13 @@ branches:
   9: arch_outlets
   10: arch_outlets
   11: arch_outlets
+young_modulus_kpa:
+  right_iliac_femoral: 800.0
+  aortic_trunk: 400.0
+  left_iliac_femoral: 800.0
+  arch_outlets: 400.0
+territory:
+  right_iliac_femoral: peripheral
+  aortic_trunk: aortic
+  left_iliac_femoral: peripheral
+  arch_outlets: aortic
