@@ -21,6 +21,9 @@ DIRECT_REGIONS = dict(
     curvature_y=0.0,
 )
 PBD_REGIONS = dict(stretch=1.0, bend=1.0, twist=1.0)
+# Wall modulus the shipped vessel PBD settings stand for: the aorta, on which they were tuned (i4h-digital-twin's
+# aortic territory value). Regions with a sidecar modulus start bend and twist at modulus / reference.
+REFERENCE_YOUNG_MODULUS_KPA = 400.0
 
 
 def geometry(body, backend):
@@ -384,7 +387,7 @@ def declare_rod_direct_material(scene, body, *, system_id="rod_direct_material")
 
 
 def declare_rod_pbd_material(scene, body, *, system_id="rod_pbd_material", radius_weighting=False,
-                             reference_young_modulus_kpa=None):
+                             reference_young_modulus_kpa=REFERENCE_YOUNG_MODULUS_KPA):
     settings = dict(radius_weighting=radius_weighting, reference_young_modulus_kpa=reference_young_modulus_kpa)
     defer_declaration(scene, system_id, publish_material, dict(body=body, backend="pbd", settings=settings))
 
@@ -428,7 +431,9 @@ def publish_material(scene, declarations, system_id, *, body, backend, settings,
     r = Record(scene, declarations, system_id, body)
     r.backend, r.shared = backend, shared
     r.signature = body_signature(body, backend)
-    r.defaults = region_defaults(membership, backend, settings.get("reference_young_modulus_kpa"))
+    # PBD consumes sidecar moduli by default; an explicit null reference keeps every multiplier at 1.
+    reference = settings.get("reference_young_modulus_kpa", REFERENCE_YOUNG_MODULUS_KPA if backend == "pbd" else None)
+    r.defaults = region_defaults(membership, backend, reference)
     r.add("edge", Owner.MODEL, wp.int32, membership.edge)
     for key, value in r.defaults.items():
         r.add(

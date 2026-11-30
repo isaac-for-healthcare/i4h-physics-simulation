@@ -387,3 +387,74 @@ def test_reference_modulus_sets_initial_and_restored_bend_twist():
         modulus_sim({'aorta': 400, 'vein': 20}, 30)
     with pytest.raises(ValueError, match='positive'):
         modulus_sim({'aorta': 400}, 0)
+
+
+def test_territory_templates_resolve_region_moduli():
+    from i4h_endoluminal.regions import territory_moduli
+
+    templates = territory_moduli()
+    # Elastic aorta < muscular medium arteries < coronary and intracranial arteries.
+    assert templates['aortic'] < templates['peripheral'] < min(templates['coronary'], templates['cerebral'])
+    sidecar = {'schema_version': 1, 'branches': {0: 'aorta', 1: 'lad', 2: 'mca', 3: 'iliac', 4: 'ivc'},
+               'territory': {'aorta': 'aortic', 'lad': 'coronary', 'mca': 'cerebral', 'iliac': 'peripheral'},
+               'young_modulus_kpa': {'iliac': 1600, 'ivc': 23}}  # an own modulus wins over the territory
+    names, _, moduli = vessel_regions(sidecar, {0, 1, 2, 3, 4})
+    assert moduli == {'aorta': templates['aortic'], 'lad': templates['coronary'], 'mca': templates['cerebral'],
+                      'iliac': 1600.0, 'ivc': 23.0}
+    assert 'unassigned' in names and 'unassigned' not in moduli
+    for bad in ({'other': 'aortic'}, {'aorta': 'renal'}, {'aorta': ['aortic']}, ['aortic']):
+        with pytest.raises(ValueError, match='territory'):
+            vessel_regions({'schema_version': 1, 'branches': {0: 'aorta'}, 'territory': bad}, {0})
+
+
+def test_territory_moduli_map_to_bend_and_twist_by_default():
+    from i4h_endoluminal.regions import territory_moduli
+    from i4h_physics.rod_storage import REFERENCE_YOUNG_MODULUS_KPA, region_defaults
+
+    templates = territory_moduli()
+    assert REFERENCE_YOUNG_MODULUS_KPA == templates['aortic']  # shipped vessel settings stand for the aorta
+    territories = ('aortic', 'peripheral', 'cerebral', 'coronary')
+    membership = RegionMembership(('unassigned', *territories), np.zeros(1, np.int32),
+                                  young_modulus_kpa={t: templates[t] for t in territories})
+    defaults = region_defaults(membership, 'pbd', REFERENCE_YOUNG_MODULUS_KPA)
+    expected = np.float32([1, 1, 2, 4, 3.7])  # 400, 800, 1600 and 1480 kPa over the 400 kPa reference
+    np.testing.assert_allclose(defaults['bend'], expected, rtol=1e-6)
+    np.testing.assert_allclose(defaults['twist'], expected, rtol=1e-6)
+    np.testing.assert_array_equal(defaults['stretch'], 1)
+
+    # A material declared without a reference consumes the moduli; an explicit None keeps every multiplier at 1.
+    scene = Scene('cuda:0', 1, (0, 0, 0))
+    body = add_centreline_tree(scene, 'vessel', [[0, 0, 0], [1, 0, 0], [2, 0, 0]], [[0, 1], [1, 2]], [1, 1, 1], 0)
+    body.regions = RegionMembership(('unassigned', 'aorta', 'lad'), np.array([1, 2], np.int32),
+                                    young_modulus_kpa={'aorta': templates['aortic'], 'lad': templates['coronary']})
+    declare_rod_pbd_material(scene, 'vessel', system_id='material')
+    declare_rod_pbd(scene, 'vessel', system_id='pbd')
+    scene.allocate()
+    RodPbdMaterial(scene, body='vessel', id='material')
+    np.testing.assert_allclose(body.region_properties.tables['bend'].numpy(), [[1, 1, 3.7]], rtol=1e-6)
+    _, _, plain = modulus_sim({'aorta': 400, 'vein': 20}, None)
+    assert (plain.region_properties.tables['bend'].numpy() == 1).all()
+
+
+def test_shipped_territory_templates_copy_the_digital_twin():
+    """The twin sets territory moduli; both shipped copies of the templates must match its table. The twin comparison
+    needs i4h-digital-twin installed, or I4H_DIGITAL_TWIN set to its checkout (only vessels.py is loaded)."""
+    import importlib.util
+    import os
+    from pathlib import Path
+
+    from i4h_endoluminal.regions import TEMPLATES, territory_moduli
+
+    shipped = Path(__file__).resolve().parents[2] / 'data' / 'vessels' / 'vascular_templates.yaml'
+    assert shipped.read_bytes() == TEMPLATES.read_bytes()
+    templates = territory_moduli()
+    assert templates == {'aortic': 400.0, 'peripheral': 800.0, 'cerebral': 1600.0, 'coronary': 1480.0}
+    checkout = os.environ.get('I4H_DIGITAL_TWIN')
+    if checkout:
+        spec = importlib.util.spec_from_file_location(
+            'twin_vessels', Path(checkout) / 'patient-digital-twin' / 'patient_digital_twin' / 'vessels.py')
+        twin = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(twin)
+    else:
+        twin = pytest.importorskip('patient_digital_twin.vessels', reason='set I4H_DIGITAL_TWIN or install the twin')
+    assert templates == {t: v.young_modulus_kpa for t, v in twin.TERRITORY_STIFFNESS.items()}
