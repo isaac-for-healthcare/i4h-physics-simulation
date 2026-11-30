@@ -1050,11 +1050,12 @@
     "size": 960,
     "source": "Copy of numerical_sim/data/vessels/vascular_templates.yaml: i4h-digital-twin patient_digital_twin.vessels.TERRITORY_STIFFNESS moduli (Wang & Parker 2004; Alastruey et al. 2007; Seo et al. 2020)",
     "owner": "NVIDIA",
-    "license": null,
-    "redistribution_status": "unapproved",
+    "license": "Apache-2.0",
+    "redistribution_status": "approved",
     "evidence": [
       "git:f8b5b89:numerical_sim/physics/src/i4h_physics/data/vessels/vascular_templates.yaml",
-      "Owner decision: NVIDIA, 2026-11-30; byte-identical to the data copy (tests/runtime/test_regions.py)"
+      "Owner decision: NVIDIA, 2026-11-30; byte-identical to the data copy (tests/runtime/test_regions.py)",
+      "Owner approval: Apache-2.0 redistribution, matching the data copy, on 2026-11-30."
     ]
   },
   {
