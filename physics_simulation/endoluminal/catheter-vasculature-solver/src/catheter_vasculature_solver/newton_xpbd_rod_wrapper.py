@@ -145,8 +145,8 @@ class NewtonXPBDRodSolver:
         config: Full :class:`RodConfig` (geometry, material, solver sections).
         num_envs: Number of parallel rod environments (≥ 1).  When > 1, Newton batched
             kernels are used automatically.
-        solver_backend: Newton backend string, e.g. ``\"block_thomas\"``, ``\"split_thomas\"``,
-            ``\"block_jacobi\"``, ``\"banded_cholesky\"``.
+        solver_backend: ``block_thomas``, ``split_thomas`` or ``banded_cholesky``.
+            ``block_jacobi`` is unqualified and raises ValueError.
         floor_z: Floor plane Z for Newton kernel, or ``None`` to disable floor collision.
         add_ground_plane: If ``True``, call ``builder.add_ground_plane()`` before finalize.
         initial_z: Initial height of the rod centerline (world Z).
@@ -162,6 +162,8 @@ class NewtonXPBDRodSolver:
         add_ground_plane: bool = False,
         initial_z: float = 1.0,
     ):
+        if solver_backend == "block_jacobi":
+            raise ValueError("block_jacobi is not qualified; use block_thomas (NVBug 7048540)")
         self.config = config or RodConfig()
         if num_envs < 1:
             raise ValueError(f"num_envs must be >= 1, got {num_envs}")

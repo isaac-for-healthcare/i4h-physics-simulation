@@ -60,3 +60,20 @@ region's bend and twist from the bundle's wall moduli, add
 ## Catheter and guidewire validation
 
 [Bench and phantom results](CATH_GDWR_VALIDATION.md) · [Reproduce the measurements](validation/README.md)
+
+### Environment isolation
+
+Compare an uncommanded environment against its own zero-command trajectory with
+the same initial state, step count, timestep and execution mode. Motion relative
+to the initial state may be settling; it does not by itself establish command
+leakage. The existing regression ceiling is `atol=1e-3, rtol=1e-4`, applied
+componentwise to positions in **case-coordinate units**, using NumPy's
+`abs(actual - baseline) <= atol + rtol * abs(baseline)` rule. This is a numerical
+regression ceiling, not a physical millimetre accuracy claim.
+
+`tests/runtime/test_rods.py::test_aorta_env_isolation` exercises static, shell and
+centreline anatomy at 60 and 100 steps, eager and captured, with commands only in
+environment 0. It compares environment 1's catheter and deformable anatomy with
+the matched baseline. Masked resets separately require exact preservation of
+unselected environments. See the [catheter control qualification](catheter-control-qualification.md)
+for insertion acceptance limits and measured results.

@@ -785,8 +785,9 @@ class SolverXPBDRod(SolverBase):
 
     - ``"block_thomas"``: Block Thomas algorithm for 6x6 block-tridiagonal systems (default).
     - ``"split_thomas"``: Split into two 3x3 block-tridiagonal systems (stretch + darboux).
-    - ``"block_jacobi"``: Block-diagonal Jacobi (ignores coupling between edges).
     - ``"banded_cholesky"``: Dense banded Cholesky for banded JMJT matrix.
+
+    i4h rejects the unqualified global ``block_jacobi`` backend (NVBug 7048540).
 
     Args:
         model: The Newton model containing rod data.
@@ -816,6 +817,8 @@ class SolverXPBDRod(SolverBase):
         deformable_iterations: int = 8,
         deformable_relaxation: float = 1.0,
     ):
+        if solver_backend == DIRECT_SOLVE_BLOCK_JACOBI:
+            raise ValueError("block_jacobi is not qualified; use block_thomas (NVBug 7048540)")
         super().__init__(model)
         if solver_backend not in DIRECT_SOLVE_BACKENDS:
             raise ValueError(

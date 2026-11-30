@@ -64,7 +64,6 @@ XPBD_DIRECT_SOLVE_BANDED_CHOLESKY = "banded_cholesky"
 XPBD_DIRECT_SOLVE_BACKENDS = (
     XPBD_DIRECT_SOLVE_BLOCK_THOMAS,
     XPBD_DIRECT_SOLVE_SPLIT_THOMAS,
-    XPBD_DIRECT_SOLVE_BLOCK_JACOBI,
     XPBD_DIRECT_SOLVE_BANDED_CHOLESKY,
 )
 _XPBD_TILE = 64  # tiled Cholesky threshold (n_dofs <= _XPBD_TILE)
@@ -2708,6 +2707,8 @@ class XPBDRodSolver:
         solver_backend: str = XPBD_DIRECT_SOLVE_BLOCK_THOMAS,
         env_segment_lengths: Any = None,
     ):
+        if solver_backend == XPBD_DIRECT_SOLVE_BLOCK_JACOBI:
+            raise ValueError("block_jacobi is not qualified; use block_thomas (NVBug 7048540)")
         if num_envs < 1:
             raise ValueError(f"num_envs must be >= 1, got {num_envs}")
         if solver_backend not in XPBD_DIRECT_SOLVE_BACKENDS:
