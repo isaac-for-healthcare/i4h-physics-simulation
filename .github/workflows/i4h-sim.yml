@@ -42,3 +42,24 @@ jobs:
       - run: uv run --locked python examples/core_synthetic.py --device cpu  # steps rod/tet/fluid/contact and resets on CPU
       - run: uv build --all-packages
       - run: uv run --locked python scripts/check_artifacts.py dist  # package isolation, no data/, no file over 5 MB
+      - name: Check documented uv wheel installs (NVBug 7163738)
+        run: |
+          NEWTON_REQUIREMENT=$(uv run --locked python -c 'from importlib.metadata import requires; print(next(r for r in requires("i4h-physics") if r.startswith("newton @ ")))')
+          for guide in README.md examples/composition/README.md; do
+            grep -F -- "$NEWTON_REQUIREMENT" "$guide"
+          done
+          INSTALL_ROOT=$(mktemp -d)
+          uv venv --python 3.12.12 "$INSTALL_ROOT/composition"
+          uv pip install --python "$INSTALL_ROOT/composition/bin/python" \
+            dist/i4h_physics-*.whl dist/i4h_endoluminal-*.whl dist/i4h_surgical-*.whl
+          uv pip install --python "$INSTALL_ROOT/composition/bin/python" \
+            ./examples/composition "$NEWTON_REQUIREMENT"
+          uv pip check --python "$INSTALL_ROOT/composition/bin/python"
+          test -x "$INSTALL_ROOT/composition/bin/i4h-mount-example"
+          uv venv --python 3.12.12 "$INSTALL_ROOT/domain"
+          uv pip install --python "$INSTALL_ROOT/domain/bin/python" --find-links dist \
+            "i4h-endoluminal[usd]==0.9.0" "$NEWTON_REQUIREMENT"
+          uv pip check --python "$INSTALL_ROOT/domain/bin/python"
+          for environment in composition domain; do
+            "$INSTALL_ROOT/$environment/bin/python" -I -c 'from importlib.util import find_spec; from pathlib import Path; import sys; assert all(Path(find_spec(n).origin).is_relative_to(sys.prefix) for n in ("i4h_physics", "i4h_endoluminal", "newton"))'
+          done

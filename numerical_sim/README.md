@@ -46,6 +46,31 @@ There is no `i4h_sim` compatibility package. Assessment is constructed and advan
 Build members with `uv build --all-packages`. Use Python `>=3.12,<3.13`; development
 continues to pin Python 3.12.12 in the environment. Keep Warp 1.17.0 and Newton at revision `b70ad54` (1.9.0.dev0, pinned in `physics/pyproject.toml`); coupling uses MuJoCo Core and MuJoCo-Warp 4.0.1. See [Isaac Lab compatibility](isaaclab/README.md#isaac-lab-compatibility) for the host revision and required patches.
 
+## Install built packages with uv
+
+Run these commands from `numerical_sim/`, using a new environment path:
+
+```bash
+uv build --all-packages
+uv venv --python 3.12.12 /tmp/i4h-domain
+uv pip install --python /tmp/i4h-domain/bin/python --find-links dist \
+  "i4h-endoluminal[usd]==0.9.0" \
+  "newton @ git+https://github.com/newton-physics/newton.git@b70ad54cfcaf7570907d3a3aad6c60acc7443c33"
+uv pip check --python /tmp/i4h-domain/bin/python
+```
+
+The explicit Newton requirement is necessary when uv selects `i4h-physics` by
+name, including through `--find-links`: its wheel metadata contains a Git URL
+dependency. uv rejects that transitive URL unless it is also supplied as a direct
+requirement or constraint (NVBug 7163738). Installing the physics wheel by filename
+works, but a later install that resolves it by name must supply the URL again.
+Keep that URL equal to the qualified pin in `physics/pyproject.toml`; this
+workaround does not change the dependency or make the wheels publishable to PyPI.
+See [uv's URL dependency rules](https://docs.astral.sh/uv/pip/compatibility/#transitive-url-dependencies)
+and the [external composition example](examples/composition/README.md) for its
+complete install sequence. Moving to an index-hosted Newton release requires
+separate compatibility qualification.
+
 Camera observations are owned by Isaac Lab and require neither standalone nor the bridge.
 Shared helpers live in `i4h_host`; neither host depends on the other. See
 [split migration](DOCUMENTATION.md) for moved Python symbols and launchers.
