@@ -204,9 +204,11 @@ The loader applies configured scale/rotation/translation numerically. These
 case-specific comments do not establish a common physical conversion across assets
 or settle QA's physical-unit concern. Report **case-coordinate units**; no definitive
 millimetre conversion, geometry rescaling or mechanics change is made for rc3.
-Regional coefficients in `instrument_regions.yaml` and `vascular_templates.yaml`
-are uncalibrated numerical defaults. No physical calibration reference has yet been
-selected; calibration and its acceptance criteria remain owner decisions.
+Regional coefficients in `instrument_regions.yaml` are uncalibrated numerical
+defaults. Vessel regions take literature wall moduli that i4h-digital-twin sets
+(`vascular_templates.yaml` copies its territory values); the mapping to PBD
+multipliers is relative to the modulus the aorta settings stand for and has no
+measured acceptance criterion (see `endoluminal/vessel-regions.md`).
 
 ## 4. Parity tolerances (catheter, F5)
 

@@ -1,5 +1,12 @@
 # Vessel regions and material properties
 
+i4h-digital-twin sets vessel wall stiffness and this simulation consumes it. The
+vessel region sidecar (`vessel_regions.yaml`, below) is the contract between them:
+the twin writes each region's wall Young's modulus and arterial territory, and the
+`rod_pbd_material` system turns moduli into regional PBD multipliers. The simulation
+holds no stiffness values of its own; `vascular_templates.yaml` is a tested copy of
+the twin's territory table.
+
 `aorta_centreline` ships four coarse groups: right iliac/femoral (branch 0),
 aortic trunk (1), left iliac/femoral (2), and arch outlets (3–11). The configured
 right-femoral entry identifies branch 0. Arch outlets deliberately carry no more
@@ -11,7 +18,8 @@ array layout (see the [endoluminal README](../endoluminal/README.md#vessel-centr
 `vessel_regions.yaml` names the regions. The centreline's `vessel_regions.yaml` is
 the default; `assets.aorta.centreline.regions` may replace it with an inline mapping
 or a YAML file path. File paths are relative to the process working directory, not
-the case; `${DATA}` expands from explicit `--data` or `I4H_DATA`. The shipped sidecar is:
+the case; `${DATA}` expands from explicit `--data` or `I4H_DATA`. The shipped sidecar
+(its header comment omitted) is:
 
 ```yaml
 schema_version: 1
@@ -29,10 +37,27 @@ branches:
   9: arch_outlets
   10: arch_outlets
   11: arch_outlets
+young_modulus_kpa:
+  right_iliac_femoral: 800.0
+  aortic_trunk: 400.0
+  left_iliac_femoral: 800.0
+  arch_outlets: 400.0
+territory:
+  right_iliac_femoral: peripheral
+  aortic_trunk: aortic
+  left_iliac_femoral: peripheral
+  arch_outlets: aortic
 ```
 
+Its moduli and territories are copied from the twin's territory table, as the twin's
+export would write them. The mesh is not a segmented patient, so each coarse region
+takes a territory value: the trunk and arch outlets (brachiocephalic, common carotid
+and subclavian arteries) are aortic; each iliac/femoral group, from a femoral end to
+the aortic bifurcation and in typical anatomy mostly external iliac and femoral, is
+peripheral.
+
 Version 1 allows only `schema_version`, `default`, `branches` and the optional
-`young_modulus_kpa` (below). Region names must be nonempty strings. `default` is
+`young_modulus_kpa` and `territory` (below). Region names must be nonempty strings. `default` is
 optional and defaults to `unassigned`; `branches` defaults to an empty mapping.
 Keys are the integer region IDs of `centerline_regions.npy` (the string "0"
 differs from 0); a bundle's own sidecar may also list vessels without centreline
@@ -44,37 +69,70 @@ A `rod_pbd_material` system must precede the matching `rod_pbd` solver.
 Each regional stretch multiplier multiplies the solver's stretch setting and
 layout scale. Bend and twist use the harmonic average of the adjoining regional
 values, multiplied by their solver settings (and the bend layout scale).
-Radius weighting is disabled in this case. All regional values start at 1.
-These are numerical PBD multipliers, not material moduli. Calibration is deferred.
+Radius weighting is disabled in this case. The multipliers are numerical PBD
+factors, not material moduli; each region's initial values come from its modulus.
 
-A sidecar may also give each region a wall Young's modulus in kPa. Patient bundles
-from i4h-digital-twin write one (`vessel_regions.yaml`) with literature defaults per
-segmented vessel; their region IDs are the centreline's branch IDs:
+## Wall moduli and territories
+
+A sidecar may give each region a wall Young's modulus in kPa and an arterial
+territory. Patient bundles from i4h-digital-twin write both with literature
+defaults per segmented vessel; their region IDs are the centreline's branch IDs:
 
 ```yaml
 schema_version: 1
 default: unassigned
 branches: {0: aorta, 1: iliac_artery_right, 2: iliac_artery_left}
 young_modulus_kpa: {aorta: 400.0, iliac_artery_right: 400.0, iliac_artery_left: 400.0}
+territory: {aorta: aortic, iliac_artery_right: aortic, iliac_artery_left: aortic}
 ```
 
-Names must be regions of the same sidecar, and values positive and finite. The
-moduli only take effect when the `rod_pbd_material` sets
-`reference_young_modulus_kpa`: each region with a modulus then starts with bend and
-twist multipliers of its modulus over the reference, and stretch stays 1. Regions
-without a modulus, such as `unassigned`, keep 1. A ratio above the multiplier limit
-of 10 fails at declaration. Set the reference to the modulus the solver settings
-were tuned for, so that region keeps them:
+Names in either mapping must be regions of the same sidecar; moduli must be positive
+and finite, and territories one of `vascular_templates.yaml`. A region's modulus is
+its `young_modulus_kpa` entry, else its territory's template modulus; a region with
+neither, such as `unassigned`, has none. An own modulus wins, as for the internal
+iliac artery, which Wang & Parker give 1600 kPa within the peripheral territory.
+
+The territory templates copy `patient_digital_twin.vessels.TERRITORY_STIFFNESS`:
+
+| Territory | E (kPa) | Twin's vessels | Source |
+| --- | --- | --- | --- |
+| `aortic` | 400 | Aorta, brachiocephalic trunk, common carotid, subclavian, renal, common iliac | Wang & Parker 2004, Table 1, [doi:10.1016/j.jbiomech.2003.09.007](https://doi.org/10.1016/j.jbiomech.2003.09.007) |
+| `peripheral` | 800 | Cervical internal and external carotid, vertebral, external iliac, femoral, popliteal, other arteries | Wang & Parker 2004, Table 1 |
+| `cerebral` | 1600 | Basilar, middle, anterior and posterior cerebral, communicating arteries | Alastruey et al. 2007, Table 1, [doi:10.1016/j.jbiomech.2006.07.008](https://doi.org/10.1016/j.jbiomech.2006.07.008) |
+| `coronary` | 1480 | Left and right coronary, left main, LAD, LCx | Seo et al. 2020, [doi:10.1002/cnm.3351](https://doi.org/10.1002/cnm.3351), from the tensile tests of Karimi et al. 2013, [doi:10.1016/j.msec.2013.02.016](https://doi.org/10.1016/j.msec.2013.02.016) |
+
+`tests/runtime/test_regions.py` checks that both shipped copies of the templates
+match; with `I4H_DIGITAL_TWIN` set to an i4h-digital-twin checkout, or the twin
+installed, it also checks them against the twin's table.
+
+## From modulus to multipliers
+
+`rod_pbd_material` starts each region that has a modulus with bend and twist
+multipliers of its modulus over `reference_young_modulus_kpa`; stretch stays 1. The
+reference defaults to 400 kPa, the aortic value, because the shipped vessel PBD
+settings were tuned on the aorta: an aortic region keeps them, a peripheral one
+starts at 2, a coronary one at 3.7 and a cerebral one at 4. Regions without a
+modulus keep 1. A ratio above the multiplier limit of 10 fails at declaration. Set
+the reference to the modulus other solver settings were tuned for, or set it to
+`null` to keep every multiplier at 1:
 
 ```yaml
 - type: rod_pbd_material
   id: vessel_material
   body: aorta
-  reference_young_modulus_kpa: 400
+  reference_young_modulus_kpa: 400   # the default; null ignores the sidecar moduli
 ```
 
-This linear mapping is a first-order default, not a calibration: it ignores wall
-thickness and radius (see `radius_weighting`).
+The mapping is linear in the modulus and its limits are deliberate. A thin-walled
+tube of radius r and wall thickness h has bending stiffness E·πr³h and torsional
+stiffness G·2πr³h; the multiplier carries only E. With `radius_weighting` the solver
+also scales bend and twist by (r/r_max)³, which assumes one wall thickness for the
+whole tree; without it, radius plays no part. Wall thickness is not modelled: the
+sources' h/r ratios (0.11 to 0.14 for the aorta and 0.25 for intracranial arteries
+in Alastruey et al., Table 1) are not applied. Stretch stays 1: axial wall
+stiffness is not mapped. The moduli are literature values
+for young adults at about 100 mmHg, not patient measurements; arteries stiffen with
+age. No bench or patient measurement has been compared with the resulting motion.
 
 The existing physics API edits regional tables between steps:
 
