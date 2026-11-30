@@ -111,10 +111,13 @@ installed, it also checks them against the twin's table.
 multipliers of its modulus over `reference_young_modulus_kpa`; stretch stays 1. The
 reference defaults to 400 kPa, the aortic value, because the shipped vessel PBD
 settings were tuned on the aorta: an aortic region keeps them, a peripheral one
-starts at 2, a coronary one at 3.7 and a cerebral one at 4. Regions without a
-modulus keep 1. A ratio above the multiplier limit of 10 fails at declaration. Set
-the reference to the modulus other solver settings were tuned for, or set it to
-`null` to keep every multiplier at 1:
+starts at 2, a coronary one at 3.7 and a cerebral one at 4. Veins in a twin bundle
+start far below 1: about 0.05 to 0.17 for the systemic veins (inferior vena cava
+0.0575, any unlisted vein 0.125), and 0.65 for pulmonary vessels. They bend and
+twist much more freely than the aorta settings, and no venous case has been run
+with them. Regions without a modulus keep 1. A ratio above the multiplier limit of
+10 fails at declaration. Set the reference to the modulus other solver settings were
+tuned for, or set it to `null` to keep every multiplier at 1:
 
 ```yaml
 - type: rod_pbd_material
@@ -133,6 +136,15 @@ in Alastruey et al., Table 1) are not applied. Stretch stays 1: axial wall
 stiffness is not mapped. The moduli are literature values
 for young adults at about 100 mmHg, not patient measurements; arteries stiffen with
 age. No bench or patient measurement has been compared with the resulting motion.
+
+A multiplier scales a PBD coefficient, which is not a compliance. In a pinned
+cantilever with small deflection, at the aorta case's settings (bend and twist 0.1,
+4 sweeps), static bend stiffness followed the multiplier to within about 12 % from
+0.06 to 4: a multiplier of 2 gave 1.9 to 2.1 times the stiffness, 4 gave 3.5 to 3.8.
+The stiffness a coefficient gives depends on the timestep, though: each doubling of
+`substeps` made the same coefficient about four times stiffer. Changing `dt` or
+`substeps` therefore changes every region's stiffness, and the shipped coefficients
+stand for the aorta only at the shipped timestep.
 
 The existing physics API edits regional tables between steps:
 
