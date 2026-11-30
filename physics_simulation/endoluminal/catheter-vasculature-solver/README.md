@@ -49,6 +49,12 @@ pip install -e .
 
 That is all you need for `XPBDRodSolver` and `CathRodSolver`, which are the supported solvers.
 
+`block_thomas` remains the default backend. Public constructors reject
+`solver_backend="block_jacobi"` with `ValueError`: this backend is not qualified
+and can diverge to enormous finite positions (NVBug 7048540). Use `block_thomas`.
+The internal local-block contact solve is unchanged; selecting the rejected
+global backend is a separate operation.
+
 ### Optional Newton bridge
 
 For `NewtonXPBDRodSolver`, `NewtonCathRodSolver` and the Isaac Lab managers:
@@ -224,6 +230,32 @@ solver = CathRodSolver(
 ```
 
 This integration is optional: the solver package remains fully usable without digital twin inputs.
+
+### Track-guided insertion acceptance
+
+For NVBug 7048555, qualify a straight hard guide with gravity, rotation, bending
+commands and wall collision disabled. Initialize the rod along the guide and
+measure every completed frame through insertion, hold and withdrawal. The
+regression bars are root axial advance error <= `1e-5` and guided-shaft distance
+from the line <= `1e-4`, in case-coordinate units. Expected root advance is the
+time integral of the commanded proximal velocity. The legacy API has no separate
+integrated-target observation; the numerical control's target integration is
+additionally checked within `1e-4`.
+
+Exclude the root and configured free distal nodes from the shaft metric, and
+check the root separately. A shaft node must currently lie inside the guide's
+axial interval to participate; no eligible shaft nodes is a failed fixture.
+These bars are numerical regressions, not physically calibrated accuracy claims.
+The [catheter control qualification](../../../numerical_sim/endoluminal/catheter-control-qualification.md)
+records the approved fixtures, limits and results. From the
+repository root, with the locked numerical environment installed:
+
+```bash
+PYTHONPATH=physics_simulation/endoluminal/catheter-vasculature-solver/src numerical_sim/.venv/bin/python numerical_sim/scripts/qualify_track_insertion.py --device cuda:0 --output numerical_sim/.tmp_tests/track-insertion.json
+```
+
+The command covers one/two environments, +X and rotated/translated guides,
+eager/captured execution on CUDA, and returns nonzero if any phase fails.
 
 ## Vessel deformation
 

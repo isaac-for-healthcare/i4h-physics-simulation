@@ -503,16 +503,27 @@ def test_aorta_catheter_resting_outside_keeps_its_entry_open(keep_open):
 
 
 @needs_vessels
-def test_aorta_env_isolation():
-    sim = load_case("aorta_static", envs=2)
+@pytest.mark.parametrize("case", ["aorta_static", "aorta_shell", "aorta_centreline"])
+@pytest.mark.parametrize("graph", [False, True])
+@pytest.mark.parametrize("steps", [60, 100])
+def test_aorta_env_isolation(case, graph, steps, record_property):
+    sim = load_case(case, envs=2)
+    sim.cuda_graph = graph
+    sim.prepare()
     scene, body = sim.scene, sim.scene.body("catheter")
-    run_rates(sim, 100, np.zeros((2, 3), np.float32))
-    baseline = scene.view(scene.q, body).numpy().copy()
+    run_rates(sim, steps, np.zeros((2, 3), np.float32))
+    baseline = {b.name: scene.field("q", b).numpy()[1].copy() for b in scene.bodies}
     sim.reset()
-    run_rates(sim, 100, np.float32([[1.0, 0.5, 0.5], [0.0, 0.0, 0.0]]))
+    run_rates(sim, steps, np.float32([[1.0, 0.5, 0.5], [0.0, 0.0, 0.0]]))
     q = scene.view(scene.q, body).numpy()
-    assert np.allclose(q[1], baseline[1], rtol=1e-4, atol=1e-3), "controls in env 0 leaked into env 1"
-    assert q[0, 0, 0] > 0.5, "env 0 did not insert"
+    for b in scene.bodies:
+        actual = scene.field("q", b).numpy()[1]
+        record_property(f"{b.name}_env1_max_abs_difference", float(np.abs(actual - baseline[b.name]).max()))
+        # Preserve the existing ceiling. Compare with a matched zero-command
+        # trajectory, not the initial state: a resting anatomy may still settle.
+        np.testing.assert_allclose(actual, baseline[b.name], rtol=1e-4, atol=1e-3,
+                                   err_msg=f"controls in env 0 leaked into env 1's {b.name}")
+    assert q[0, 0, 0] > 0.4 * steps * sim.dt, "env 0 did not insert"
 
 
 @needs_vessels

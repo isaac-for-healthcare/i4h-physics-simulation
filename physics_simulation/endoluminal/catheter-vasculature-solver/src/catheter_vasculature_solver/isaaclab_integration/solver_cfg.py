@@ -46,7 +46,8 @@ class XPBDRodSolverCfg(NewtonSolverCfg):
     solver_type: str = "xpbd_rod"
 
     # Direct-solve backend and damping (see XPBDRodSolver)
-    solver_backend: Literal["block_thomas", "split_thomas", "block_jacobi", "banded_cholesky"] = (
+    # block_jacobi is unqualified and rejected at construction (NVBug 7048540).
+    solver_backend: Literal["block_thomas", "split_thomas", "banded_cholesky"] = (
         "block_thomas"
     )
     linear_damping: float = 0.01

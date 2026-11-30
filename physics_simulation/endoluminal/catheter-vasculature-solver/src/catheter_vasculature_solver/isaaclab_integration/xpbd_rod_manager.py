@@ -73,6 +73,8 @@ class NewtonXPBDRodManager(NewtonManager):
 
     @classmethod
     def _resolve_rod(cls, model: "Model", solver_cfg: XPBDRodSolverCfg) -> "XPBDRodSolver":
+        if solver_cfg.solver_backend == "block_jacobi":
+            raise ValueError("block_jacobi is not qualified; use block_thomas (NVBug 7048540)")
         if cls._rod is not None:
             return cls._rod
         if cls._rod_factory is not None:
