@@ -1024,7 +1024,7 @@
     "sha256": "1e363bbb142f5bf70ca7e4a7e8af77ac5047dded81f298f98df822c43b2f728a",
     "size": 960,
     "source": "Created by Przemyslaw Korzeniowski; neutral coefficients replaced by i4h-digital-twin patient_digital_twin.vessels.TERRITORY_STIFFNESS moduli (Wang & Parker 2004; Alastruey et al. 2007; Seo et al. 2020)",
-    "owner": "Przemyslaw Korzeniowski",
+    "owner": "NVIDIA",
     "license": "Apache-2.0",
     "redistribution_status": "approved",
     "evidence": [
