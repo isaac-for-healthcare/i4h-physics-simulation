@@ -55,9 +55,13 @@ def debug_log_interval(environ=None) -> int | None:
 
     Reading the harvested wrench means copying it off the device, so the
     diagnostic is opt-in: two-way coupling runs silently unless
-    ``I4H_COUPLING_DEBUG`` asks for it. A truthy word turns it on at
-    :data:`DEFAULT_DEBUG_INTERVAL`, and a positive integer sets the step
-    interval directly, so ``=1`` reports every step and ``=200`` occasionally.
+    ``I4H_COUPLING_DEBUG`` asks for it. A truthy word (``1``, ``true``,
+    ``yes`` or ``on``) turns it on at :data:`DEFAULT_DEBUG_INTERVAL`, so ``=1``
+    reports every 60 steps, like ``=true``. Any other positive integer sets the
+    step interval directly: ``=200`` reports occasionally, and ``=01`` (which is
+    not the word ``1``) reports every step. The step number in a report counts
+    the manager's steps since the solver was built, so it keeps running across
+    episode resets.
 
     Args:
         environ: Mapping to read instead of ``os.environ``, for tests.
