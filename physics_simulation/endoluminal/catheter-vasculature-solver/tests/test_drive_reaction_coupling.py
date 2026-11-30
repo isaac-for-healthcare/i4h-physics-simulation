@@ -128,6 +128,12 @@ def test_an_integer_sets_the_step_interval() -> None:
     assert debug_log_interval({DEBUG_ENV_VAR: "200"}) == 200
 
 
+def test_the_documented_way_to_report_every_step_is_01_not_the_word_1() -> None:
+    """The docstring names ``=01``; ``=1`` is an on-word that gives the default interval (NVBug 7067729)."""
+    assert debug_log_interval({DEBUG_ENV_VAR: "1"}) == DEFAULT_DEBUG_INTERVAL
+    assert debug_log_interval({DEBUG_ENV_VAR: "01"}) == 1
+
+
 def test_nonsense_is_rejected_rather_than_ignored() -> None:
     """Silently ignoring it would look exactly like the flag not working."""
     with pytest.raises(ValueError, match="is not understood"):
