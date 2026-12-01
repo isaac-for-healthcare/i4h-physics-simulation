@@ -61,6 +61,10 @@ wall moduli ([vessel regions](vessel-regions.md)). The shipped
 
 [Bench and phantom results](CATH_GDWR_VALIDATION.md) · [Reproduce the measurements](validation/README.md)
 
+The [containment depth qualification](containment-qualification.md) enforces a
+fixed budget after every frame of the shell and centreline anatomy runs. It
+reports projection diagnostics and any failed case explicitly.
+
 ### Environment isolation
 
 Compare an uncommanded environment against its own zero-command trajectory with
