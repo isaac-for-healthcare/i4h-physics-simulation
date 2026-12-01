@@ -83,7 +83,7 @@ lives in the [standalone repository](https://github.com/isaac-for-healthcare/i4h
   uncaptured stepping, and the Isaac Lab stub loop. Float atomics make runs differ at
   the 1e-7 level, so comparisons across two runs use a tolerance well below what an
   indexing leak would produce; checks within one run (masked reset) stay bitwise. Preserve raw qualification evidence. Historical manifests and reports are linked from
-  [the documentation index](DOCUMENTATION.md#historical-reports-and-audit-tools). Commit, push and tag only when requested.
+  [history](HISTORY.md#historical-reports-and-audit-tools). Commit, push and tag only when requested.
 - Keep haptics (`follou`), Slang (`slangpy`), OVRTX and Isaac Lab imports lazy so
   headless runs need only `warp`, `newton` and `numpy`.
 - No hard-coded developer paths in package sources. Case YAMLs may use `${DATA}` which
