@@ -5,9 +5,9 @@
 # Download the SOFA v26.06.00 Linux binary release (Python 3.12 build, LGPL-2.1; includes SofaPython3 and
 # BeamAdapter), verify its SHA-256, unpack it and create a Python 3.12 environment that imports it.
 #
-#   scripts/benchmark/setup_sofa.sh [DEST]          # DEST defaults to ./sofa-benchmark
+#   validation/performance/sofa-scaling/repro/setup_sofa.sh [DEST]          # DEST defaults to ./sofa-benchmark
 #   source DEST/sofa-env.sh                          # exports SOFA_ROOT, PYTHONPATH, LD_LIBRARY_PATH, SOFA_PYTHON
-#   "$SOFA_PYTHON" scripts/benchmark/sofa_scaling.py aorta --scene aorta.npz
+#   "$SOFA_PYTHON" validation/performance/sofa-scaling/repro/sofa_scaling.py aorta --scene aorta.npz
 #
 # SOFA is downloaded only when this script runs; nothing from it is redistributed here. Needs curl, unzip and uv.
 set -euo pipefail

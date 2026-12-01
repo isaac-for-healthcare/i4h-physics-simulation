@@ -13,7 +13,7 @@ from matplotlib.lines import Line2D
 from pxr import Usd, UsdGeom
 
 here = Path(__file__).resolve().parent
-out = here / "figures"
+out = here.parent / "figures"
 src = here / "harrison_i4h"
 teal = "#006d77"
 orange = "#bd4916"

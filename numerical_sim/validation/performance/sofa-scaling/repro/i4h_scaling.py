@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Throughput of an i4h case over a range of environment counts, one fresh process per count.
 
-    uv run python scripts/benchmark/i4h_scaling.py aorta_static --controls navigation --envs 1 4 16 64 --json i4h-aorta.json
-    uv run python scripts/benchmark/i4h_scaling.py scripts/benchmark/chole_tissue.yaml --controls random --frames 60
+    uv run python validation/performance/sofa-scaling/repro/i4h_scaling.py aorta_static --controls navigation --envs 1 4 16 64 --json i4h-aorta.json
+    uv run python validation/performance/sofa-scaling/repro/i4h_scaling.py validation/performance/sofa-scaling/repro/chole_tissue.yaml --controls random --frames 60
 
 All environments run in one batched GPU simulation. A frame advances every environment by 1/60 s (8 substeps).
 After graph preparation and ``--warmup`` frames, each of ``--frames`` frames is timed with ``time.perf_counter()``

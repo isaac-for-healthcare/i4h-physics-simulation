@@ -1,3 +1,10 @@
+---
+kind: performance
+domain: endoluminal, surgical
+status: current
+summary: i4h against SOFA v26.06 scaling with parallel environments, for a catheter in the aorta and gallbladder tissue with instruments.
+---
+
 # Performance
 
 This page answers three questions for anyone deciding whether i4h's Newton-based physics is fast enough for
@@ -13,7 +20,7 @@ measurement can be repeated with the commands under [Reproduce the measurements]
 
 ## Key results
 
-![How many times faster i4h is than SOFA, by number of parallel environments](images/performance/speedup.svg)
+![How many times faster i4h is than SOFA, by number of parallel environments](figures/speedup.svg)
 
 | Scene | Simulator | Environments at 60 frames/s or more (real time) | Environments at 30 frames/s or more | Most simulation per second (environment frames/s) |
 | --- | --- | ---: | ---: | ---: |
@@ -86,7 +93,7 @@ it was ported from; both simulators use the same geometry.
 
 | Start (0 s) | Middle (1.9 s) | End (3.9 s) |
 | --- | --- | --- |
-| ![Catheter at the start](images/performance/aorta-start.png) | ![Catheter after 1.9 s](images/performance/aorta-middle.png) | ![Catheter after 3.9 s](images/performance/aorta-end.png) |
+| ![Catheter at the start](figures/aorta-start.png) | ![Catheter after 1.9 s](figures/aorta-middle.png) | ![Catheter after 3.9 s](figures/aorta-end.png) |
 
 ### Catheter scene size, per environment
 
@@ -109,9 +116,9 @@ it was ported from; both simulators use the same geometry.
 
 ### Results
 
-![Catheter in the aorta: total throughput against the number of environments](images/performance/aorta-throughput.svg)
+![Catheter in the aorta: total throughput against the number of environments](figures/aorta-throughput.svg)
 
-![Catheter in the aorta: frame rate of each environment against the number of environments](images/performance/aorta-frame-rate.svg)
+![Catheter in the aorta: frame rate of each environment against the number of environments](figures/aorta-frame-rate.svg)
 
 | Environments | i4h: environment frames/s | i4h: frame time (ms) | i4h: frames/s per environment | SOFA: environment frames/s | SOFA: frame time (ms) | SOFA: frames/s per environment | i4h speedup |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -192,15 +199,15 @@ Two versions of the scene are measured:
 
 - **Tissue and instruments (matched)**: only what SOFA also models here: the soft tissue, the hanging region, the
   connections between organs, cavity contact and instrument contact
-  ([`chole_tissue.yaml`](../scripts/benchmark/chole_tissue.yaml)). This is the head-to-head comparison.
+  ([`chole_tissue.yaml`](repro/chole_tissue.yaml)). This is the head-to-head comparison.
 - **Full surgical scene**: the shipped `chole_tet_med` case with everything on: grasping, cautery heating and
   burning fat, cutting, clipping and bleeding of the cystic artery and duct, tearing, blood and irrigation fluids,
   suction and smoke. SOFA has no like-for-like setup of all these together, so this one is measured for i4h only.
 
 | | Start (0 s) | Middle | End |
 | --- | --- | --- | --- |
-| Tissue and instruments | ![Tissue scene at the start](images/performance/chole-tissue-start.jpg) | ![Tissue scene after 1.9 s](images/performance/chole-tissue-middle.jpg) | ![Tissue scene after 3.9 s](images/performance/chole-tissue-end.jpg) |
-| Full surgical scene | ![Full scene at the start](images/performance/chole-full-start.jpg) | ![Full scene after 2.4 s](images/performance/chole-full-middle.jpg) | ![Full scene after 4.9 s](images/performance/chole-full-end.jpg) |
+| Tissue and instruments | ![Tissue scene at the start](figures/chole-tissue-start.jpg) | ![Tissue scene after 1.9 s](figures/chole-tissue-middle.jpg) | ![Tissue scene after 3.9 s](figures/chole-tissue-end.jpg) |
+| Full surgical scene | ![Full scene at the start](figures/chole-full-start.jpg) | ![Full scene after 2.4 s](figures/chole-full-middle.jpg) | ![Full scene after 4.9 s](figures/chole-full-end.jpg) |
 
 The screenshots come from the standalone viewer's scripted instrument motion (the middle and end frames are at
 1.9 s and 3.9 s for the tissue scene, and at 2.4 s and 4.9 s for the full scene); the timed runs below use the
@@ -236,9 +243,9 @@ displacement under gravity in SOFA, 0.22 m in i4h.
 
 ### Results: tissue and instruments, i4h and SOFA
 
-![Tissue and instruments: total throughput against the number of environments](images/performance/tissue-throughput.svg)
+![Tissue and instruments: total throughput against the number of environments](figures/tissue-throughput.svg)
 
-![Tissue and instruments: frame rate of each environment against the number of environments](images/performance/tissue-frame-rate.svg)
+![Tissue and instruments: frame rate of each environment against the number of environments](figures/tissue-frame-rate.svg)
 
 | Environments | i4h: environment frames/s | i4h: frame time (ms) | i4h: frames/s per environment | SOFA: environment frames/s | SOFA: frame time (ms) | SOFA: frames/s per environment | i4h speedup |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -290,7 +297,7 @@ well above the medians because random burning, cutting and fluid make some frame
 What is the same in both simulators:
 
 - The geometry: SOFA loads the vessel, tissue, connector, hanging-region and cavity data that i4h itself builds
-  (`scripts/benchmark/export_scene.py`), so vertex, element and triangle counts are identical.
+  (`validation/performance/sofa-scaling/repro/export_scene.py`), so vertex, element and triangle counts are identical.
 - Simulated time per frame (1/60 s), the number of substeps (8), gravity, particle masses and the motion: the catheter
   follows the same insertion and rotation script, and SOFA's instrument spheres replay the positions i4h computed for
   the same random actions.
@@ -320,18 +327,18 @@ All commands run from `numerical_sim/` with the production assets in `data/`:
 export I4H_DATA="$PWD/data"
 mkdir -p results
 # i4h, one fresh process per environment count
-uv run python scripts/benchmark/i4h_scaling.py aorta_static --controls navigation --envs 1 4 16 64 256 1024 4096 --warmup 20 --frames 100 --json results/i4h-aorta.json
-uv run python scripts/benchmark/i4h_scaling.py scripts/benchmark/chole_tissue.yaml --controls random --envs 1 4 16 64 256 1024 4096 --warmup 10 --frames 30 --json results/i4h-tissue.json
+uv run python validation/performance/sofa-scaling/repro/i4h_scaling.py aorta_static --controls navigation --envs 1 4 16 64 256 1024 4096 --warmup 20 --frames 100 --json results/i4h-aorta.json
+uv run python validation/performance/sofa-scaling/repro/i4h_scaling.py validation/performance/sofa-scaling/repro/chole_tissue.yaml --controls random --envs 1 4 16 64 256 1024 4096 --warmup 10 --frames 30 --json results/i4h-tissue.json
 # the scenes as i4h builds them, with 64 recorded instrument trajectories for SOFA
-uv run python scripts/benchmark/export_scene.py aorta --out results/aorta.npz
-uv run python scripts/benchmark/export_scene.py tissue --out results/tissue.npz --record-envs 64 --frames 41 --seed 0
+uv run python validation/performance/sofa-scaling/repro/export_scene.py aorta --out results/aorta.npz
+uv run python validation/performance/sofa-scaling/repro/export_scene.py tissue --out results/tissue.npz --record-envs 64 --frames 41 --seed 0
 # SOFA: download, verify and set up v26.06.00, then run the replicas on every physical core
-scripts/benchmark/setup_sofa.sh results/sofa
+validation/performance/sofa-scaling/repro/setup_sofa.sh results/sofa
 source results/sofa/sofa-env.sh
-"$SOFA_PYTHON" scripts/benchmark/sofa_scaling.py aorta --scene results/aorta.npz --envs 1 4 16 64 256 1024 --warmup 20 --frames 100 --json results/sofa-aorta.json
-"$SOFA_PYTHON" scripts/benchmark/sofa_scaling.py tissue --scene results/tissue.npz --envs 1 4 16 64 256 1024 --warmup 10 --frames 30 --json results/sofa-tissue.json
+"$SOFA_PYTHON" validation/performance/sofa-scaling/repro/sofa_scaling.py aorta --scene results/aorta.npz --envs 1 4 16 64 256 1024 --warmup 20 --frames 100 --json results/sofa-aorta.json
+"$SOFA_PYTHON" validation/performance/sofa-scaling/repro/sofa_scaling.py tissue --scene results/tissue.npz --envs 1 4 16 64 256 1024 --warmup 10 --frames 30 --json results/sofa-tissue.json
 # charts
-uv run --with matplotlib python scripts/benchmark/plot_scaling.py results --out physics/images/performance
+uv run --with matplotlib python validation/performance/sofa-scaling/repro/plot_scaling.py results --out validation/performance/sofa-scaling/figures
 ```
 
 Memory (three trials per size):
@@ -345,7 +352,7 @@ done
 ```
 
 Isaac Lab tasks, with `LAB_PY` the interpreter of an Isaac Lab `4cfdfcfa` environment with the six i4h wheels
-installed (see the [ReachTarget example](../isaaclab/reach-target-example.md)):
+installed (see the [ReachTarget example](../../../isaaclab/reach-target-example.md)):
 
 ```bash
 for task in ReachTarget GraspTarget; do
@@ -400,7 +407,7 @@ Isaac Lab 6864dd1, `-Direct` on GPU 0 and `-Manager` on GPU 1 at the same time, 
 GraspTarget used 15.7 GB of device memory at 1024 environments.
 
 **Training (2026-10-29).** `--task I4h-ReachTarget-{Direct,Manager} --num_envs 64 --train 50 --seed 0` (the
-[ReachTarget example](../isaaclab/reach-target-example.md)): 0.58 and 0.59 s per iteration, the same logged mean reward
+[ReachTarget example](../../../isaaclab/reach-target-example.md)): 0.58 and 0.59 s per iteration, the same logged mean reward
 at every iteration (0.00 for the first three, 0.94 by iteration 25, 0.93 at the end) and the same final losses
 (value 0.0001475, surrogate -0.003574, entropy 4.229). The two `model_49.pt` checkpoints were byte-identical
 (SHA256 `7ba558d6...672a83`).

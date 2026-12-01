@@ -1,3 +1,10 @@
+---
+kind: accuracy
+domain: endoluminal
+status: current
+summary: Guidewire and catheter shape in the Imperial Elastrat phantom against CT centrelines. The shaft-bending section is a solver-to-solver comparison (see parity/endoluminal-guidewire-bending).
+---
+
 # Catheter and guidewire validation
 
 i4h RodDirect, SOFA and Newton VBD agree on the prescribed-displacement
@@ -11,14 +18,14 @@ We placed a 60 mm shaft across two sliding guides 40 mm apart and moved its
 midpoint at 20 mm/min to 5 mm. All three solvers used the same bending rigidity
 (EI) for each shaft. The i4h fixture solves both guide reactions and the nose
 reaction together with the rod at a **1 ms substep and two iterations**.
-[Coupled fixture and reproduction commands](validation/rod_coupled_gpu/README.md)
+[Coupled fixture and reproduction commands](repro/rod_coupled_gpu/README.md)
 
 For the guidewires, we derived EI from the published initial force slope over
 the first 0.3 mm using **EI = slope × span³ / 48**. For the catheters, we used
 the Imperial flexural modulus measured 31 cm from the tip and the documented
 outer and lumen diameters. The guidewire slopes set the inputs, and the
 catheter archive has no independent force traces. This test measures agreement
-among the three solvers for the same inputs. [Harrison et al., *Guidewire Stiffness: What’s in a Name?* (2011)](https://doi.org/10.1583/11-3592.1) · [Catheter inputs](validation/imperial/catheter_bending/inputs.csv)
+among the three solvers for the same inputs. [Harrison et al., *Guidewire Stiffness: What’s in a Name?* (2011)](https://doi.org/10.1583/11-3592.1) · [Catheter inputs](repro/imperial/catheter_bending/inputs.csv)
 
 Across all 15 shafts, i4h's force differed by at most **0.42% from SOFA** and
 **0.54% from Newton VBD** at the reporting displacements. Over 0.3–4.8 mm,
@@ -41,7 +48,7 @@ We inserted each virtual instrument into the registered silicone phantom under f
 
 The six guidewires use measured stiffness profiles along the shaft. Cook Straight has an independent bench force curve giving an apparent EI of **246.65 N·mm²**. The other wires scale from this value under a common effective-section assumption. Guidewire contact diameter was set to 0.889 mm throughout. The curved tips use approximate unloaded geometry and a common assumed roll. The three catheter models use uniform shaft stiffness. Cordis has no matching CT scan.
 
-![Deepest CT insertion for Cook Straight, Bentson and Cook Beacon. Measured and simulated centrelines are overlaid on the registered phantom silhouette.](validation/figures/phantom-insertion.png)
+![Deepest CT insertion for Cook Straight, Bentson and Cook Beacon. Measured and simulated centrelines are overlaid on the registered phantom silhouette.](figures/phantom-insertion.png)
 
 *Projection onto the CT x–z plane at the deepest insertion. The circle marks the measured tip and the cross marks the simulated tip. The table reports three-dimensional errors.*
 
@@ -63,7 +70,7 @@ The guidewire stiffness profile changed the outcome in both directions. With a u
 
 ## Reproduce the experiments
 
-[Inputs, environment setup, run commands and full instrument overlays](validation/README.md)
+[Inputs, environment setup, run commands and full instrument overlays](repro/README.md)
 
 The Imperial bending methods are described by Tang et al. in *A Realistic
 Elastic Rod Model for Real-time Simulation of Minimally Invasive Vascular

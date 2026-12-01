@@ -213,8 +213,7 @@ Exclude the root and configured free distal nodes from the shaft metric, and
 check the root separately. A shaft node must currently lie inside the guide's
 axial interval to participate; no eligible shaft nodes is a failed fixture.
 These bars are numerical regressions, not physically calibrated accuracy claims.
-The [catheter control qualification](../../../numerical_sim/endoluminal/catheter-control-qualification.md)
-records the approved fixtures, limits and results. From the
+The approved fixtures and limits are in the qualification scripts and tests. From the
 repository root, with the locked numerical environment installed:
 
 ```bash

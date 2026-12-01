@@ -3,7 +3,7 @@
 """Throughput of the SOFA replicas over a range of environment counts, on every CPU core.
 
     source sofa-env.sh   # written by setup_sofa.sh
-    $SOFA_PYTHON scripts/benchmark/sofa_scaling.py aorta --scene aorta.npz --envs 1 4 16 64 --json sofa-aorta.json
+    $SOFA_PYTHON validation/performance/sofa-scaling/repro/sofa_scaling.py aorta --scene aorta.npz --envs 1 4 16 64 --json sofa-aorta.json
 
 SOFA steps one scene per thread, so parallel environments are independent SOFA root nodes spread over a pool of
 single-threaded worker processes (default: one per physical core). Each worker builds its share of environments,

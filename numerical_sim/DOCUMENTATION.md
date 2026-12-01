@@ -27,9 +27,9 @@ Start here. Package READMEs introduce their local APIs; this index connects them
 
 | Package | Owns | Guides |
 | --- | --- | --- |
-| [physics](physics/README.md) | Scene, staged systems, solver, binding and reset | [Component contracts](physics/component-contracts.md), [performance](physics/performance.md) |
+| [physics](physics/README.md) | Scene, staged systems, solver, binding and reset | [Component contracts](physics/component-contracts.md), [validation index](validation/README.md) |
 | [surgical](surgical/README.md) | Tissue, instruments, appearance and grasp measurements | [Liver grasp contract](surgical/liver-grasp-contract.md), [experiment](examples/liver_grasp/README.md) |
-| [endoluminal](endoluminal/README.md) | Vessels, catheter control and reach measurements | [Vessel regions](endoluminal/vessel-regions.md), [catheter parity](endoluminal/catheter-parity.md) |
+| [endoluminal](endoluminal/README.md) | Vessels, catheter control and reach measurements | [Vessel regions](endoluminal/vessel-regions.md) |
 | [assessment](assessment/README.md) | Executor, history and rewards | [Component contracts](physics/component-contracts.md) |
 | [isaaclab](isaaclab/README.md) | Lab hosts, gym tasks and cameras | [Versius](isaaclab/versius.md), [ReachTarget](isaaclab/reach-target-example.md), [Versius results](examples/versius/README.md) |
 | [host](host/README.md) | Neutral composition, camera geometry, appearance and controls | [Composition example](examples/composition/README.md) |

@@ -45,7 +45,7 @@ The remaining reports, inventories and patches are retained only in Git.
 | Original | Disposition |
 | --- | --- |
 | [docs/asset-manifest.json](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/asset-manifest.json) | Relocated to [data/asset-manifest.json](data/asset-manifest.json) |
-| [docs/catheter-parity.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/catheter-parity.md) | Relocated to [endoluminal/catheter-parity.md](endoluminal/catheter-parity.md) |
+| [docs/catheter-parity.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/catheter-parity.md) | Removed; the decision is summarized in the component contracts (section 4) |
 | [docs/component-contracts.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/component-contracts.md) | Relocated to [physics/component-contracts.md](physics/component-contracts.md) |
 | [docs/current-stack-assessment-20261116.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/current-stack-assessment-20261116.md) | Git history only |
 | [docs/dlv-010-29.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/dlv-010-29.md) | Git history only |
@@ -59,7 +59,7 @@ The remaining reports, inventories and patches are retained only in Git.
 | [docs/newton18-lab30.patch](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/newton18-lab30.patch) | Git history only |
 | [docs/newton18-qualification.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/newton18-qualification.md) | Git history only |
 | [docs/package-migration.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/package-migration.md) | Consolidated in this index |
-| [docs/performance.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/performance.md) | Relocated to [physics/performance.md](physics/performance.md) |
+| [docs/performance.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/performance.md) | Relocated to [validation/performance/sofa-scaling](validation/performance/sofa-scaling/REPORT.md) |
 | [docs/pr12-coupling-qualification.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/pr12-coupling-qualification.md) | Git history only |
 | [docs/reach-target-example.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/reach-target-example.md) | Relocated to [isaaclab/reach-target-example.md](isaaclab/reach-target-example.md) |
 | [docs/stage-b-b1-followup.md](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/stage-b-b1-followup.md) | Git history only |

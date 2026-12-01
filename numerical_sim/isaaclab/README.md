@@ -103,7 +103,7 @@ the particles. Use `-Direct` for the tiled camera (`rgb`/`depth`), staggered
 episodes and session replay; the manager env has none of these.
 
 Isaac Lab's manager-based step calls `reset_buf.nonzero()` (a host sync) every step, which `I4hEnv` avoids with its mask
-reset. At 64 envs the measured difference is below 2% (`physics/performance.md`).
+reset. At 64 envs the measured difference is below 2% (`validation/performance/sofa-scaling/REPORT.md`).
 
 Teleoperation devices are not configured by default; `i4h_isaaclab_standalone.devices.configure_teleop(cfg)`
 installs the `i4h` device (requires the [optional bridge](https://github.com/isaac-for-healthcare/i4h-standalone-simulator)).
