@@ -2688,7 +2688,12 @@ class XPBDRodSolver:
         floor_z: Z coordinate of the floor plane, or ``None`` to disable.
         floor_restitution: Bounce coefficient on floor contact (0..1). Applied
             in both single- and multi-env paths.
-        initial_height: Z offset for the rod root particle.
+        initial_height: Z offset for the rod root particle when initial_start is omitted.
+        initial_start: Initial root XYZ, shared ``(3,)`` or per-env ``(num_envs, 3)``.
+            Overrides initial_height and becomes the reset pose.
+        initial_direction: Initial tangent, shared ``(3,)`` or per-env ``(num_envs, 3)``.
+            Must be finite and nonzero; normalized here. Defaults to +X.
+            All material frames rotate with the tangent, preserving default twist.
         env_segment_lengths: Optional rest length of one segment for each
             environment, ``(num_envs,)``. Every rod keeps ``num_segments``
             segments, so this sets a different rod length per environment;
@@ -2704,6 +2709,8 @@ class XPBDRodSolver:
         floor_z: float | None = 0.0,
         floor_restitution: float = 0.0,
         initial_height: float = 0.5,
+        initial_start: Any = None,
+        initial_direction: Any = None,
         solver_backend: str = XPBD_DIRECT_SOLVE_BLOCK_THOMAS,
         env_segment_lengths: Any = None,
     ):
@@ -2720,6 +2727,18 @@ class XPBDRodSolver:
         self._floor_restitution = float(floor_restitution)
         self._solver_backend = solver_backend
 
+        # Validate host geometry before allocating any solver/device buffers.
+        starts = self._initial_vectors(initial_start, (0.0, 0.0, initial_height), "initial_start")
+        directions = self._initial_vectors(initial_direction, (1.0, 0.0, 0.0), "initial_direction")
+        if (np.abs(starts) > np.finfo(np.float32).max).any():
+            raise ValueError("initial_start must be representable as float32")
+        # Scale before taking the norm, including for very large finite inputs.
+        scale = np.max(np.abs(directions), axis=1, keepdims=True)
+        if (scale == 0).any():
+            raise ValueError("initial_direction must be nonzero")
+        directions = directions / scale
+        directions /= np.linalg.norm(directions, axis=1, keepdims=True)
+
         device = config.device
         geo = config.geometry
         mat = config.material
@@ -2734,7 +2753,6 @@ class XPBDRodSolver:
 
         self._num_points = num_points
         self._num_edges = num_edges
-        self._linear_system = RodLinearSystem(num_edges, self._num_envs, device)
         self._num_substeps = int(sol.num_substeps)
         self._linear_damping = float(mat.damping)
         self._angular_damping = float(mat.damping)
@@ -2757,16 +2775,24 @@ class XPBDRodSolver:
         gx, gy, gz = sol.gravity
         gravity = wp.vec3(float(gx), float(gy), float(gz))
 
-        # ---- build initial positions along X axis ----
-        positions_np = np.zeros((num_points, 3), dtype=np.float32)
-        for i in range(num_points):
-            positions_np[i, 0] = i * seg_len
-            positions_np[i, 2] = initial_height
-
-        # ---- initial orientations: rotate local Z → +X ----
+        # Rotate the historical local-Z -> +X material frame from +X to the
+        # requested tangent. This retains the default frame's twist convention.
+        distances = np.arange(num_points)[None, :, None] * env_seg_lens[:, None, None]
+        positions_all = (starts[:, None, :] + distances * directions[:, None, :]).astype(np.float32)
         half = math.pi * 0.25
-        q_align = np.array([0.0, math.sin(half), 0.0, math.cos(half)], dtype=np.float32)
-        orientations_np = np.tile(q_align, (num_points, 1))
+        q_align = wp.quat(0.0, math.sin(half), 0.0, math.cos(half))
+        frames = []
+        for direction in directions:
+            # atan2 remains stable arbitrarily close to the antiparallel case.
+            axis = np.cross([1.0, 0.0, 0.0], direction)
+            sine = float(np.linalg.norm(axis))
+            if sine == 0.0:
+                rotation = wp.quat(0.0, 0.0, 1.0, 0.0) if direction[0] < 0 else wp.quat_identity()
+            else:
+                rotation = wp.quat_from_axis_angle(wp.vec3(*(axis / sine)), math.atan2(sine, direction[0]))
+            frames.append(tuple(wp.mul(rotation, q_align)))
+        orientations_all = np.repeat(np.asarray(frames, np.float32)[:, None, :], num_points, axis=1)
+        positions_np, orientations_np = positions_all[0], orientations_all[0]
 
         # ---- per-particle arrays ----
         inv_masses_np = np.full(num_points, inv_mass, dtype=np.float32)
@@ -2786,6 +2812,7 @@ class XPBDRodSolver:
         bend_stiff_np[:, 2] = twist_coeff * 2.0 * area_moment
 
         # ---- populate workspace ----
+        self._linear_system = RodLinearSystem(num_edges, self._num_envs, device)
         # Always allocate the single-rod workspace; it provides the canonical
         # public-API surface and is used directly when num_envs == 1.
         ws = _Workspace(num_points, num_edges, device)
@@ -2831,11 +2858,9 @@ class XPBDRodSolver:
             bws.torsion_modulus.assign(wp.array(tors_np, dtype=wp.float32, device=device))
             bws.gravity.assign(wp.array(gravity_np, dtype=wp.vec3, device=device))
 
-            # Tile per-rod state across envs, scaled to each env's segment length.
-            scale = (env_seg_lens / seg_len).astype(np.float32)
-            pos_tiled = (positions_np[None] * scale[:, None, None]).reshape(-1, 3)
-            pos_tiled[:, 2] = initial_height
-            ori_tiled = np.tile(orientations_np, (self._num_envs, 1))
+            # Each environment owns its authored placement and segment length.
+            pos_tiled = positions_all.reshape(-1, 3)
+            ori_tiled = orientations_all.reshape(-1, 4)
             inv_mass_tiled = np.repeat(env_inv_masses.astype(np.float32), num_points)
             inv_mass_tiled[::num_points] = 0.0
             quat_inv_tiled = np.tile(quat_inv_masses_np, self._num_envs)
@@ -2871,6 +2896,14 @@ class XPBDRodSolver:
         # Substep duration of the most recent step, needed to turn the
         # accumulated Lagrange multipliers into forces in proximal_reaction().
         self._last_sub_dt = 0.0
+
+    def _initial_vectors(self, values, default, name):
+        vectors = np.asarray(default if values is None else values, dtype=np.float64)
+        if vectors.shape == (3,):
+            vectors = np.tile(vectors, (self._num_envs, 1))
+        if vectors.shape != (self._num_envs, 3) or not np.isfinite(vectors).all():
+            raise ValueError(f"{name} must be finite with shape (3,) or (num_envs, 3)")
+        return vectors
 
     def _validated_segment_lengths(self, values: Any, default: float) -> np.ndarray:
         """One positive, finite segment length per environment, as float64."""

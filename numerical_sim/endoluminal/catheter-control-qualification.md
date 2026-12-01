@@ -77,3 +77,9 @@ No AArch64, physical-device or new visible-simulator qualification is claimed.
 
 Coupling convergence, lumen-containment failures, original benchmark/patient
 evidence, calibration and naming approval remain separate work.
+
+## Patient-frame follow-up
+
+[Patient-track qualification](patient-track-qualification.md) records the
+construction-time pose API, the corrected patient-bundle insertion recipe and
+revalidation of the same insertion limits for NVBugs 7048529/7047862/7048555.
