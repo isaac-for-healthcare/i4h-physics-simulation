@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 import warp as wp
 from i4h_physics.regions import RegionMembership
+from i4h_physics.rod_storage import REFERENCE_YOUNG_MODULUS_KPA
 from i4h_physics.systems.base import System
 from i4h_physics.systems.rods.region_kernels import direct_regions, pbd_regions
 
@@ -26,7 +27,8 @@ def region_membership(body, edges):
 class RodPbdMaterial(System):
     body: str
     radius_weighting: bool = False
-    reference_young_modulus_kpa: float | None = None  # read at declaration: initial regional bend/twist
+    # Read at declaration: initial regional bend/twist from sidecar moduli; None keeps them at 1.
+    reference_young_modulus_kpa: float | None = REFERENCE_YOUNG_MODULUS_KPA
 
     structural = System.structural + ('radius_weighting',)
 

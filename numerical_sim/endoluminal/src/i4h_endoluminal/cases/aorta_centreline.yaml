@@ -58,8 +58,8 @@ systems:
     tip_edges: 16
     guide_tip: true               # the track holds a bent tip straight until it leaves the track at the entry
     upper: [6.35, 1.0e9, 1.5]     # insertion stops at the end of the track
-  - type: rod_pbd_material
-    id: vessel_material
+  - type: rod_pbd_material        # regional bend/twist from the sidecar moduli over the default 400 kPa reference:
+    id: vessel_material           # iliac/femoral regions (800 kPa) start at 2, the trunk and arch outlets at 1
     body: aorta
   - type: rod_pbd                 # the vessel tree, porcine_cta_centerline settings
     id: tree

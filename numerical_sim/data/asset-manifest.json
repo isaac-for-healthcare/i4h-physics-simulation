@@ -997,9 +997,9 @@
   },
   {
     "path": "numerical_sim/data/vessels/aorta_centreline/vessel_regions.yaml",
-    "sha256": "246c4cc062acfd1af73d165121614c880b2656adf2681beb9fa6a64ff3189a71",
-    "size": 279,
-    "source": "Created by Przemyslaw Korzeniowski; converted from aorta_centerline.json to i4h-digital-twin centreline arrays",
+    "sha256": "8f9618f009ba0db3fbca00f540bd167128f03a4821522a0c37ba4bbf4b993a11",
+    "size": 1209,
+    "source": "Created by Przemyslaw Korzeniowski; converted from aorta_centerline.json to i4h-digital-twin centreline arrays; wall moduli and territories from i4h-digital-twin patient_digital_twin.vessels.TERRITORY_STIFFNESS (Wang & Parker 2004)",
     "owner": "Przemyslaw Korzeniowski",
     "license": "Apache-2.0",
     "redistribution_status": "approved",
@@ -1021,10 +1021,10 @@
   },
   {
     "path": "numerical_sim/data/vessels/vascular_templates.yaml",
-    "sha256": "d3597e90133f1be0960f64b8ef7b12ee752355d8e5a9f5ce96350f9072b51d99",
-    "size": 299,
-    "source": "Created by Przemyslaw Korzeniowski",
-    "owner": "Przemyslaw Korzeniowski",
+    "sha256": "1e363bbb142f5bf70ca7e4a7e8af77ac5047dded81f298f98df822c43b2f728a",
+    "size": 960,
+    "source": "Created by Przemyslaw Korzeniowski; neutral coefficients replaced by i4h-digital-twin patient_digital_twin.vessels.TERRITORY_STIFFNESS moduli (Wang & Parker 2004; Alastruey et al. 2007; Seo et al. 2020)",
+    "owner": "NVIDIA",
     "license": "Apache-2.0",
     "redistribution_status": "approved",
     "evidence": [
@@ -1046,15 +1046,16 @@
   },
   {
     "path": "numerical_sim/endoluminal/src/i4h_endoluminal/data/vascular_templates.yaml",
-    "sha256": "d3597e90133f1be0960f64b8ef7b12ee752355d8e5a9f5ce96350f9072b51d99",
-    "size": 299,
-    "source": null,
-    "owner": null,
-    "license": null,
-    "redistribution_status": "unapproved",
+    "sha256": "1e363bbb142f5bf70ca7e4a7e8af77ac5047dded81f298f98df822c43b2f728a",
+    "size": 960,
+    "source": "Copy of numerical_sim/data/vessels/vascular_templates.yaml: i4h-digital-twin patient_digital_twin.vessels.TERRITORY_STIFFNESS moduli (Wang & Parker 2004; Alastruey et al. 2007; Seo et al. 2020)",
+    "owner": "NVIDIA",
+    "license": "Apache-2.0",
+    "redistribution_status": "approved",
     "evidence": [
       "git:f8b5b89:numerical_sim/physics/src/i4h_physics/data/vessels/vascular_templates.yaml",
-      "upstream provenance and owner decision pending"
+      "Owner decision: NVIDIA, 2026-11-30; byte-identical to the data copy (tests/runtime/test_regions.py)",
+      "Owner approval: Apache-2.0 redistribution, matching the data copy, on 2026-11-30."
     ]
   },
   {

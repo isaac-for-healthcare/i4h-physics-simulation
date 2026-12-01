@@ -52,9 +52,9 @@ Start from the `aorta_centreline` case and point its vessel at the bundle:
 ```
 
 The mesh and the centreline share the vessel transform. Weld and stitch
-tolerances (`weld_epsilon`, `stitch_threshold`) are in bundle units. To start each
-region's bend and twist from the bundle's wall moduli, add
-`reference_young_modulus_kpa` to the `rod_pbd_material` system. The shipped
+tolerances (`weld_epsilon`, `stitch_threshold`) are in bundle units. The
+`rod_pbd_material` system starts each region's bend and twist from the bundle's
+wall moduli ([vessel regions](vessel-regions.md)). The shipped
 `data/vessels/aorta_centreline/` is the `aorta_centreline` centreline in this layout.
 
 ## Catheter and guidewire validation

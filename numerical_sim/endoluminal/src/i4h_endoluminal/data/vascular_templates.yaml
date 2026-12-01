@@ -1,7 +1,14 @@
-# Neutral editing templates. These PBD coefficients are uncalibrated.
-schema_version: 1
+# Arterial territory wall moduli. i4h-digital-twin sets vessel stiffness and this simulation consumes it:
+# these values copy patient_digital_twin.vessels.TERRITORY_STIFFNESS (tests check the copy). A vessel
+# sidecar region that names a `territory` and gives no `young_modulus_kpa` takes its territory's modulus;
+# rod_pbd_material maps moduli to bend and twist multipliers (endoluminal/vessel-regions.md).
+# aortic, peripheral: Wang & Parker 2004, J Biomech 37:457-470, Table 1, doi:10.1016/j.jbiomech.2003.09.007
+# cerebral: Alastruey et al. 2007, J Biomech 40:1794-1805, Table 1, doi:10.1016/j.jbiomech.2006.07.008
+# coronary: Seo et al. 2020, doi:10.1002/cnm.3351, summarizing the human coronary tensile tests of
+#   Karimi et al. 2013, doi:10.1016/j.msec.2013.02.016
+schema_version: 2
 templates:
-  aortic: {stretch: 1.0, bend: 1.0, twist: 1.0}
-  coronary: {stretch: 1.0, bend: 1.0, twist: 1.0}
-  cerebral: {stretch: 1.0, bend: 1.0, twist: 1.0}
-  peripheral: {stretch: 1.0, bend: 1.0, twist: 1.0}
+  aortic: {young_modulus_kpa: 400.0}
+  peripheral: {young_modulus_kpa: 800.0}
+  cerebral: {young_modulus_kpa: 1600.0}
+  coronary: {young_modulus_kpa: 1480.0}
