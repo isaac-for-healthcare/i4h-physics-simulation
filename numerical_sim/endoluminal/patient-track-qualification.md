@@ -64,7 +64,8 @@ are retained locally in `numerical_sim/.tmp_tests/patient-track/`.
   pass. Production asset verification checks all 91 assets with zero fetched.
 - Optional geometry-test dependencies were added only to the local test
   environment. The locked workspace was installed with `uv sync --locked --group dev`;
-  all repository dependency declarations and lockfiles remain unchanged.
+  existing dependency pins and lockfiles remain unchanged. The catheter dev extra
+  includes PyYAML so package-only CI can load the bundle regression fixtures.
 
 ## Reproduction
 
