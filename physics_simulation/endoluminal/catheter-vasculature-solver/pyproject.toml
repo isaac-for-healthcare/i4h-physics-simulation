@@ -39,6 +39,7 @@ newton = [
 # its tests run without either of them.
 dev = [
   "pytest>=7.0.0",
+  "PyYAML>=6.0",  # Bundle recipe and its synthetic regression fixtures.
   "build>=1.0.0",
   "twine>=5.0.0",
 ]

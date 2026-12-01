@@ -16,8 +16,6 @@ from insertion_metrics import INSERTION_LIMITS, insertion_measurement
 
 
 def legacy_fixture(envs, device, graph, rotated):
-    import torch
-    import warp as wp
     from catheter_vasculature_solver import CathRodSolver, RodConfig
 
     cfg = RodConfig()
@@ -29,15 +27,9 @@ def legacy_fixture(envs, device, graph, rotated):
     direction = np.array([0.0, 1.0, 0.0] if rotated else [1.0, 0.0, 0.0], np.float32)
     solver = CathRodSolver(cfg, num_envs=envs, floor_z=None, initial_height=0.0,
                            collision_mesh=None, track_start=start, track_dir=direction,
+                           initial_start=start, initial_direction=direction,
                            track_length=0.5, tip_num_edges=10, particle_radius=0.002,
                            segment_length=cfg.geometry.segment_length, collision_enabled=False)
-    if rotated:
-        positions = wp.to_torch(solver.position_array).reshape(envs, -1, 3)
-        distance = positions[:, :, 0].clone()
-        positions.copy_(torch.as_tensor(start, device=positions.device)
-                        + distance[:, :, None] * torch.as_tensor(direction, device=positions.device))
-        for env in range(envs):
-            solver.set_root_orientation(env, [-0.5, 0.5, 0.5, 0.5])
     solver.set_cuda_graph_enabled(graph)
 
     def step(speeds):

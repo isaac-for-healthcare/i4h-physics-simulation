@@ -168,66 +168,33 @@ python -m patient_digital_twin \
   --classes aorta --format bundle --output /tmp/patient_bundle
 ```
 
-1) Load the navigation centerline and derive an insertion track:
+1) Run the complete [patient-bundle insertion example](examples/patient_bundle_insertion.py):
 
-```python
-from pathlib import Path
-
-import numpy as np
-import yaml
-
-bundle = Path("/tmp/patient_bundle")
-manifest = yaml.safe_load((bundle / "patient_twin.yaml").read_text())
-artifacts, to_meters = manifest["artifacts"], manifest["meters_per_unit"]
-points = np.load(bundle / artifacts["centerline_points"]) * to_meters  # (N, 3), meters
-edges = np.load(bundle / artifacts["centerline_edges"])  # (E, 2) point-index pairs
-
-# Insert from a graph endpoint (choose the one at your access site) along its edge.
-start = int(np.flatnonzero(np.bincount(edges.ravel(), minlength=len(points)) == 1)[0])
-edge = edges[(edges == start).any(axis=1)][0]
-track_start = points[start]
-track_dir = points[edge[edge != start][0]] - track_start
-track_dir = track_dir / (np.linalg.norm(track_dir) + 1e-12)
-track_length = float(np.linalg.norm(points - track_start, axis=1).max())
+```bash
+python examples/patient_bundle_insertion.py /tmp/patient_bundle --device cuda:0
+# Optional collision surface; requires patient_digital_twin in this environment:
+python examples/patient_bundle_insertion.py /tmp/patient_bundle --device cuda:0 --collision-mesh
 ```
 
-1) (Optional) Build a vessel collision mesh from the bundle's vessel mask, in the same frame:
+Run from this package directory after installing its dependencies and PyYAML.
+Choose `--access-node INDEX` for the centerline endpoint at the intended access
+site; the default is the first endpoint. The script reads `meters_per_unit` and
+uses the full voxel-to-scan affine (origin, orientation and spacing) for the mesh.
+It converts the stored mask's array axes to KJI and reverses mirrored triangle
+winding, so the mesh and centerline share the same physical frame in meters.
 
-```python
-import warp as wp
-from patient_digital_twin.geometry import mask_to_mesh, transform_points
+The solver uses `initial_start=track_start` and `initial_direction=track_dir` to
+place the **whole rod**, including its material frames and reset pose, at the
+patient entry. Both constructor arguments accept a shared `(3,)` vector or
+`(num_envs, 3)` vectors. Directions are normalized; an explicit start overrides
+`initial_height`. Omitted arguments retain the historical +X rod at that height.
 
-volume = yaml.safe_load((bundle / artifacts["volume_metadata"]).read_text())
-axes = volume["output"]["array_axes"]  # array order of the CT and masks, e.g. "ijk"
-mask = np.load(bundle / artifacts["vessel_mask"]).transpose([axes.index(c) for c in "kji"])
-voxels, faces = mask_to_mesh(mask)  # closed surface in voxel (i, j, k) coordinates
-voxel_to_scan = np.asarray(manifest["transforms"]["voxel_to_scan"])
-verts = transform_points(voxels, voxel_to_scan) * to_meters
-if np.linalg.det(voxel_to_scan[:3, :3]) < 0:
-    faces = faces[:, ::-1]  # keep normals outward on a mirrored grid
-vessel_mesh = wp.Mesh(
-    points=wp.array(verts.astype(np.float32), dtype=wp.vec3, device="cuda"),
-    indices=wp.array(faces.flatten(), dtype=int, device="cuda"),
-)
-```
-
-1) Run catheter simulation with vessel-aware solver:
-
-```python
-from catheter_vasculature_solver import RodConfig, CathRodSolver
-
-cfg = RodConfig()
-solver = CathRodSolver(
-    cfg,
-    collision_mesh=vessel_mesh,
-    track_start=track_start,
-    track_dir=track_dir,
-    track_length=track_length,
-    tip_num_edges=10,
-    particle_radius=0.002,
-    segment_length=cfg.geometry.segment_length,
-)
-```
+The example uses 24 segments of 0.02 m and a 0.002 m catheter radius. It disables
+gravity and the world floor, defaults to no collision mesh, and uses one explicit device. Each frame calls `apply_proximal_control_gpu` before
+`step`: the proximal command advances the locked root, while the track constrains
+the shaft. It reports measured root advance against `speed * steps * dt`, exiting
+nonzero for non-finite positions or root error above `1e-5` m. This is a straight
+inlet demonstration, not qualification of branch navigation or lumen containment.
 
 This integration is optional: the solver package remains fully usable without digital twin inputs.
 
