@@ -1,11 +1,20 @@
 # ReachTarget training example
 
-Run from `numerical_sim/` with the interpreter from a separate Isaac Lab environment at the
-target revision (`i4h_isaaclab.lab.QUALIFIED`), Warp 1.17.0 and Newton
-`7f0c13af` (1.9.0.dev0), as pinned by the numerical workspace. Install the six built i4h member wheels into that environment without their
-optional USD extras; Lab supplies `pxr`. Supply the original external asset directory
-through `I4H_DATA`. The ordinary numerical workspace does not install Isaac Lab or
-RSL-RL. See the [compatibility contract](README.md#isaac-lab-compatibility).
+Train and evaluate a PPO policy on `I4h-ReachTarget-Direct`, which steers a catheter to a target in the
+`aorta_static_reach` case.
+
+## Prerequisites
+
+- A separate, patched Isaac Lab environment at the revision in
+  [Isaac Lab compatibility](README.md#isaac-lab-compatibility) (`i4h_isaaclab.lab.QUALIFIED`), with RSL-RL.
+  The numerical workspace does not install Isaac Lab or RSL-RL.
+- The six built i4h member wheels installed into that environment without their optional USD extras; Lab supplies
+  `pxr`.
+- The production asset directory, passed through `I4H_DATA`.
+
+Run the commands from `numerical_sim/`.
+
+## Train
 
 ```bash
 LAB_PY=/absolute/path/to/qualified-lab-venv/bin/python
@@ -19,8 +28,21 @@ with 16 rollout steps per environment per iteration, then the helper's existing
 additional checked iteration verifies finite actions, observations, rewards and losses.
 It does not change the seed or settings based on observed reward.
 
-The results below are historical measurements on an older stack; they do not
-verify the current pins or current source.
+## Evaluate a checkpoint on either env
+
+`--policy checkpoint:<model.pt>` runs a checkpoint's deterministic policy for `--steps` policy steps and reports the
+episodes that ended, the procedure successes and the mean return. The manager-based task has the same observation and
+action layout, so a checkpoint trained on `-Direct` evaluates on `-Manager`:
+
+```bash
+I4H_DATA=/absolute/path/to/data "$LAB_PY" scripts/isaaclab_run.py --task I4h-ReachTarget-Manager --num_envs 64 --steps 1500 --seed 0 --visualizer none --policy checkpoint:/absolute/path/to/new-run/model_49.pt
+```
+
+## Reference runs
+
+These are historical measurements on an older stack; they do not verify the current pins or source.
+
+### Training
 
 On 2026-10-15, on Isaac Lab 6864dd1, the v0.9.0 package code completed this command on an NVIDIA
 GB300 (aarch64) and exited **0**. The separate Lab environment used Torch
@@ -45,15 +67,7 @@ in each were finite. The final checkpoint is 2,046,193 bytes, SHA256
 `a2a6d8c85e2ed19239bd1f3b56e827c69142ac1328c5cbb2c4fa31586af41d34`. The checkpoints
 precede the helper's extra checked iteration.
 
-## Evaluating a checkpoint, on either env
-
-`--policy checkpoint:<model.pt>` runs a checkpoint's deterministic policy for `--steps` policy steps and reports the
-episodes that ended, the procedure successes and the mean return. The manager-based task has the same observation and
-action layout, so a checkpoint trained on `-Direct` evaluates on `-Manager`:
-
-```bash
-I4H_DATA=/absolute/path/to/data "$LAB_PY" scripts/isaaclab_run.py --task I4h-ReachTarget-Manager --num_envs 64 --steps 1500 --seed 0 --visualizer none --policy checkpoint:/absolute/path/to/new-run/model_49.pt
-```
+### Evaluation
 
 On 2026-10-29, the `model_49.pt` of a `-Direct` 50-iteration run (trained on Isaac Lab 6864dd1, SHA256 `7ba558d6...672a83`)
 gave the same result on `I4h-ReachTarget-Direct` and `I4h-ReachTarget-Manager` on Isaac Lab v3.0.0: 2,112 episodes

@@ -308,16 +308,6 @@ MuJoCo-Warp, including subset selection. Pure i4h continues to reject native
 See [vessel regions](../endoluminal/vessel-regions.md) for the aorta branch mapping,
 sidecar schema and material multiplier calculations. Territory calibration remains deferred.
 
-## Historical Stage C acceptance and verification limits
-
-Stage C was accepted on 2026-11-16 under the rule allowing only `aorta_shell`
-catheter-impulse reference failures. The final frozen campaign passed 35/36
-reference groups and 17/18 chole trials (each group at least 2/3).
-That acceptance is historical; it does not verify today's source or fix the deferred
-defects below. The ownership and continuation rules remain the maintained contract.
-See the [closure report](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/stage-c-closure.md) and
-[final checkpoint](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/stage-c44.md) for exact stack and endpoints.
-
 ## Storage ownership and lifecycle
 
 Newton Model, State and Control hold the fields below, declared on the builder before finalize. Systems hold views of them. The table is by data family, not per system. Its chole rows were checked against the declarations of a bound `chole_tet_med` runtime; the rod and catheter row is taken from the C3.2 report.
@@ -363,20 +353,6 @@ Each system's reset keeps its exact earlier behaviour, including what it leaves 
 - **Bitwise resume, tested:** on the CPU for the rod, mount, chole, `aorta_centreline` and `aorta_shell` cases; on CUDA for the rod and mount fixtures only. Chole and both aorta cases are not repeatable on CUDA, so there the tests check copy exactness.
 - **Excluded:** a rigid solver's own history (including MuJoCo-Warp's), host time and episode counters, assessment, procedure and tip evidence, renderer state, and HDF5 recordings. With a rigid solver the host restores body state itself.
 
-## Retained failures
-
-None of these was attributed; the user declined attribution work for the first.
-
-| Failure | Where seen | Evidence |
-| --- | --- | --- |
-| `aorta_shell` catheter impulse above three times its noise floor | Zero to two of six groups per campaign (none in C4.0 and C4.2; two in C4.1 and C4.3; Lab 3.0 eager in C4.4) | exact endpoints for C3.1 to C4.4 in the C4.4 certificate |
-| Chole trial failures within the 2-of-3 rule | One to four of 18 trials per campaign; four in C4.3, with eight products not seen before or since | each certificate's `failures` list |
-| Clipping count intermittent (`test_tracker_and_clip`) | Earlier campaigns; did not recur in C4.2 to C4.4 | [C3.0](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/stage-c30.md) through [C4.1](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/stage-c41.md) |
-| `two_worlds` fluid count intermittent | Earlier campaigns; did not recur in C4.2 to C4.4 | same |
-| `test_chole_batched_matches_single` over its 0.2 limit | Once in the C4.3 development selection; single trials over the limit in C4.0 and C4.1 | [C4.3](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/stage-c43.md) |
-
-Raw certificates and approved references are in git-ignored `.tmp_tests`, separate from tracked reports. Historical hash lists are retained only in [Git](https://github.com/isaac-for-healthcare/i4h-physics-simulation/tree/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/qualification/); those hashes do not publish the raw evidence.
-
 ## Unverified
 
 - **HDF5 recording and replay**: deferred by user choice; `h5py` is absent from the retained environments.
@@ -386,6 +362,8 @@ Raw certificates and approved references are in git-ignored `.tmp_tests`, separa
 - **Devices, haptics, XR and rendering** are outside every Stage C campaign.
 
 ## Known limits of the code
+
+Intermittent failures retained from the Stage C campaigns are listed in [history](../HISTORY.md#retained-failures).
 
 - **Third-party private access** remains in the Isaac Lab 3.0 bridge, the env hooks, the storage layer (Newton custom-attribute internals) and Warp array views. Each is tied to a pinned revision; `scripts/check_private_reaches.py` lists them.
 - **The standalone renderer** shares private names inside its own package.
