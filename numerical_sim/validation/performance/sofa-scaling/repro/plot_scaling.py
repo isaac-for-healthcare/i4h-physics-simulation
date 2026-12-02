@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Charts of the i4h and SOFA scaling runs for ``physics/performance.md``.
+"""Charts of the i4h and SOFA scaling runs for ``validation/performance/sofa-scaling/REPORT.md``.
 
-    uv run --with matplotlib python scripts/benchmark/plot_scaling.py RESULTS_DIR --out physics/images/performance
+    uv run --with matplotlib python validation/performance/sofa-scaling/repro/plot_scaling.py RESULTS_DIR --out validation/performance/sofa-scaling/figures
 
 ``RESULTS_DIR`` holds ``i4h-aorta.json``, ``sofa-aorta.json``, ``i4h-tissue.json`` and ``sofa-tissue.json`` (from
 ``i4h_scaling.py`` and ``sofa_scaling.py``). Writes, per scene, ``<scene>-throughput.svg`` (environment frames per

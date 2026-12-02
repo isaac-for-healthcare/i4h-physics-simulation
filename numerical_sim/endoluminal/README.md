@@ -59,7 +59,7 @@ wall moduli ([vessel regions](vessel-regions.md)). The shipped
 
 ## Catheter and guidewire validation
 
-[Bench and phantom results](CATH_GDWR_VALIDATION.md) · [Reproduce the measurements](validation/README.md)
+[Bench and phantom results](../validation/accuracy/endoluminal-catheter-guidewire/REPORT.md) · [Reproduce the measurements](../validation/accuracy/endoluminal-catheter-guidewire/repro/README.md)
 
 ### Environment isolation
 
@@ -75,5 +75,5 @@ regression ceiling, not a physical millimetre accuracy claim.
 centreline anatomy at 60 and 100 steps, eager and captured, with commands only in
 environment 0. It compares environment 1's catheter and deformable anatomy with
 the matched baseline. Masked resets separately require exact preservation of
-unselected environments. See the [catheter control qualification](catheter-control-qualification.md)
-for insertion acceptance limits and measured results.
+unselected environments. The insertion acceptance limits are pinned in
+`tests/runtime/test_rods.py` and `scripts/qualify_track_insertion.py`.

@@ -105,7 +105,7 @@ They come from the feasibility spike recorded at the end, and every test of thos
 - The catheter's reaction is the root's hold plus the guide's snaps:
   - **Root hold.** With `rod_direct`, the root's hold is the negated stretch multipliers of the first edge: the impulse the rod's constraints would give the locked root. `rod_pbd` has no multipliers, so `two_way` with it is rejected.
   - **Guide snaps.** The guide's contribution is `Σ m·Δx` of its snaps, with their moment about the root.
-  - **The root's bending and twisting moment:** the rotational Jacobian contraction of the first edge's multipliers, as the reference's `proximal_wrench` does. It is meaningful only with `rod_direct.inertia: physical`: with the unit inertia, a light rod's frames carry its weight's torque instead of the root (F5, [catheter parity](../endoluminal/catheter-parity.md)).
+  - **The root's bending and twisting moment:** the rotational Jacobian contraction of the first edge's multipliers, as the reference's `proximal_wrench` does. It is meaningful only with `rod_direct.inertia: physical`: with the unit inertia, a light rod's frames carry its weight's torque instead of the root (F5, [parity tolerances](#4-parity-tolerances-catheter-f5)).
   - **Checks.** The tests check the hold against the weight of a cantilever, and the PBD momentum identity step by step.
 - `one_way` drives the mounts only; `two_way` also writes the reactions.
 

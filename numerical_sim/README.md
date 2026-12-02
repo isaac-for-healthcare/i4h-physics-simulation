@@ -101,5 +101,5 @@ PyPI. The [external composition example](examples/composition/README.md) shows a
 ## More
 
 - [Contribution checks](CONTRIBUTING.md)
-- [Performance measurements](physics/performance.md)
+- [Performance measurements](validation/performance/sofa-scaling/REPORT.md)
 - [License notices](../NOTICE)

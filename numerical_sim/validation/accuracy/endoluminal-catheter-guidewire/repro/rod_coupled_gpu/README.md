@@ -22,7 +22,7 @@ workspace with `uv sync --locked --group dev`. The upstream fixture comes from i
 `9799258551668ce97a63a331e43d681cc194af1b`.
 
 ```bash
-V="$PWD/endoluminal/validation"
+V="$PWD/validation/accuracy/endoluminal-catheter-guidewire/repro"
 TRACK="$V/rod_coupled_gpu"
 
 PYTHONPATH="$V" .venv/bin/python "$TRACK/run.py" --device cuda:0 \

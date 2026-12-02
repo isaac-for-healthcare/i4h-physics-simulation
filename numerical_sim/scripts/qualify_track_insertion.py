@@ -4,7 +4,7 @@
 """Insertion/hold/withdrawal acceptance for legacy and numerical catheter controls.
 
 Requires the legacy catheter package on PYTHONPATH. Samples every completed
-frame, with the approved limits in endoluminal/catheter-control-qualification.md.
+frame, with the approved limits defined in this script.
 """
 
 import argparse

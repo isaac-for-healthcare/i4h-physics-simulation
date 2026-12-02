@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Export a benchmark scene as i4h builds it, for the SOFA replicas (``sofa_aorta.py``, ``sofa_tissue.py``).
 
-    uv run python scripts/benchmark/export_scene.py aorta --out aorta.npz
-    uv run python scripts/benchmark/export_scene.py tissue --out tissue.npz --record-envs 64 --frames 240 --seed 0
+    uv run python validation/performance/sofa-scaling/repro/export_scene.py aorta --out aorta.npz
+    uv run python validation/performance/sofa-scaling/repro/export_scene.py tissue --out tissue.npz --record-envs 64 --frames 240 --seed 0
 
 ``aorta`` writes the vessel mesh in world coordinates and the catheter's rest nodes. ``tissue`` writes the tissue
 particles and per-part tetrahedra and surface triangles, the part connectors (particle -> triangle, barycentric), the

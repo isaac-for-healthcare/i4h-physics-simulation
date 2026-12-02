@@ -1,13 +1,13 @@
 # Reproducing catheter and guidewire validation
 
-[Validation report](../CATH_GDWR_VALIDATION.md). These checkout-based scripts use the workspace RodDirect solver. They include the experimental inputs, reference geometry, saved predictions, three-dimensional error metrics and report figures. Commands below start in `numerical_sim/`. Reruns write to this validation folder.
+[Validation report](../REPORT.md). These checkout-based scripts use the workspace RodDirect solver. They include the experimental inputs, reference geometry, saved predictions, three-dimensional error metrics and report figures. Commands below start in `numerical_sim/`. Reruns write to this validation folder.
 
 ## Environment and quick check
 
 ```bash
 uv sync --locked --group dev
 export BENCH_PYTHON="$PWD/.venv/bin/python"
-V=endoluminal/validation
+V=validation/accuracy/endoluminal-catheter-guidewire/repro
 "$BENCH_PYTHON" "$V/guidewire_solver_bench.py" --wire amplatz-extra-stiff --dt .016 --substeps 16 --stroke-mm .3 --output /tmp/amplatz-bend.csv
 uv run --locked --with matplotlib python "$V/figures.py"
 ```
