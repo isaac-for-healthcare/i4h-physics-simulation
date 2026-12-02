@@ -1,79 +1,84 @@
 # i4h-endoluminal
 
-Version 0.9.0, import `i4h_endoluminal`, Python `>=3.12,<3.13`.
-Dependencies: i4h-physics; procedure cases and their measurements need i4h-assessment (the `assessment` extra); USD assets need `pxr`: the `usd` extra (`usd-core`) outside Isaac Lab, Lab's own USD inside it. Install locally with `uv pip install './numerical_sim/endoluminal[usd]'`
-(inside Isaac Lab, `uv pip install ./numerical_sim/endoluminal`; every bundled case loads a USD vessel)
-or use the workspace lockfile for development.
+Catheter control and vessel anatomy, with static, shell and centreline-based cases.
+
+Use the [workspace setup](../README.md#quick-start). Outside Isaac Lab, USD vessel
+assets need the `usd` extra. Procedure cases also need `assessment`.
 
 ```python
+import numpy as np
 from i4h_endoluminal import load_case
-sim = load_case("aorta_static", data="/path/to/data", device="cpu")
+from i4h_host.controls import controls
+
+sim = load_case("aorta_static", device="cpu", envs=2, data="/absolute/path/to/data")
+control = controls(sim)[0]
+control.actions.assign(np.array([[0.1, 0, 0], [0, 0, 0]], dtype=np.float32))
+for _ in range(60):
+    sim.step()
+sim.reset([0])
 ```
 
-Production assets are supplied separately with `--data` or `I4H_DATA`; missing assets
-fail explicitly. No production geometry or native device binaries are packaged.
-See the numerical workspace README and architecture document for setup and package boundaries.
-Licensed under Apache-2.0; see this package's LICENSE and NOTICE.
+Actions are normalized `(envs, 3)` rates in `[-1, 1]`: insertion, axial rotation
+and tip bend. Case settings supply rate scales and target bounds.
 
-## Vessel centrelines from i4h-digital-twin
-
-A `vessel_mesh` asset's `centreline` reads the arrays that an
-[i4h-digital-twin](https://github.com/isaac-for-healthcare/i4h-digital-twin)
-patient bundle writes; there is no other centreline format. Export the vessels
-to simulate from the twin:
-
-```python
-body.export_patient_twin("patient_bundle", vessel_names=["aorta", "iliac_artery_left", "iliac_artery_right"])
-```
-
-| File | Content |
+| Case | Vessel |
 | --- | --- |
-| `centerline_points.npy` | (N, 3) points in the bundle's frame and units (see `patient_twin.yaml`) |
-| `centerline_edges.npy` | (E, 2) point-index pairs |
-| `centerline_radii.npy` | (N,) lumen radius per point |
-| `centerline_regions.npy` | Optional (E,) region ID per edge; every edge is region 0 without it |
-| `vessel_regions.yaml` | Optional region names and wall moduli ([vessel regions](vessel-regions.md)) |
+| `aorta_static` | Static surface |
+| `aorta_shell` | Deformable shell |
+| `aorta_centreline` | Deformable centreline tree |
 
-Start from the `aorta_centreline` case and point its vessel at the bundle:
+Each has a `_reach` variant with a reach objective. See
+[assessment](../assessment/README.md) to evaluate a procedure.
+
+## Patient bundles
+
+Export vessels with `body.export_patient_twin(...)` from
+[i4h-digital-twin](https://github.com/isaac-for-healthcare/i4h-digital-twin).
+A centreline bundle supplies `centerline_points.npy`, `centerline_edges.npy` and
+`centerline_radii.npy`; optional `centerline_regions.npy` assigns region IDs.
+Start from the [aorta_centreline case](src/i4h_endoluminal/cases/aorta_centreline.yaml):
 
 ```yaml
-  aorta:
-    type: vessel_mesh
-    path: /data/patient_bundle/patient_anatomy.usdc
-    prim: /HumanBody/Anatomy/aorta   # one anatomy prim; the centreline covers every exported vessel
-    prim_transform: true             # the twin places each prim with a transform; apply it to match the arrays
-    scale: 0.01                      # bundle units (mm for CT) to scene units
-    translation: [0.0, 0.0, 0.0]
-    rotation_euler_degrees: [0.0, 0.0, 0.0]
-    centreline:
-      path: /data/patient_bundle     # or its patient_twin.yaml
-      root_position: [0.0, 0.0, 0.0] # scene point at the access site; the nearest node becomes the root
-      radius_scale: 1.0
+aorta:
+  type: vessel_mesh
+  path: /data/patient_bundle/patient_anatomy.usdc
+  prim: /HumanBody/Anatomy/aorta
+  prim_transform: true
+  scale: 0.01
+  centreline:
+    path: /data/patient_bundle
+    root_position: [0.0, 0.0, 0.0]
 ```
 
-The mesh and the centreline share the vessel transform. Weld and stitch
-tolerances (`weld_epsilon`, `stitch_threshold`) are in bundle units. The
-`rod_pbd_material` system starts each region's bend and twist from the bundle's
-wall moduli ([vessel regions](vessel-regions.md)). The shipped
-`data/vessels/aorta_centreline/` is the `aorta_centreline` centreline in this layout.
+Place this entry under `assets`. Set `scale` from the bundle's units and intended
+case scale; `0.01` follows the shipped aorta case and is not a universal SI conversion.
+The mesh and centreline use the same transform. `root_position` selects the nearest
+node as the access root in case coordinates.
 
-## Catheter and guidewire validation
+## Vessel regions
 
-[Bench and phantom results](../validation/accuracy/endoluminal-catheter-guidewire/REPORT.md) · [Reproduce the measurements](../validation/accuracy/endoluminal-catheter-guidewire/repro/README.md)
+The optional `vessel_regions.yaml` maps integer branch IDs to named regions:
 
-### Environment isolation
+```yaml
+schema_version: 1
+default: unassigned
+branches: {0: aorta, 1: iliac}
+young_modulus_kpa: {aorta: 400.0, iliac: 800.0}
+territory: {aorta: aortic, iliac: peripheral}
+```
 
-Compare an uncommanded environment against its own zero-command trajectory with
-the same initial state, step count, timestep and execution mode. Motion relative
-to the initial state may be settling; it does not by itself establish command
-leakage. The existing regression ceiling is `atol=1e-3, rtol=1e-4`, applied
-componentwise to positions in **case-coordinate units**, using NumPy's
-`abs(actual - baseline) <= atol + rtol * abs(baseline)` rule. This is a numerical
-regression ceiling, not a physical millimetre accuracy claim.
+`rod_pbd_material` must precede the vessel's `rod_pbd` system. Bend and twist start
+at each modulus divided by `reference_young_modulus_kpa` (default 400); stretch
+stays 1. Set the reference to `null` to ignore moduli. Multipliers are in `[0, 10]`
+and depend on timestep and solver settings; literature moduli do not calibrate
+motion. Territory defaults are in [vascular_templates.yaml](src/i4h_endoluminal/data/vascular_templates.yaml).
 
-`tests/runtime/test_rods.py::test_aorta_env_isolation` exercises static, shell and
-centreline anatomy at 60 and 100 steps, eager and captured, with commands only in
-environment 0. It compares environment 1's catheter and deformable anatomy with
-the matched baseline. Masked resets separately require exact preservation of
-unselected environments. The insertion acceptance limits are pinned in
-`tests/runtime/test_rods.py` and `scripts/qualify_track_insertion.py`.
+```python
+body = sim.scene.body("aorta")
+body.region_properties.edit({"bend": 0.5}, "aortic_trunk", envs=[0])
+body.region_properties.restore(envs=[0])
+```
+
+Region names come from the loaded sidecar. Episode reset preserves material edits.
+See [usage and integration](../DOCUMENTATION.md) for units, state access and coupling,
+and [catheter and guidewire validation](../validation/accuracy/endoluminal-catheter-guidewire/REPORT.md) for measured results.

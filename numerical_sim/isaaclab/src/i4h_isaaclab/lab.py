@@ -3,7 +3,7 @@
 
 """The Isaac Lab revisions this package targets, and a check for the Lab APIs it relies on.
 
-See HISTORY.md#historical-reports-and-audit-tools for candidate status.
+See isaaclab/README.md for the supported host environment.
 
 Older Isaac Lab 3.0 checkouts lack some of them (``NewtonManager._invalidate_graph``, ``newton_builder_world_hook``,
 ``DirectRLEnvCfg.compute_final_obs``, ``DirectRLEnv._reset_envs_from_buffer``); later revisions are not qualified

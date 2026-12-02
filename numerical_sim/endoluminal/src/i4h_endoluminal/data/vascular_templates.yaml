@@ -1,7 +1,7 @@
 # Arterial territory wall moduli. i4h-digital-twin sets vessel stiffness and this simulation consumes it:
 # these values copy patient_digital_twin.vessels.TERRITORY_STIFFNESS (tests check the copy). A vessel
 # sidecar region that names a `territory` and gives no `young_modulus_kpa` takes its territory's modulus;
-# rod_pbd_material maps moduli to bend and twist multipliers (endoluminal/vessel-regions.md).
+# rod_pbd_material maps moduli to bend and twist multipliers (endoluminal/README.md#vessel-regions).
 # aortic, peripheral: Wang & Parker 2004, J Biomech 37:457-470, Table 1, doi:10.1016/j.jbiomech.2003.09.007
 # cerebral: Alastruey et al. 2007, J Biomech 40:1794-1805, Table 1, doi:10.1016/j.jbiomech.2006.07.008
 # coronary: Seo et al. 2020, doi:10.1002/cnm.3351, summarizing the human coronary tensile tests of
