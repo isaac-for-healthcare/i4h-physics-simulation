@@ -80,6 +80,12 @@ They come from the feasibility spike recorded at the end, and every test of thos
   5. `I4hSolver` steps in place.
   6. The coupling buffer is filled.
 - **Delay:** the reaction applied to the rigid body at step `k` is the one computed at step `k-1`. This one-step lag is deliberate and documented. A same-step implicit coupling would need the rigid solver's effective mass; it is not part of v0.9.
+- **Newton proxy coupling (optional, Newton 1.8 or newer).** `i4h_physics.proxy_coupling.ProxyCoupledSolver` runs the same mounts through Newton's `SolverCoupledProxy` (`newton.solvers.experimental.coupled`) instead of the schedule above:
+  - The rigid solver is the proxy source and owns every body, joint and shape. The i4h entry owns no Newton rows. Each mount's body is a proxy in its view, and it steps the bound `I4hSolver` in place on the host State.
+  - The harvest is the constraint-multiplier wrench above, in the world frame about the body's centre of mass. Newton's default momentum harvest would read zero for a kinematic root.
+  - One `staggered` pass is the schedule above. `iterations ≥ 2` re-solve each step against the relaxed reaction (`fixed` or `aitken`); the i4h rows are restored between passes through `Continuation`.
+  - Reset clears the selected worlds' feedback. i4h observables are not published through it.
+  - Isaac Lab hosts keep `CoupledSolver` until their release ships Newton 1.8 and Warp 1.17.
 - **Buffer:**
   - A coupling wrench per mount (force and torque), separate from `ToolForce`.
   - `ToolForce` remains the step-averaged, capped haptic output and is never used for coupling.
