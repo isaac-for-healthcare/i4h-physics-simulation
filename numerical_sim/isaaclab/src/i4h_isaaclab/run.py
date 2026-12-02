@@ -66,7 +66,7 @@ def parse(argv):
     parser.add_argument("--train", type=int, default=0, help="PPO learning iterations (rsl_rl) instead of the policy loop")
     parser.add_argument("--log_dir", default=None, help="rsl_rl log directory (tensorboard, checkpoints); none by default")
     parser.add_argument("--save-frame", default=None, help="write a contact sheet of every env's last camera frame (needs --camera)")
-    from i4h_isaaclab.versius.cli import add_arguments
+    from i4h_isaaclab.coupled_poke.cli import add_arguments
 
     add_arguments(parser)
     parser.add_argument("--validation", choices=("construct", "scripted", "mechanics", "lifecycle"))
@@ -111,13 +111,13 @@ def main(argv=None, *, viewer_factory=None, view_loop_factory=None):
               f"device memory +{(free0 - torch.cuda.mem_get_info()[0]) / 2**20:.0f} MB")
         try:
             if args.validation:
-                from i4h_isaaclab.versius.cli import run_validation
+                from i4h_isaaclab.coupled_poke.cli import run_validation
                 if not hasattr(env.unwrapped, "physical"):
-                    raise ValueError("--validation requires a registered Versius task")
+                    raise ValueError("--validation requires a registered Coupled poke task")
                 run_validation(env, args)
             elif hasattr(env.unwrapped, "physical") and (args.train or args.policy.startswith("checkpoint:")):
-                from i4h_isaaclab.versius.cli import workflow_args
-                from i4h_isaaclab.versius.qualification import policy
+                from i4h_isaaclab.coupled_poke.cli import workflow_args
+                from i4h_isaaclab.coupled_poke.qualification import policy
                 options = workflow_args(args)
                 options.mode = "train" if args.train else "play"
                 options.output = Path(args.log_dir) if args.log_dir else args.output
@@ -146,9 +146,9 @@ def make_cfg(args):
     from i4h_isaaclab.env import I4hEnvCfg
     from isaaclab_tasks.utils.parse_cfg import load_cfg_from_registry
 
-    if args.task in tasks.VERSIUS_TASKS and not args.case:
-        from i4h_isaaclab.versius.cli import make_cfg as versius_cfg
-        return versius_cfg(args)
+    if args.task in tasks.COUPLED_POKE_TASKS and not args.case:
+        from i4h_isaaclab.coupled_poke.cli import make_cfg as coupled_poke_cfg
+        return coupled_poke_cfg(args)
     if args.policy.startswith("replay_hdf5:"):  # the recorded env; only explicitly given options override it
         from i4h_isaaclab.recording import env_cfg_from_recording, load_demo, replay_path
 

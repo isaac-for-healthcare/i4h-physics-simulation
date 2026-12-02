@@ -292,5 +292,5 @@ P pauses, N single-steps and Backspace resets the app.
 ## More examples
 
 [Core mechanics](core_synthetic.py) · [External composition](composition/README.md) ·
-[Liver policy](liver_grasp/README.md) · [Versius](versius/README.md) ·
+[Liver policy](liver_grasp/README.md) · [Coupled poke](coupled_poke/README.md) ·
 [ReachTarget training](../isaaclab/README.md#train-and-evaluate)

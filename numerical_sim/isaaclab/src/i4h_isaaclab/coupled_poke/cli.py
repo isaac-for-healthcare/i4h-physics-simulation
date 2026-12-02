@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Versius configuration and qualification options consumed by the shared scripts."""
+"""Coupled poke configuration and qualification options consumed by the shared scripts."""
 import argparse
 import json
 from pathlib import Path
@@ -8,23 +8,23 @@ from types import SimpleNamespace
 
 
 def add_arguments(parser):
-    parser.add_argument('--usd', help='prepared robot USD (or I4H_VERSIUS_USD)')
+    parser.add_argument('--usd', help='local STAR USD override (or I4H_STAR_USD); default: published STAR asset')
     parser.add_argument('--graph', action=argparse.BooleanOptionalAction, default=True,
                         help='CUDA graphs (default); --no-graph selects eager stepping')
     parser.add_argument('--coupling', choices=('one_way', 'two_way'), default='two_way')
     parser.add_argument('--no-contact', action='store_true', help='mechanical qualification paired baseline')
     parser.add_argument('--headless', action='store_true', help='offscreen GL')
-    parser.add_argument('--output', type=Path, default=Path('.tmp_tests/versius-current'))
+    parser.add_argument('--output', type=Path, default=Path('.tmp_tests/coupled_poke-current'))
 
 
 def make_cfg(args, *, teleop=False):
-    from i4h_isaaclab.tasks import VERSIUS_TASKS
+    from i4h_isaaclab.tasks import COUPLED_POKE_TASKS
 
     from .task import configuration
 
-    if args.task not in VERSIUS_TASKS:
-        raise ValueError(f"Cartesian control requires a Versius task; known: {sorted(VERSIUS_TASKS)}")
-    cfg, _ = configuration(VERSIUS_TASKS[args.task], args.usd,
+    if args.task not in COUPLED_POKE_TASKS:
+        raise ValueError(f"Cartesian control requires a Coupled poke task; known: {sorted(COUPLED_POKE_TASKS)}")
+    cfg, _ = configuration(COUPLED_POKE_TASKS[args.task], args.usd,
                            envs=args.num_envs if args.num_envs is not None else 1, graph=args.graph, coupling=args.coupling,
                            teleop=teleop or getattr(args, 'validation', None) in ('mechanics', 'lifecycle'))
     cfg.sim.device = args.device or 'cuda:0'
@@ -54,7 +54,7 @@ def run_validation(env, args):
         if args.validation != 'construct' and env.graph_seen != args.graph:
             raise AssertionError('Actual backend graph use differs from requested mode')
         result['backend_graph_observed'] = env.graph_seen
-        result['backend_graph_present'] = bool(env.sim.backend_manager.backend.graphs)
+        result['backend_graph_present'] = env.graph_present()
         (args.output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
         print(json.dumps(result, indent=2))
         if result.get('passed') is False:

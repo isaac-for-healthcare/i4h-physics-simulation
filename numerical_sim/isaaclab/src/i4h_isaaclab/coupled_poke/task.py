@@ -1,14 +1,11 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Native Versius articulation and manager terms beside an i4h component."""
-
-from pathlib import Path
+"""Native Coupled poke articulation and manager terms beside an i4h component."""
 
 import isaaclab.sim as sim_utils
 import torch
 from i4h_isaaclab.component import I4hComponent, I4hComponentCfg
 from i4h_isaaclab.manager import I4H_ROOT, I4hHostMixin
-from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets import ArticulationCfg, AssetBaseCfg
 from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
 from isaaclab.envs import ManagerBasedRLEnv, ManagerBasedRLEnvCfg
@@ -25,11 +22,19 @@ from isaaclab.sim import SimulationCfg
 from isaaclab.utils import configclass
 from isaaclab.utils.math import quat_apply
 from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
-from isaaclab_newton.sim.schemas import MujocoRigidBodyCfg
-from isaaclab_physx.sim.schemas import PhysxRigidBodyCfg
 
 from . import terms
-from .profiles import TCP_OFFSET, profile
+from .profiles import profile
+from .robot import (
+    ARM_JOINTS,
+    PROBE_RADIUS,
+    TCP_BODY,
+    TCP_OFFSET,
+    TCP_ORIENTATION,
+    TOOL_JOINT,
+    TOOL_POSITION,
+    robot_configuration,
+)
 
 
 class CartesianVelocity(ActionTerm):
@@ -77,6 +82,13 @@ class CartesianVelocityCfg(ActionTermCfg):
 class SceneCfg(InteractiveSceneCfg):
     i4h: AssetBaseCfg = I4H_ROOT
     robot: ArticulationCfg = None
+    probe_visual: AssetBaseCfg = AssetBaseCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/endo360_needle/PokeProbe",
+        spawn=sim_utils.SphereCfg(
+            radius=PROBE_RADIUS,
+            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.9, 0.3, 0.1)),
+        ),
+    )
 
 
 @configclass
@@ -132,50 +144,10 @@ class PokeCfg(ManagerBasedRLEnvCfg):
 
 
 def configuration(name, usd, *, envs=1, graph=True, coupling="two_way", teleop=False):
-    import os
-
-    usd = usd or os.environ.get("I4H_VERSIUS_USD")
-    if not usd or not Path(usd).expanduser().is_file():
-        raise ValueError("Versius requires --usd or I4H_VERSIUS_USD pointing to the prepared robot USD")
     physical = profile(name)
     cfg = PokeCfg(profile=name, teleop=teleop)
     cfg.scene.num_envs = envs
-    cfg.scene.robot = ArticulationCfg(
-        prim_path="{ENV_REGEX_NS}/Robot",
-        spawn=sim_utils.UsdFileCfg(
-            usd_path=str(Path(usd).expanduser().resolve()),
-            variants={"Physics": "mujoco"},
-            rigid_props={
-                "/.*": [
-                    PhysxRigidBodyCfg(disable_gravity=True),
-                    MujocoRigidBodyCfg(gravcomp=1.0),
-                ]
-            },
-        ),
-        init_state=ArticulationCfg.InitialStateCfg(
-            pos=(0.0, 0.0, 0.4),
-            joint_pos={
-                "J1": 0.0,
-                "J2": -0.5,
-                "J3": 0.0,
-                "J4": 1.2,
-                "J5": 0.0,
-                "J6": -0.2,
-                "J7": 0.25,
-                "J8": 0.0,
-            },
-        ),
-        actuators={
-            "arm": ImplicitActuatorCfg(
-                joint_names_expr=["J[1-8]"],
-                stiffness=1200.0,
-                damping=80.0,
-                joint_effort_limit=200.0,
-                joint_velocity_limit=3.0,
-                armature=0.1,
-            )
-        },
-    )
+    cfg.scene.robot = robot_configuration(usd)
     cfg.sim.physics = NewtonCfg(
         solver_cfg=MJWarpSolverCfg(integrator="implicitfast"),
         load_visual_shapes=True,
@@ -189,24 +161,24 @@ def configuration(name, usd, *, envs=1, graph=True, coupling="two_way", teleop=F
         pose=physical.pose,
         mounts={
             "probe": {
-                "body": "J8_rotating_model",
+                "body": TCP_BODY,
                 "offset": (TCP_OFFSET, (0.0, 0.0, 0.0, 1.0)),
             }
         },
         coupling_mode=coupling,
     )
+    # Case gravity is a world-frame declaration; rotate it with this fixture.
+    component_cfg.sim["gravity"] = cfg.sim.gravity
     component = I4hComponent(component_cfg)
     component.configure(cfg.sim, gravity_from_case=False)
     return cfg, physical
 
 
-class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
+class PokeRuntimeMixin:
+    """Task lifecycle shared with the Arena environment; owns no runner."""
     def __init__(self, cfg=None, physical=None, profile_name="block", **kwargs):
         if cfg is None:
-            import os
-
-            usd = os.environ.get("I4H_VERSIUS_USD")
-            cfg, physical = configuration(profile_name, usd)
+            cfg, physical = configuration(profile_name, None)
         self.physical = physical or profile(cfg.profile)
         import hashlib
         import json
@@ -216,7 +188,13 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
         spec = self.physical
         solver_cfg = cfg.sim.physics.solver_cfg
         self.task_metadata = {
-            "schema": "i4h_solver_versius_v1",
+            "schema": "i4h_coupled_poke_star_v1",
+            "robot": "star",
+            "robot_asset": cfg.scene.robot.spawn.usd_path,
+            "robot_home": cfg.scene.robot.init_state.joint_pos,
+            "tcp_body": TCP_BODY,
+            "tcp_offset": TCP_OFFSET,
+            "tcp_orientation_xyzw": TCP_ORIENTATION,
             "profile": cfg.profile,
             "observation_layout": OBSERVATION_LAYOUT,
             "pose": spec.pose,
@@ -245,8 +223,12 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
 
     def step(self, actions):
         result = super().step(actions)
-        self.graph_seen |= bool(self.sim.backend_manager.backend.graphs)
+        self.graph_seen |= self.graph_present()
         return result
+
+    def graph_present(self):
+        """The pinned Lab manager owns its captured simulation graph."""
+        return self.sim.physics_manager._graph is not None
 
     def _bind_i4h(self, component):
         self.ready = False
@@ -301,6 +283,10 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
 
     def apply_ik(self):
         self.robot.actuators.target_command.set_position_index(
+            value=torch.full((self.num_envs, 1), TOOL_POSITION, device=self.device),
+            joint_ids=self.tool_ids,
+        )
+        self.robot.actuators.target_command.set_position_index(
             value=self.joint_targets(), joint_ids=self.joint_ids
         )
 
@@ -308,8 +294,9 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
         from isaaclab.utils.math import matrix_from_quat
 
         self.robot = self.scene["robot"]
-        self.ee_id = self.robot.find_bodies("J8_rotating_model")[0][0]
-        self.joint_ids = self.robot.find_joints(["J[1-8]"])[0]
+        self.ee_id = self.robot.find_bodies(TCP_BODY)[0][0]
+        self.joint_ids = self.robot.find_joints(list(ARM_JOINTS), preserve_order=True)[0]
+        self.tool_ids = self.robot.find_joints([TOOL_JOINT])[0]
         self.jacobian_row = self.ee_id - int(self.robot.is_fixed_base)
         self.offset = torch.tensor(TCP_OFFSET, device=self.device).repeat(
             self.num_envs, 1
@@ -329,7 +316,7 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
             self.device,
         )
         self.orientation = torch.tensor(
-            (1.0, 0.0, 0.0, 0.0), device=self.device
+            TCP_ORIENTATION, device=self.device
         ).repeat(self.num_envs, 1)
         self.robot.write_joint_position_to_sim_index(
             position=self.robot.data.default_joint_pos.torch
@@ -371,7 +358,8 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
                 raise RuntimeError("Tool contact during contact-free settling")
         error = (self.tcp_position() - self.target_tcp).norm(dim=1)
         if error.max() > 0.005:
-            raise RuntimeError(f"Unreachable settled approach: {error.tolist()}")
+            raise RuntimeError(f"Unreachable settled approach: {error.tolist()}, patch={self.reference_patch.tolist()}, tcp={self.tcp_position().tolist()}")
+        self.verify_probe_alignment()
         self.home_joint_pos = self.robot.data.joint_pos.torch.clone()
         self.home_tcp = self.tcp_position().clone()
         self.target_tcp[:] = self.home_tcp
@@ -391,12 +379,12 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
             device=self.device,
             dtype=torch.long,
         )
-        model = self.sim.backend_manager.backend.model
+        model = self.sim.physics_manager.backend.model
         self.saved_state, self.saved_control = model.state(), model.control()
         self.i4h.save(self.saved_state, self.saved_control)
         self.ready = True
         print(
-            "VERSIUS_READY",
+            "COUPLED_POKE_READY",
             self.physical.name,
             "TCP",
             self.home_tcp.tolist(),
@@ -405,9 +393,20 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
             flush=True,
         )
 
+    def verify_probe_alignment(self):
+        """The visible sphere is at TCP; check the mounted contact sphere agrees."""
+        import warp as wp
+
+        driver = next(system for system in self.i4h.systems if getattr(system, "is_control", False))
+        local = wp.to_torch(driver.sphere_q).reshape(self.num_envs, -1, 3)[:, 0]
+        world = local @ self.rotation.T + self.translation + self.scene.env_origins
+        torch.testing.assert_close(world, self.tcp_position(), atol=1e-4, rtol=0,
+                                   msg=lambda message: f"{message}\nprobe={world.tolist()} tcp={self.tcp_position().tolist()} "
+                                   f"frame={self.i4h.scene.env_xforms} ee={self.ee_id}")
+
     def _reset_idx(self, env_ids):
         if not self.ready:
-            return ManagerBasedRLEnv._reset_idx(self, env_ids)
+            return super()._reset_idx(env_ids)
         ids = (
             torch.arange(self.num_envs, device=self.device)[env_ids]
             if isinstance(env_ids, slice)
@@ -419,7 +418,7 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
             "depth": terms.measurements(self)[2][ids].clone(),
             "ids": ids.clone(),
         }
-        ManagerBasedRLEnv._reset_idx(self, ids)
+        super()._reset_idx(ids)
         self.robot.write_joint_position_to_sim_index(
             position=self.home_joint_pos[ids], env_ids=ids
         )
@@ -448,6 +447,10 @@ class PokeEnv(I4hHostMixin, ManagerBasedRLEnv):
         ):
             getattr(self, name)[ids] = 0
         self.progress_step[ids] = self.common_step_counter
+
+
+class PokeEnv(PokeRuntimeMixin, I4hHostMixin, ManagerBasedRLEnv):
+    """Native Isaac Lab entry point."""
 
 
 def block_cfg():
