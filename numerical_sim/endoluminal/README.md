@@ -65,6 +65,18 @@ The [containment depth qualification](containment-qualification.md) enforces a
 fixed budget after every frame of the shell and centreline anatomy runs. It
 reports projection diagnostics and any failed case explicitly.
 
+### Routed root control
+
+For `catheter_control` with `root_mode: track` and `track_path`, insertion is arc
+length along the polyline, starting at its first point and clamped to its
+endpoints. The proximal frame follows the route tangent while retaining authored
+roll and commanded axial rotation. A moving mount transports that sampled pose
+relative to the authored root; shaft guidance remains in component coordinates.
+Without `track_path`, insertion retains the straight-track behavior.
+`root_mode: external_pose` retains caller-owned root positions and orientations.
+See [routed-root qualification](routed-root-qualification.md) for the regression,
+validation scope and remaining navigation limitations.
+
 ### Environment isolation
 
 Compare an uncommanded environment against its own zero-command trajectory with

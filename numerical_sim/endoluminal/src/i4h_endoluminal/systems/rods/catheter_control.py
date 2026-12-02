@@ -37,6 +37,12 @@ the guide's snaps, and with ``rod_direct`` the root's hold: the negated stretch 
 impulse the rod's constraints would have given the locked root) and their rotational Jacobian contraction (the
 angular impulse they would have given its frame: the bending and twisting moment, as catheter_vasculature_solver's
 ``proximal_wrench``). ``names`` and ``root (E, 1)`` (the root's target) complete the mount interface.
+
+With ``track_path``, insertion instead samples arc length on that polyline, clamped to its
+endpoints. The root follows its tangent while retaining authored roll and commanded twist.
+Mount motion carries this root pose relative to the authored root frame; shaft guidance
+remains in component coordinates. Without a path, straight-track behavior is unchanged.
+``external_pose`` still gives the caller exclusive ownership of the proximal pose.
 """
 
 from __future__ import annotations
@@ -69,8 +75,8 @@ class CatheterControl(System):
     # polyline turns by the angle: sin(angle / (2 tip_edges - 1)) per edge, the workflow's tip_bend_rest_component)
 
     root_mode: str = "track"  # structural: track or externally commanded component-frame pose
-    track_path: object = None  # immutable component-frame polyline; None retains the straight guide. With a path, the
-    # live track_length is ignored and the path does not follow a rigid mount pose (it is fixed in component coordinates)
+    track_path: object = None  # immutable component-frame polyline: root insertion is arc length from its first point.
+    # Shaft guidance stays in component coordinates; live track_length is ignored. None retains the straight track.
     distal_free_nodes: int | None = None  # independent of tip steering; None retains tip_edges default
 
     target_mode: str = "rate"  # rate integration, or absolute_targets from Control
@@ -229,7 +235,8 @@ class CatheterControl(System):
         wp.launch(root_controls, dim=scene.envs,
                   inputs=[self.targets, self.track_start, self.track_direction, self.base_orientation, rod.variant,
                           scene.field("flags", b), self.max_delta, self.F, self.mounted, self.mount_pose,
-                          int(self.root_mode == "external_pose"), self.root_positions, self.root_rotations],
+                          int(self.root_mode == "external_pose"), self.root_positions, self.root_rotations,
+                          self.guide_path, 0 if self.track_path is None else len(self.track_path)],
                   outputs=[scene.field("q", b), scene.field("q_prev", b), rod.frame, rod.frame_pred, self.root],
                   device=scene.device)
 
@@ -318,6 +325,36 @@ def advance_targets(
 # predicted positions are the body's (E, P) views of scene.q_prev and scene.q at (env, 0) (both written, so the root's
 # velocity is zero); orientations/predicted are the rod's frame/frame_pred at env*F; previous_orientations
 # dropped; track and base orientation per variant; an inactive root is left alone.
+@wp.func
+def tangent_frame(tangent: wp.vec3):
+    # Minimal +Z-to-tangent rotation, including the antipode where cross(Z, t) is zero.
+    axis = wp.vec3(-tangent[1], tangent[0], 0.0)
+    scalar = 1.0 + tangent[2]
+    length = wp.sqrt(wp.dot(axis, axis) + scalar * scalar)
+    if length < 1.0e-6:
+        return wp.quat(1.0, 0.0, 0.0, 0.0)
+    return wp.quat(axis / length, scalar / length)
+
+
+@wp.func
+def route_pose(path: wp.array(dtype=wp.vec3), count: wp.int32, insertion: wp.float32):
+    remaining = wp.max(0.0, insertion)
+    position = path[count - 1]
+    tangent = wp.normalize(path[count - 1] - path[count - 2])
+    found = int(0)
+    for i in range(count - 1):
+        span = path[i + 1] - path[i]
+        length = wp.length(span)
+        if found == 0:
+            if remaining <= length:
+                tangent = span / length
+                position = path[i] + tangent * remaining
+                found = 1
+            else:
+                remaining = remaining - length
+    return position, tangent
+
+
 @wp.kernel
 def root_controls(
     targets: wp.array(dtype=wp.vec3),
@@ -333,6 +370,8 @@ def root_controls(
     external_pose: wp.int32,
     root_positions: wp.array(dtype=wp.vec3),
     root_rotations: wp.array(dtype=wp.quat),
+    path: wp.array(dtype=wp.vec3),
+    path_count: wp.int32,
     q: wp.array2d(dtype=wp.vec3),
     q_prev: wp.array2d(dtype=wp.vec3),
     frame: wp.array(dtype=wp.quat),
@@ -346,6 +385,16 @@ def root_controls(
         return
     start, direction, base = track_frame(track_start[v], track_direction[v], base_orientation[v], mounted[0], mount_pose[env, 0])
     target = start + direction * targets[env][0]
+    orientation = base
+    if path_count >= 2 and external_pose == 0:
+        position, tangent = route_pose(path, path_count, targets[env][0])
+        # Preserve authored roll. A moving mount carries the sampled proximal pose;
+        # it does not move the vessel's component-frame shaft guidance.
+        rest_frame = tangent_frame(track_direction[v])
+        sampled_frame = tangent_frame(tangent)
+        transport = base * wp.quat_inverse(base_orientation[v])
+        target = start + wp.quat_rotate(transport, position - track_start[v])
+        orientation = transport * sampled_frame * wp.quat_inverse(rest_frame) * base_orientation[v]
     if external_pose != 0:
         target = root_positions[env]
     delta = target - q[env, root]
@@ -358,7 +407,7 @@ def root_controls(
     root_target[env, 0] = target
 
     twist = wp.quat_from_axis_angle(wp.vec3(0.0, 0.0, 1.0), targets[env][1])
-    orientation = base * twist
+    orientation = orientation * twist
     if external_pose != 0:
         orientation = wp.normalize(root_rotations[env])
     frame[env * F] = orientation
