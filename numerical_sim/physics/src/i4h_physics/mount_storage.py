@@ -173,6 +173,7 @@ def publish_mounts(scene, declarations, builder):
         fields = {}
         for key, domain, owner, dtype, values, reference in (
             ("target", shared, Owner.MODEL, wp.int32, index, None),
+            ("feedback_enabled", runtime, Owner.MODEL, wp.int32, np.ones((E, M), np.int32), None),
             ("offset", shared, Owner.MODEL, wp.transform, np.asarray([(*r[2], *r[3]) for r in entries], np.float32), None),
             ("body", runtime, Owner.MODEL, wp.int32, partial(resolve_bodies, entries=entries, envs=E), newton.Model.AttributeFrequency.BODY),
             ("force", runtime, Owner.STATE, wp.vec3, np.zeros((E, M, 3), np.float32), None),

@@ -18,6 +18,21 @@ TCP_OFFSET = (0.0, 0.0, 0.0)
 # The pinned Isaac Lab uses xyzw, as does the STAR reach workflow.
 TCP_ORIENTATION = (0.0, 3**0.5 / 2, 0.0, 0.5)
 PROBE_RADIUS = 0.006
+NAME = "star"
+LABEL = "STAR"
+TOOL_JOINTS = (TOOL_JOINT,)
+TOOL_POSITIONS = (TOOL_POSITION,)
+
+
+def robot_spec(name):
+    """Robot facts stay separate; the task and tissue mechanics are shared."""
+    if name == "star":
+        from . import robot
+        return robot
+    if name == "psm":
+        from . import psm
+        return psm
+    raise ValueError(f"Unknown coupled-poke robot: {name}")
 
 
 def robot_asset(override=None):

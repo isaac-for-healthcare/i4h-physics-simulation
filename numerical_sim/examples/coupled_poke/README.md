@@ -64,3 +64,10 @@ geometry checks passed; a one-iteration PPO smoke updated parameters and replaye
 with finite state. The retained
 `I4h-Coupled-Poke-Chole-1x-v0` profile is unqualified and training remains gated.
 These tasks cover poking, without grasping or cutting.
+
+For the alternative robot, see [PSM coupled poke](../psm_coupled_poke/README.md).
+
+Teleoperation defaults to one-way coupling: tissue deforms and forces are
+estimated without arm feedback. The Slang **One-way coupling** checkbox toggles
+feedback; uncheck it for two-way coupling. `--coupling two_way` starts with
+feedback enabled. Scripted tasks keep their two-way default.

@@ -1,0 +1,10 @@
+# Native anatomy/material/solver case; the dVRK catalog supplies the distal tools.
+base_case: chole_tet_med_1x
+tools:
+  left: '420049'
+  right: '420049'
+  hook: '420183'
+# For ultra, use the separate copy and YAML from prepare_anatomy (see README).
+tissue: null
+centrelines_at_root: false
+connector_parts: {}

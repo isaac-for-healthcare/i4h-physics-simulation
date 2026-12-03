@@ -425,3 +425,58 @@ def test_a_disabled_catheter_driver_stops_its_reaction(captured):
             state.body_f.zero_()
             coupled.step(state, state, control, None, 1.0 / 60)
     assert np.abs(group.force.numpy()).max() > 0.1, "re-enabled driver publishes its live reaction"
+
+
+@pytest.mark.parametrize("captured", [False, True])
+def test_live_feedback_toggle_keeps_contact_estimates(captured):
+    scene, systems, model, state, control, coupled = held_probe("two_way")
+    mounts = coupled.mounts
+    group = mounts.groups[0]
+    mounts.set_feedback(False)
+    initial = scene.field("q", scene.body("block")).numpy().copy()
+
+    def step():
+        state.body_f.zero_()
+        coupled.step(state, state, control, None, 1.0 / 60)
+
+    if captured:
+        with wp.ScopedCapture(device=model.device) as capture:
+            step()
+        advance = lambda: wp.capture_launch(capture.graph)
+    else:
+        advance = step
+    for _ in range(60):
+        advance()
+    wp.synchronize()
+    assert np.isfinite(state.body_q.numpy()).all()
+    assert not state.body_f.numpy().any(), "one-way applies no reaction"
+    assert group.force.numpy().any(), "pending reaction is still estimated"
+    assert by_type(systems, "ToolForce").force.numpy().any(), "reported force remains active"
+    assert by_type(systems, "ToolForce").count.numpy().any()
+    assert np.linalg.norm(scene.field("q", scene.body("block")).numpy() - initial) > 1e-4
+    _, _, _, reference, _ = run("one_way")
+    np.testing.assert_allclose(state.body_q.numpy(), reference.body_q.numpy(), atol=1e-6)
+
+    mounts.set_feedback(True)
+    assert not group.force.numpy().any(), "enabling discards old pending reactions"
+    for _ in range(2):
+        advance()  # reuse the same graph with the new Model setting
+    assert state.body_f.numpy().any(), "fresh reactions now reach the arm"
+    mounts.set_feedback(False)
+    assert not group.force.numpy().any() and not group.torque.numpy().any()
+    for _ in range(2):
+        advance()
+    assert not state.body_f.numpy().any(), "disabling removes force and torque feedback"
+    pending = group.force.numpy().copy()
+    mask = wp.array([False, True, False], dtype=wp.bool, device=model.device)
+    coupled.restore_episode(state, control, world_mask=mask)
+    assert not group.feedback_enabled.numpy().any(), "reset preserves the setting"
+    np.testing.assert_array_equal(group.force.numpy()[0], pending[0])
+    assert not group.force.numpy()[1].any()
+
+
+def test_structurally_one_way_mount_cannot_enable_feedback():
+    *_, coupled = held_probe("one_way")
+    coupled.mounts.set_feedback(False)
+    with pytest.raises(ValueError, match="two_way-capable"):
+        coupled.mounts.set_feedback(True)

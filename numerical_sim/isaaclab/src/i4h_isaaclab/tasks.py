@@ -98,13 +98,17 @@ for _id, _cfg in {**TASKS, **MANAGER_TASKS}.items():
 COUPLED_POKE_TASKS = {
     f"I4h-Coupled-Poke-{name}-v0": name.lower() for name in ("Block", "Chole", "Chole-1x")
 }
+PSM_POKE_TASKS = {
+    f"I4h-Coupled-Poke-PSM-{name}-v0": name.lower() for name in ("Block", "Chole-1x")
+}
+COUPLED_POKE_TASKS.update(PSM_POKE_TASKS)
 for _id, _profile in COUPLED_POKE_TASKS.items():
     if _id not in gym.registry:
         gym.register(
             id=_id,
             entry_point="i4h_isaaclab.coupled_poke.task:PokeEnv",
             disable_env_checker=True,
-            kwargs={"profile_name": _profile,
-                    "env_cfg_entry_point": f"i4h_isaaclab.coupled_poke.task:{_profile.replace('-', '_')}_cfg",
+            kwargs={"profile_name": _profile, "robot_model": "psm" if _id in PSM_POKE_TASKS else "star",
+                    "env_cfg_entry_point": f"i4h_isaaclab.coupled_poke.task:{'psm_' if _id in PSM_POKE_TASKS else ''}{_profile.replace('-', '_')}_cfg",
                     "rsl_rl_cfg_entry_point": "i4h_isaaclab.coupled_poke.agents:PokeRunnerCfg"},
         )

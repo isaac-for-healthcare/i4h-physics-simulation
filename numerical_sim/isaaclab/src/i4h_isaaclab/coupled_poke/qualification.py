@@ -68,7 +68,7 @@ def scripted(env, args):
             "failures": failures,
             "passed": successes / completed >= 0.9,
             "profile": env.physical.name,
-            "coupling": args.coupling,
+            "coupling": env.task_metadata["coupling"],
             "graph": args.graph,
             "task_metadata": env.task_metadata,
         }

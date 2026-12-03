@@ -25,16 +25,7 @@ from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
 
 from . import terms
 from .profiles import profile
-from .robot import (
-    ARM_JOINTS,
-    PROBE_RADIUS,
-    TCP_BODY,
-    TCP_OFFSET,
-    TCP_ORIENTATION,
-    TOOL_JOINT,
-    TOOL_POSITION,
-    robot_configuration,
-)
+from .robot import PROBE_RADIUS, robot_spec
 
 
 class CartesianVelocity(ActionTerm):
@@ -123,8 +114,10 @@ class TerminationsCfg:
 @configclass
 class PokeCfg(ManagerBasedRLEnvCfg):
     seed: int = 42
+    robot_model: str = "star"
     profile: str = "block"
     teleop: bool = False
+    one_way: bool = False
     decimation: int = 2
     episode_length_s: float = 5.0
     target_depth: float = 0.003
@@ -143,11 +136,21 @@ class PokeCfg(ManagerBasedRLEnvCfg):
     terminations: TerminationsCfg = TerminationsCfg()
 
 
-def configuration(name, usd, *, envs=1, graph=True, coupling="two_way", teleop=False):
+def configuration(name, usd, *, envs=1, graph=True, coupling=None, teleop=False, robot="star"):
+    coupling = coupling or ("one_way" if teleop else "two_way")
     physical = profile(name)
-    cfg = PokeCfg(profile=name, teleop=teleop)
+    spec = robot_spec(robot)
+    cfg = PokeCfg(profile=name, teleop=teleop, robot_model=robot, one_way=coupling == "one_way")
     cfg.scene.num_envs = envs
-    cfg.scene.robot = robot_configuration(usd)
+    cfg.scene.robot = spec.robot_configuration(usd)
+    cfg.scene.probe_visual.prim_path = "{ENV_REGEX_NS}/Robot/" + spec.TCP_BODY + "/PokeProbe"
+    cfg.scene.probe_visual.init_state.pos = spec.TCP_OFFSET
+    if robot == "psm":
+        # Place the PSM's remote centre above the selected rest patch.
+        import numpy as np
+        import warp as wp
+        point = wp.transform_point(wp.transform(*physical.pose), wp.vec3(*physical.target))
+        cfg.scene.robot.init_state.pos = tuple(np.asarray(point) + (0., 0., 0.15))
     cfg.sim.physics = NewtonCfg(
         solver_cfg=MJWarpSolverCfg(integrator="implicitfast"),
         load_visual_shapes=True,
@@ -161,11 +164,12 @@ def configuration(name, usd, *, envs=1, graph=True, coupling="two_way", teleop=F
         pose=physical.pose,
         mounts={
             "probe": {
-                "body": TCP_BODY,
-                "offset": (TCP_OFFSET, (0.0, 0.0, 0.0, 1.0)),
+                "body": spec.TCP_BODY,
+                "offset": (spec.TCP_OFFSET, (0.0, 0.0, 0.0, 1.0)),
             }
         },
-        coupling_mode=coupling,
+        # Interactive scenes retain feedback capability for the live toggle.
+        coupling_mode="two_way" if teleop else coupling,
     )
     # Case gravity is a world-frame declaration; rotate it with this fixture.
     component_cfg.sim["gravity"] = cfg.sim.gravity
@@ -176,10 +180,11 @@ def configuration(name, usd, *, envs=1, graph=True, coupling="two_way", teleop=F
 
 class PokeRuntimeMixin:
     """Task lifecycle shared with the Arena environment; owns no runner."""
-    def __init__(self, cfg=None, physical=None, profile_name="block", **kwargs):
+    def __init__(self, cfg=None, physical=None, profile_name="block", robot_model="star", **kwargs):
         if cfg is None:
-            cfg, physical = configuration(profile_name, None)
+            cfg, physical = configuration(profile_name, None, robot=robot_model)
         self.physical = physical or profile(cfg.profile)
+        self.robot_spec = robot_spec(cfg.robot_model)
         import hashlib
         import json
 
@@ -188,13 +193,13 @@ class PokeRuntimeMixin:
         spec = self.physical
         solver_cfg = cfg.sim.physics.solver_cfg
         self.task_metadata = {
-            "schema": "i4h_coupled_poke_star_v1",
-            "robot": "star",
+            "schema": f"i4h_coupled_poke_{cfg.robot_model}_v1",
+            "robot": cfg.robot_model,
             "robot_asset": cfg.scene.robot.spawn.usd_path,
             "robot_home": cfg.scene.robot.init_state.joint_pos,
-            "tcp_body": TCP_BODY,
-            "tcp_offset": TCP_OFFSET,
-            "tcp_orientation_xyzw": TCP_ORIENTATION,
+            "tcp_body": self.robot_spec.TCP_BODY,
+            "tcp_offset": self.robot_spec.TCP_OFFSET,
+            "tcp_orientation_xyzw": self.robot_spec.TCP_ORIENTATION,
             "profile": cfg.profile,
             "observation_layout": OBSERVATION_LAYOUT,
             "pose": spec.pose,
@@ -202,7 +207,7 @@ class PokeRuntimeMixin:
             "component_sha256": hashlib.sha256(
                 json.dumps(solver_cfg.case, sort_keys=True, default=str).encode()
             ).hexdigest(),
-            "coupling": solver_cfg.coupling_mode,
+            "coupling": "one_way" if cfg.one_way else solver_cfg.coupling_mode,
             "dt": cfg.sim.dt,
             "decimation": cfg.decimation,
             "rigid_substeps": solver_cfg.rigid_substeps,
@@ -215,6 +220,8 @@ class PokeRuntimeMixin:
                 "hold": 0.5,
             },
         }
+        if cfg.robot_model != "star":
+            self.task_metadata["robot_base"] = cfg.scene.robot.init_state.pos
         # JSON round-trip makes tuple/list representations stable in checkpoint sidecars.
         self.task_metadata = json.loads(json.dumps(self.task_metadata, default=float))
         self.ready = False
@@ -283,22 +290,40 @@ class PokeRuntimeMixin:
 
     def apply_ik(self):
         self.robot.actuators.target_command.set_position_index(
-            value=torch.full((self.num_envs, 1), TOOL_POSITION, device=self.device),
+            value=self.tool_positions,
             joint_ids=self.tool_ids,
         )
         self.robot.actuators.target_command.set_position_index(
             value=self.joint_targets(), joint_ids=self.joint_ids
         )
 
+    @property
+    def one_way(self):
+        return self.cfg.one_way
+
+    def set_one_way(self, enabled):
+        """Switch arm feedback between control steps; tissue/force estimation continue."""
+        import warp as wp
+
+        if not isinstance(enabled, bool):
+            raise TypeError("one_way must be bool")
+        wp.synchronize_device(self.i4h.scene.device)
+        self.i4h.sim.coupled.mounts.set_feedback(not enabled)
+        self.cfg.one_way = enabled
+        self.task_metadata["coupling"] = "one_way" if enabled else "two_way"
+
     def initialize(self):
         from isaaclab.utils.math import matrix_from_quat
 
+        self.set_one_way(self.cfg.one_way)
         self.robot = self.scene["robot"]
-        self.ee_id = self.robot.find_bodies(TCP_BODY)[0][0]
-        self.joint_ids = self.robot.find_joints(list(ARM_JOINTS), preserve_order=True)[0]
-        self.tool_ids = self.robot.find_joints([TOOL_JOINT])[0]
+        spec = self.robot_spec
+        self.ee_id = self.robot.find_bodies(spec.TCP_BODY)[0][0]
+        self.joint_ids = self.robot.find_joints(list(spec.ARM_JOINTS), preserve_order=True)[0]
+        self.tool_ids = self.robot.find_joints(list(spec.TOOL_JOINTS), preserve_order=True)[0]
+        self.tool_positions = torch.tensor(spec.TOOL_POSITIONS, device=self.device).repeat(self.num_envs, 1)
         self.jacobian_row = self.ee_id - int(self.robot.is_fixed_base)
-        self.offset = torch.tensor(TCP_OFFSET, device=self.device).repeat(
+        self.offset = torch.tensor(spec.TCP_OFFSET, device=self.device).repeat(
             self.num_envs, 1
         )
         pos, xyzw = self.physical.pose
@@ -316,7 +341,7 @@ class PokeRuntimeMixin:
             self.device,
         )
         self.orientation = torch.tensor(
-            TCP_ORIENTATION, device=self.device
+            spec.TCP_ORIENTATION, device=self.device
         ).repeat(self.num_envs, 1)
         self.robot.write_joint_position_to_sim_index(
             position=self.robot.data.default_joint_pos.torch
@@ -463,3 +488,11 @@ def chole_cfg():
 
 def chole_1x_cfg():
     return configuration("chole-1x", None)[0]
+
+
+def psm_block_cfg():
+    return configuration("block", None, robot="psm")[0]
+
+
+def psm_chole_1x_cfg():
+    return configuration("chole-1x", None, robot="psm")[0]
