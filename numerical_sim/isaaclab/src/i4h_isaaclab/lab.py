@@ -7,11 +7,16 @@ See isaaclab/README.md for the supported host environment.
 
 Older Isaac Lab 3.0 checkouts lack some of them (``NewtonManager._invalidate_graph``, ``newton_builder_world_hook``,
 ``DirectRLEnvCfg.compute_final_obs``, ``DirectRLEnv._reset_envs_from_buffer``); later revisions are not qualified
-until the suites are rerun. No Isaac Lab import here."""
+until the suites are rerun. No Isaac Lab import here.
+
+The current host is the one ``isaaclab/README.md`` (Isaac Lab compatibility) names: Isaac Lab ``release/3.0.0`` with the
+Newton 1.9 patches that i4h-workflows ``third_party/setup.sh`` applies, not an unpatched checkout at the same SHA. Lab main
+``4cfdfcfa`` and patched 3.0 ``e53cd288`` plus ``isaaclab/patches/newton18-lab30-cloner.patch`` are the historical Stage C
+hosts."""
 
 import dataclasses
 
-QUALIFIED = "Isaac Lab main @ 4cfdfcfa52d7cb64eb83ab293b2fcfc92452aaf1 or patched 3.0 @ e53cd288727a5ca3dae7187d1d415b4d32b67e11 plus isaaclab/patches/newton18-lab30-cloner.patch"
+QUALIFIED = "Isaac Lab release/3.0.0 @ 39394453ceaac256349ad822e675a93485373667 plus the i4h-workflows third_party/setup.sh Newton 1.9 patches (isaaclab_newton19_*.patch)"
 
 
 def require(owner, name: str) -> None:

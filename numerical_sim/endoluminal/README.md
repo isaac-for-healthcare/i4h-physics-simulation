@@ -72,6 +72,11 @@ at each modulus divided by `reference_young_modulus_kpa` (default 400); stretch
 stays 1. Set the reference to `null` to ignore moduli. Multipliers are in `[0, 10]`
 and depend on timestep and solver settings; literature moduli do not calibrate
 motion. Territory defaults are in [vascular_templates.yaml](src/i4h_endoluminal/data/vascular_templates.yaml).
+The [containment depth qualification](containment-qualification.md) enforces a
+fixed budget after every frame of the shell and centreline anatomy runs. It
+reports projection diagnostics and any failed case explicitly.
+
+### Environment isolation
 
 ```python
 body = sim.scene.body("aorta")

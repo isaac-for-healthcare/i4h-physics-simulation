@@ -20,10 +20,12 @@ def test_missing_lab_api_names_the_qualified_revision():
         compute_final_obs: list = dataclasses.field(default_factory=list)  # a field with no class attribute
 
     require(Cfg, "compute_final_obs")
-    with pytest.raises(RuntimeError, match="_invalidate_graph.*4cfdfcfa52d7cb64eb83ab293b2fcfc92452aaf1"):
+    with pytest.raises(RuntimeError, match="_invalidate_graph.*39394453ceaac256349ad822e675a93485373667"):
         require(type("NewtonManager", (), {}), "_invalidate_graph")
-    assert "e53cd288727a5ca3dae7187d1d415b4d32b67e11" in QUALIFIED
-    assert "newton18-lab30-cloner.patch" in QUALIFIED
+    # the host isaaclab/README.md names: Lab release/3.0.0 at that SHA with the i4h-workflows patches
+    assert "release/3.0.0" in QUALIFIED
+    assert "isaaclab_newton19_" in QUALIFIED
+    assert "4cfdfcfa" not in QUALIFIED, "Lab main 4cfdfcfa is a historical host (isaaclab/README.md)"
 
 
 def test_nested_alias_checks_check_once_and_restore_at_the_outermost(monkeypatch):
