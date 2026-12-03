@@ -296,6 +296,16 @@ def test_lumen_straight_spline_matches_linear():
     np.testing.assert_allclose(spline, linear, atol=1e-6)
 
 
+@pytest.mark.parametrize("spline", [False, True])
+def test_lumen_depth_reports_projection_not_residual(spline):
+    catheter, _, lc = project(((0.5, 0.18, 0.0),), VESSEL2, ((0, 1),), (0.2, 0.2), spline=spline)
+    # 0.18 - (0.20 - 0.05) = 0.03 before projection; zero gap afterwards.
+    assert catheter[0, 1] == pytest.approx(0.15, abs=1e-6)
+    assert lc.contact_depth.numpy()[0] == pytest.approx(0.03, abs=1e-6)
+    lc.substep_start(None, 1.0 / 60.0, 0, 1)
+    assert lc.contact_depth.numpy()[0] == 0 and lc.contact_count.numpy()[0] == 0
+
+
 def test_lumen_spline_direction_is_c1_across_degree_two_knot():
     centreline = ((0.0, 0.0, 0.0), (1.0, 0.25, 0.0), (2.0, 1.0, 0.0))
     tangent = np.asarray(centreline[2]) - np.asarray(centreline[0])

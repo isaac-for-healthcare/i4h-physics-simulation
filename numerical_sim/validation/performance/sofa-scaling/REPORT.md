@@ -352,7 +352,7 @@ done
 ```
 
 Isaac Lab tasks, with `LAB_PY` the interpreter of an Isaac Lab `4cfdfcfa` environment with the six i4h wheels
-installed (see the [ReachTarget example](../../../isaaclab/reach-target-example.md)):
+installed (see the [Isaac Lab task guide](../../../isaaclab/README.md#run-a-task)):
 
 ```bash
 for task in ReachTarget GraspTarget; do
@@ -407,7 +407,7 @@ Isaac Lab 6864dd1, `-Direct` on GPU 0 and `-Manager` on GPU 1 at the same time, 
 GraspTarget used 15.7 GB of device memory at 1024 environments.
 
 **Training (2026-10-29).** `--task I4h-ReachTarget-{Direct,Manager} --num_envs 64 --train 50 --seed 0` (the
-[ReachTarget example](../../../isaaclab/reach-target-example.md)): 0.58 and 0.59 s per iteration, the same logged mean reward
+[Isaac Lab training guide](../../../isaaclab/README.md#train-and-evaluate)): 0.58 and 0.59 s per iteration, the same logged mean reward
 at every iteration (0.00 for the first three, 0.94 by iteration 25, 0.93 at the end) and the same final losses
 (value 0.0001475, surrogate -0.003574, entropy 4.229). The two `model_49.pt` checkpoints were byte-identical
 (SHA256 `7ba558d6...672a83`).
