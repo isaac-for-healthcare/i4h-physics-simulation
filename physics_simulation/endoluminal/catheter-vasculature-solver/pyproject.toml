@@ -49,6 +49,19 @@ dev = [
   "twine>=5.0.0",
 ]
 
+[tool.uv]
+# `newton` closes below 1.3 so the package installs next to Isaac Sim and Isaac
+# Lab on warp 1.13, while `newton-coupled` needs 1.8 for
+# newton.solvers.experimental.coupled. Install one or the other, as the extras
+# above describe. Without this, `uv lock` resolves every extra into one universe
+# and reports the pair as unsatisfiable instead of forking the resolution.
+conflicts = [
+  [
+    { extra = "newton" },
+    { extra = "newton-coupled" },
+  ],
+]
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 
