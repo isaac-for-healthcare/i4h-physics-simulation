@@ -1,38 +1,28 @@
-# Historical Versius qualification artifacts
+# Versius robot
 
-The standalone runtime and launchers have been replaced by canonical surgical
-cases and shared Isaac Lab tooling. Use the [Versius guide](../../isaaclab/versius.md)
-for setup, validation, training, playback and teleoperation commands.
+Native Isaac Lab arm tasks that poke a tissue block or cholecystectomy anatomy.
+Requires the [patched Lab environment](../../isaaclab/README.md#isaac-lab-compatibility),
+a prepared robot USD, production data and RSL-RL for training.
 
-`RESULTS.md`, `results.json`, `stack.json`, `requirements.lock`, `reuse.json`,
-`life_size_reference.json`, `NOTICE` and `LICENSE` preserve historical results,
-source attribution and stack evidence. Commands inside `RESULTS.md` describe the
-historical application and are retained as evidence. They are no longer launch
-entrypoints. `replay.json` remains a reusable raw-position input fixture.
+From `numerical_sim/`, using that environment's interpreter:
 
-New qualification evidence is kept separately; the historical summary follows.
+```bash
+LAB_PY=/absolute/path/to/lab-venv/bin/python
+export I4H_DATA=/absolute/path/to/data
+export I4H_VERSIUS_USD=/absolute/path/to/versius_poke.usda
+"$LAB_PY" scripts/isaaclab_run.py --task I4h-Versius-Poke-Block-v0 \
+  --validation scripted --episodes 10 --num_envs 2 --visualizer none --output /tmp/versius-run
+"$LAB_PY" scripts/isaaclab_run.py --task I4h-Versius-Poke-Block-v0 \
+  --train 5 --num_envs 2 --visualizer none --log_dir /tmp/versius-run
+```
 
-## Historical consolidation results and limits
+Choose a new output directory. Training requires a passing `scripted-gate.json`
+with matching metadata in that directory. The robot asset is supplied separately;
+this checkout does not generate it. Task IDs also include
+`I4h-Versius-Poke-Chole-v0` and `I4h-Versius-Poke-Chole-1x-v0`.
+The 1x profile has not passed its scripted task gate; training remains gated.
+Cutting, grasping and force feedback are outside these tasks.
 
-The [2026-11-17 consolidation report](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/44c62f1ae44241cb034f3ef194558c04c47a1572/numerical_sim/docs/versius-consolidation-results.md)
-records 1,377 passed and 46 skipped configured repository tests and 61 focused
-passes. Block and original-chole scripted fixtures each achieved 10/10 in both
-eager and graph execution on two worlds. Life-size chole remained **0/10**;
-its matching scripted gate is still required before training. One PPO update and
-50 playback steps per profile established smoke coverage, not a trained policy.
-
-Selected reset preserved peer state and command/history bytes. Independent chole
-rollouts showed 0.00403 tissue drift; that observation was not a passed tight
-equality gate. GL replay/recording passed on that stack; physical Follou and
-OpenHaptics operation was checked only with fakes and still needs hardware
-qualification.
-
-Matched warmed measurements reported graph physics block 6.405 → 6.780 ms
-(+5.9%) and original chole 12.136 → 11.837 ms (−2.5%). Offscreen replay total
-loops changed 11.148 → 9.838 ms and 17.965 → 16.470 ms respectively. These
-measurements exclude real devices and windowed interaction; they establish no
-50 Hz guarantee. Newton mesh/shape host transfers and video framebuffer readback
-remain. The campaign used a locally patched Warp binary and external Lab/Newton
-sources; these historical passes do not qualify stock Warp HashGrid capture or
-current source. Detailed failures, stack identity and measurements remain in the
-pinned report; frozen example files above retain their original bytes.
+Viewer and teleoperation commands require the optional `i4h-isaaclab-standalone`
+bridge from the [standalone simulator](https://github.com/isaac-for-healthcare/i4h-standalone-simulator).
+[replay.json](replay.json) is a raw-position input fixture, not a trained policy.

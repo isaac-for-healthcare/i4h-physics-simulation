@@ -143,6 +143,10 @@ def test_two_way_half_split():
     cont.iteration(scene, sim.dt, 0, 1)  # the wall boxes are refit: the resolved contact leaves less than 1%
     after = scene.view(scene.q, scene.body("rod")).numpy()
     assert np.abs(after - before).max() < 0.01 * 0.075
+    # The diagnostic retains the pre-correction peak until the next substep, even after another projection.
+    assert float(cont.contact_depth.numpy()[0]) == pytest.approx(0.15, abs=1e-6)
+    cont.substep_start(scene, sim.dt, 0, 1)
+    assert cont.contact_depth.numpy()[0] == 0 and cont.contact_count.numpy()[0] == 0
 
 
 def test_two_way_pinned_triangle_moves_only_the_rod():
