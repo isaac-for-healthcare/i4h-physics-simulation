@@ -19,7 +19,8 @@ Mounts (``I4hSolverCfg.mounts``): ``{name: {"body": label, "offset": ((x, y, z),
 instrument, or a catheter (its rod body's name); ``label`` names one body per world (equal to ``model.body_label``, or
 its last path element); ``offset`` is the mount's pose in the body frame (identity by default). A mounted instrument
 follows its body; its pose actions, velocity limit and trocar are ignored, grip, energy and fire still come from the
-actions. A mounted catheter's track and root rest frame follow the body (``catheter_control``); insertion, rotation and
+actions. A mounted straight catheter's track and root rest frame follow the body (``catheter_control``); routed
+catheters keep root and guide patient-fixed and report holder tracking errors. Insertion, rotation and
 tip bend still come from the actions.
 
 The wrench, per mount: the deformable's force on the mount ``f = −Σ impulse / (sdt² · substeps)`` (the frame average, as
