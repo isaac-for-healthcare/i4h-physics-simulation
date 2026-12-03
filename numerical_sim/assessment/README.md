@@ -1,15 +1,31 @@
 # i4h-assessment
 
-Version 0.9.0, import `i4h_assessment`, Python `>=3.12,<3.13`.
-Dependencies: i4h-physics. Install locally with `uv pip install ./numerical_sim/assessment`
-or use the workspace lockfile for development.
+Measures procedure progress, rewards, success and timeout after physics steps.
+It does not step physics or own a viewer.
+
+Use the [workspace setup](../README.md#quick-start). This example also uses
+`i4h-host` and `i4h-endoluminal`:
 
 ```python
-from i4h_assessment.executor import Procedure
-# Supply explicit measurement constructors and optional host horizon.
+from i4h_host.composition import read_case, load_case, build_procedure
+
+cfg = read_case("aorta_static_reach", data="/absolute/path/to/data")
+sim = load_case(cfg, device="cpu")
+procedure = build_procedure(cfg, sim, horizon_s=120.0)
+
+for _ in range(60):
+    sim.step()
+    procedure.update(sim.dt)
+print(procedure.results())
+
+sim.reset([0])
+procedure.reset([0])
 ```
 
-Production assets are supplied separately with `--data` or `I4H_DATA`; missing assets
-fail explicitly. No production geometry or native device binaries are packaged.
-See the numerical workspace README and architecture document for setup and package boundaries.
-Licensed under Apache-2.0; see this package's LICENSE and NOTICE.
+Call `update()` once per completed physics sample, before reading rewards or
+terminations. Reset physics and any host reset events before resetting assessment.
+`load_case()` alone does not construct or advance a procedure.
+
+Custom measurements are passed explicitly to
+[Procedure](src/i4h_assessment/executor.py). The earlier host horizon or procedure
+timeout wins. Assessment state is separate from physics save/restore.

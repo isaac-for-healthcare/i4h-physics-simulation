@@ -20,5 +20,4 @@ To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 
 ## Elsewhere
 
-- [Versius integration results](../examples/versius/RESULTS.md): software and mechanical checks of the Versius profiles. Not yet moved here.
-- [Catheter parity scripts](../scripts/parity/): the harness that compares the workflow catheter rod with the i4h rod. Tolerances are in [component contracts, section 4](../physics/component-contracts.md#4-parity-tolerances-catheter-f5).
+- [Catheter parity scripts](../scripts/parity/): the harness that compares the workflow catheter rod with the i4h rod. Tolerances are defined in [catheter.py](../scripts/parity/catheter.py).
