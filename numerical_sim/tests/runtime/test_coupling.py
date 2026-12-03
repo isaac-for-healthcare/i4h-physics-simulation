@@ -442,7 +442,10 @@ def test_live_feedback_toggle_keeps_contact_estimates(captured):
     if captured:
         with wp.ScopedCapture(device=model.device) as capture:
             step()
-        advance = lambda: wp.capture_launch(capture.graph)
+
+        def advance():
+            wp.capture_launch(capture.graph)
+
     else:
         advance = step
     for _ in range(60):

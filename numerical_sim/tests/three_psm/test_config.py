@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
-from i4h_isaaclab.three_psm.config import make_case, NAMES
+from i4h_isaaclab.three_psm.config import NAMES, make_case
 
 
 def test_catalog_tools_and_native_energy_cut_geometry():
@@ -24,6 +24,7 @@ def test_catalog_tools_and_native_energy_cut_geometry():
 
 def test_ultra_connector_roles_are_explicit():
     from copy import deepcopy
+
     from i4h_isaaclab.three_psm.config import DEFAULTS
     options = deepcopy(DEFAULTS)
     options['connector_parts'] = {'gallbladder-fat.connector': ['fat', 'gallbladder']}

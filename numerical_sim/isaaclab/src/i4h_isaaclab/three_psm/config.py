@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
 # SPDX-License-Identifier: Apache-2.0
 """Compose native anatomy/solver YAML with the existing dVRK instrument catalog."""
-from copy import deepcopy
 import os
+from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
@@ -120,8 +120,9 @@ def make_case(options=None, *, catalog=None):
 def spawn_psm(prim_path, cfg, translation=None, orientation=None, **kwargs):
     """Keep the published articulation; remove only its superseded jaw meshes."""
     import re
-    from pxr import UsdGeom
+
     from isaaclab.sim.spawners.from_files import spawn_from_usd
+    from pxr import UsdGeom
 
     root = spawn_from_usd(prim_path, cfg, translation, orientation, **kwargs)
     pattern = re.compile(prim_path + r'/psm_tool_gripper[12]_link/.*')
@@ -136,8 +137,9 @@ def configuration(options=None, *, catalog=None, usd=None, envs=1, graph=True, d
     import torch
     from i4h_host.composition import load_scene
     from i4h_isaaclab.component import I4hComponent, I4hComponentCfg
-    from i4h_isaaclab.coupled_poke.psm import robot_configuration, TCP_BODY
-    from isaaclab_newton.physics import NewtonCfg, MJWarpSolverCfg
+    from i4h_isaaclab.coupled_poke.psm import TCP_BODY, robot_configuration
+    from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
+
     from .env import ThreePSMCfg
 
     case = make_case(options, catalog=catalog)

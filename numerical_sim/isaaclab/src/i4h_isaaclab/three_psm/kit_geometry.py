@@ -10,11 +10,11 @@ the GPU. Static cavity geometry is deliberately omitted from display, not from p
 import numpy as np
 import usdrt
 import warp as wp
-from pxr import Gf, Sdf, Tf, UsdGeom, UsdLux, UsdUtils, Vt
-
 from i4h_host.appearance import appearance
 from i4h_physics.scene import ACTIVE
 from i4h_physics.systems.mechanics.surface import Surface
+from pxr import Gf, Sdf, Tf, UsdGeom, UsdLux, UsdUtils, Vt
+
 from .geometry import FLUID_FACES, tool_points
 from .kit_materials import bind_material
 

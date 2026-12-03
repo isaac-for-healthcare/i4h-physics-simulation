@@ -15,7 +15,7 @@ from isaaclab.utils import configclass
 from isaaclab.utils.math import matrix_from_quat, quat_apply, quat_from_angle_axis, quat_mul
 from isaaclab_newton.physics import NewtonCfg
 
-from .config import AXES, NAMES, MOUNT_OFFSET
+from .config import AXES, MOUNT_OFFSET, NAMES
 
 
 class ToolAction(ActionTerm):

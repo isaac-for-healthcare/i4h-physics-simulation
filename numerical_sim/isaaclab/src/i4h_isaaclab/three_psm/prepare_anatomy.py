@@ -9,9 +9,9 @@ precision and in the native loader's scaled float32 coordinates.
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import shutil
 import tempfile
+from pathlib import Path
 
 import numpy as np
 import yaml

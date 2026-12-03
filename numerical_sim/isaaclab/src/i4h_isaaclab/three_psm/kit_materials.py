@@ -3,8 +3,8 @@
 """USD Preview Surface materials using the case's existing base tissue maps."""
 from pathlib import Path
 
-from pxr import Gf, Sdf, UsdShade
 from i4h_physics.config import require_asset
+from pxr import Gf, Sdf, UsdShade
 
 
 def bind_material(stage, mesh, path, color, visual=None):
