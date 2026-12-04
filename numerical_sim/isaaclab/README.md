@@ -85,7 +85,7 @@ See [usage and integration](../DOCUMENTATION.md) for views, reset and continuati
 
 ## Robot and interactive use
 
-The [Versius example](../examples/versius/README.md) runs native robot poking tasks.
+The [Coupled poke example](../examples/coupled_poke/README.md) runs native robot poking tasks.
 Viewers, teleoperation and recording require the optional `i4h-isaaclab-standalone`
 bridge from the [standalone simulator](https://github.com/isaac-for-healthcare/i4h-standalone-simulator).
 Teleoperation devices are opt-in through

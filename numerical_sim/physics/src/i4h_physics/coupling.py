@@ -171,8 +171,25 @@ class Mounts:
             return
         for g in self.groups:
             wp.launch(apply_reaction, dim=(g.envs, g.count),
-                      inputs=[state.body_q, model.body_com, g.body, g.target, self.env_xform, g.control.root],
+                      inputs=[state.body_q, model.body_com, g.body, g.target, self.env_xform, g.control.root, g.feedback_enabled],
                       outputs=[g.force, g.torque, state.body_f], device=g.force.device)
+
+    def set_feedback(self, enabled: bool) -> None:
+        """Enable reaction transfer at a synchronized host boundary; estimates stay active.
+
+        This persistent Model setting survives episode resets and is read by captured
+        steps. Discard pending wrenches on either transition to avoid a stale kick.
+        A structurally one-way scene cannot enable feedback without reconstruction.
+        """
+        self.check()
+        if not isinstance(enabled, bool):
+            raise TypeError("feedback enabled must be bool")
+        if enabled and not self.two_way:
+            raise ValueError("reaction feedback requires a two_way-capable scene")
+        for g in self.groups:
+            g.feedback_enabled.fill_(int(enabled))
+            g.force.zero_()
+            g.torque.zero_()
 
     def reset(self, world_mask) -> None:
         """The masked worlds' pending reactions (a reset world has none)."""
@@ -325,6 +342,7 @@ def apply_reaction(
     target: wp.array(dtype=wp.int32),
     env_xform: wp.array(dtype=wp.transform),
     root: wp.array2d(dtype=wp.vec3),
+    feedback_enabled: wp.array2d(dtype=wp.int32),
     force: wp.array2d(dtype=wp.vec3),
     torque: wp.array2d(dtype=wp.vec3),
     body_f: wp.array(dtype=wp.spatial_vector),
@@ -335,7 +353,8 @@ def apply_reaction(
     f = wp.transform_vector(xf, force[env, m])
     tau = wp.transform_vector(xf, torque[env, m]) + wp.cross(
         wp.transform_point(xf, root[env, target[m]]) - wp.transform_point(body_q[b], body_com[b]), f)
-    wp.atomic_add(body_f, b, wp.spatial_vector(f, tau))  # added to Lab's own forces; two tools may share a body
+    if feedback_enabled[env, m]:
+        wp.atomic_add(body_f, b, wp.spatial_vector(f, tau))  # two tools may share a body
     force[env, m] = wp.vec3(0.0, 0.0, 0.0)
     torque[env, m] = wp.vec3(0.0, 0.0, 0.0)
 

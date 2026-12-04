@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 import numpy as np
 
-TCP_OFFSET = (0.0, 0.0, 0.51745)
 PROXY_RADIUS = 0.006
 
 
@@ -26,7 +25,7 @@ def profile(name):
 
     if name not in ("block", "chole", "chole-1x"):
         raise ValueError(name)
-    case = read_case("versius_" + name.replace("-", "_"))
+    case = read_case("coupled_poke_" + name.replace("-", "_"))
     geometry_scale = 1 / 7 if name == "chole-1x" else 1.0
     body_name = "block" if name == "block" else "tissue"
     scene = load_scene(case, device="cpu", envs=1)
@@ -60,7 +59,10 @@ def profile(name):
     chosen = cap[np.argmin(np.linalg.norm(world[cap] - center, axis=1))]
     near = free[np.argsort(np.linalg.norm(q[free] - q[chosen], axis=1))[:4]]
     local_target = q[near].mean(0)
-    shift = np.array([0.5, 0.0, 0.2]) - rotation @ local_target
+    # The original-scale anatomy settles about 23 cm below its rest patch.
+    # Raise this fixture so the settled patch, not just the rest pose, is reachable.
+    workspace_target = (0.51, 0.25, 0.535) if name == "chole" else (0.48, 0.15, 0.30)
+    shift = np.array(workspace_target) - rotation @ local_target
     return Profile(
         name,
         case,

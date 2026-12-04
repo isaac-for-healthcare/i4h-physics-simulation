@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import numpy as np
 from i4h_host.composition import read_case
-from i4h_isaaclab.versius.profiles import profile
+from i4h_isaaclab.coupled_poke.profiles import profile
 
 
 def test_original_chole_mechanics_and_support_are_preserved():
@@ -96,3 +96,13 @@ def test_life_size_volume_cutoff_preserves_original_active_constraints():
     epsilon=next(s["volume_epsilon"] for s in profile("chole-1x").case["systems"] if s["type"]=="tet")
     np.testing.assert_array_equal(full > 1e-8, small > epsilon)
     assert (small > 1e-8).mean() < 0.2
+
+
+def test_fixture_patch_pose_uses_xyzw_and_star_workspace():
+    import warp as wp
+
+    for name in ("block", "chole", "chole-1x"):
+        selected = profile(name)
+        position, xyzw = selected.pose
+        world = np.asarray(wp.quat_rotate(wp.quat(*xyzw), wp.vec3(*selected.target))) + position
+        np.testing.assert_allclose(world, [0.51, 0.25, 0.535] if name == "chole" else [0.48, 0.15, 0.30], atol=1e-6)

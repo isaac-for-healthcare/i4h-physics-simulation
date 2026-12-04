@@ -20,4 +20,5 @@ To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 
 ## Elsewhere
 
-- [Catheter parity scripts](../scripts/parity/): the harness that compares the workflow catheter rod with the i4h rod. Tolerances are defined in [catheter.py](../scripts/parity/catheter.py).
+- [Coupled poke](../examples/coupled_poke/README.md): replacement STAR task and current validation status. Historical checks of the previous robot configuration do not qualify STAR.
+- [Catheter parity scripts](../scripts/parity/): the harness that compares the workflow catheter rod with the i4h rod. Tolerances are defined in the [comparison implementation](../scripts/parity/catheter.py).

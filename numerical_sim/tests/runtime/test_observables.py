@@ -211,7 +211,8 @@ def test_component_wrench_to_world_com_and_pending_is_separate():
     com = wp.zeros(2, dtype=wp.vec3, device="cpu")
     root = wp.full((2, 1), wp.vec3(1, 0, 0), dtype=wp.vec3, device="cpu")
     body_f = wp.zeros(2, dtype=wp.spatial_vector, device="cpu")
-    wp.launch(apply_reaction, dim=(2, 1), inputs=[xforms, com, body, target, xforms, root],
+    feedback = wp.ones((2, 1), dtype=wp.int32, device="cpu")
+    wp.launch(apply_reaction, dim=(2, 1), inputs=[xforms, com, body, target, xforms, root, feedback],
               outputs=[force, torque, body_f], device="cpu")
     np.testing.assert_allclose(body_f.numpy(), [[4, 0, 0, 0, 0, -10]] * 2, atol=2e-6)
     assert not force.numpy().any() and not torque.numpy().any()

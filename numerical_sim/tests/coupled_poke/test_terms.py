@@ -3,7 +3,7 @@
 from types import SimpleNamespace as NS
 
 import torch
-from i4h_isaaclab.versius import terms
+from i4h_isaaclab.coupled_poke import terms
 
 
 def fixture():
@@ -108,3 +108,16 @@ def test_timeout_failure_precedence_and_teleop():
     assert not terms.timeout(env)[0]
     env.cfg.teleop = True
     assert not terms.timeout(env).any()
+
+
+def test_scripted_feedback_tracks_patch_and_reverses_excess_indentation():
+    env = fixture()
+    env.world_points = lambda: torch.zeros(2, 1, 3)
+    env.reference_patch = torch.tensor([[0.0, 0.0, 0.0], [0.0, 0.0, 0.006]])
+    env.target_tcp[:] = torch.tensor([[0.0, 0.0, 0.01], [0.0, 0.0, -0.01]])
+    action = terms.scripted_action(env)
+    assert action.shape == (2, 3)
+    assert action[0, 2] < 0  # Below target indentation: move into tissue.
+    assert action[1, 2] > 0  # Excess indentation: back off.
+    assert torch.all(action.abs() <= 1)
+    torch.testing.assert_close(action[:, :2], torch.zeros(2, 2))

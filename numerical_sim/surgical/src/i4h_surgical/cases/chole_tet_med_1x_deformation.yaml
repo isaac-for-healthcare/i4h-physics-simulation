@@ -1,4 +1,4 @@
-# Life-size chole deformation-only standalone case, copied from the Versius chole-1x YAML.
+# Life-size chole deformation-only standalone case, copied from the Coupled poke chole-1x YAML.
 # Same anatomy geometry, material parameters, supports, cavity contact and solver settings.
 # Grasper contact and grasping deform the tissue; topology stays fixed. No arm, fluids,
 # bleeding, heat, smoke, cutting or damage systems. Lengths are the original chole / 7;

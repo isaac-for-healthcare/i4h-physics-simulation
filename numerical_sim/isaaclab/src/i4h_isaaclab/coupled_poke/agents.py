@@ -4,30 +4,35 @@
 
 from isaaclab.utils import configclass
 from isaaclab_rl.rsl_rl import (
-    RslRlMLPModelCfg,
     RslRlOnPolicyRunnerCfg,
     RslRlPpoAlgorithmCfg,
 )
 
 
 @configclass
+class PokeModelCfg:
+    """RSL-RL 5.5 model parameters without retired Isaac Lab model fields."""
+
+    class_name: str = "MLPModel"
+    hidden_dims: list[int] = [64, 64]
+    activation: str = "elu"
+    obs_normalization: bool = True
+    distribution_cfg: dict | None = None
+
+
+@configclass
 class PokeRunnerCfg(RslRlOnPolicyRunnerCfg):
-    experiment_name = "i4h_solver_versius"
+    experiment_name = "i4h_solver_coupled_poke"
     num_steps_per_env = 24
     max_iterations = 5
     save_interval = 1
     obs_groups = {"actor": ["policy"], "critic": ["policy"]}
-    actor = RslRlMLPModelCfg(
-        hidden_dims=[64, 64],
-        activation="elu",
-        obs_normalization=True,
-        distribution_cfg=RslRlMLPModelCfg.GaussianDistributionCfg(init_std=0.3),
+    actor = PokeModelCfg(
+        distribution_cfg={"class_name": "GaussianDistribution", "init_std": 0.3},
     )
-    critic = RslRlMLPModelCfg(
-        hidden_dims=[64, 64], activation="elu", obs_normalization=True
-    )
+    critic = PokeModelCfg()
     algorithm = RslRlPpoAlgorithmCfg(
-        class_name="i4h_isaaclab.versius.manager_ppo:TerminalObservationPPO",
+        class_name="i4h_isaaclab.coupled_poke.manager_ppo:TerminalObservationPPO",
         value_loss_coef=1.0,
         use_clipped_value_loss=True,
         clip_param=0.2,
