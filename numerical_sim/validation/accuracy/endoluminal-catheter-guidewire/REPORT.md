@@ -33,6 +33,12 @@ the worst normalized RMS force-curve differences were **0.53%** and **0.68%**,
 respectively. The public sync branch reproduced all 15 coupled CPU traces
 and both CUDA checks sample for sample.
 
+![Reporting-point shaft forces for i4h RodDirect, SOFA and Newton VBD.](figures/shaft-solver-comparison.png)
+
+*The figure plots the rounded forces in the table below at 4.407 mm displacement
+for guidewires and 4 mm for catheters. It compares solvers for matched material
+inputs; it does not show full force curves or independent experimental measurements.*
+
 | Instrument | Displacement (mm) | i4h (N) | SOFA (N) | Newton VBD (N) |
 | --- | ---: | ---: | ---: | ---: |
 | Amplatz Extra Stiff | 4.407 | 2.633 | 2.630 | 2.631 |
