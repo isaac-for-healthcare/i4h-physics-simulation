@@ -104,3 +104,41 @@ bridge from the [standalone simulator](https://github.com/isaac-for-healthcare/i
 Teleoperation devices are opt-in through
 `i4h_isaaclab_standalone.devices.configure_teleop(cfg)`; camera observations do not
 require that bridge.
+
+## GL viewing: PHYS-6.2 / PHYS-7.1 protocol migration
+
+For NVBug **7191077**, replace the protocol's
+`python scripts/isaaclab_run.py --render gl ...` invocation with the installed
+`i4h-lab-run --render gl ...` command. The physics-only launcher intentionally
+exits with `Standalone viewing moved: use i4h-lab-run with the same options`;
+this message is a migration instruction, not a failed physics step.
+
+First install the optional `i4h-isaaclab-standalone` bridge and GL dependencies
+into a separate, compatible Isaac Lab environment, following the standalone
+simulator's [installation instructions](https://github.com/isaac-for-healthcare/i4h-standalone-simulator).
+Match its physics and framework pins to the stack being qualified. Installing
+only the six packages from this repository does not install `i4h-lab-run`.
+Keep the environment and dependency revisions in the qualification record;
+the earlier Lab results above do not qualify the current dependency target.
+
+For example, from `numerical_sim/` after that installation:
+
+```bash
+I4H_LAB_ENV=/absolute/path/to/compatible-lab-venv
+export I4H_DATA=/absolute/path/to/data
+"$I4H_LAB_ENV/bin/i4h-lab-run" --task I4h-Chole-Direct \
+  --num_envs 2 --steps 200 --policy random --seed 0 --render gl --visualizer none
+```
+
+For the actual protocol case, retain its task ID, environment count, step count,
+policy, seed and other supported options; change the executable. `--visualizer
+none` disables the Isaac Lab visualizer while the bridge opens the GL window.
+Run on a host with a working GL display. For an interactive run until the window
+closes, use `--steps 0`; `--headless` instead requests offscreen GL and does not
+fulfil a visible-window inspection.
+
+Check that the requested scene appears and advances, then retain the command,
+exit status and `GL view closed after ... steps, finite=True` output with the
+protocol's visual observations. The migration message alone does not establish
+a successful GL run. GL viewing copies state for presentation; use the existing
+headless commands for physics timing.
