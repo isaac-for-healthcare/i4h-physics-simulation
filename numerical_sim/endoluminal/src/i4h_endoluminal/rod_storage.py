@@ -9,7 +9,7 @@ import warp as wp
 from i4h_physics.rod_storage import Record, alias, bind_record, body_signature
 from i4h_physics.storage import Owner, defer_declaration, scene_record
 
-CATHETER_LIVE = ("track_length", "track_stiffness", "max_delta", "rates", "lower", "upper")
+CATHETER_LIVE = ("track_length", "track_stiffness", "max_delta", "max_angular_speed", "rates", "lower", "upper")
 
 
 def declare_catheter_control(scene, rod, *, track_length, system_id="catheter_control", **settings):
@@ -49,6 +49,23 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
             raise ValueError("catheter_control.track_path must have finite shape (N>=2, 3)")
         if np.any(np.linalg.norm(np.diff(path, axis=0), axis=1) <= 1.0e-9):
             raise ValueError("catheter_control.track_path has coincident consecutive points")
+    arc = np.zeros(1, np.float32)
+    frames = np.asarray([[0, 0, 0, 1]], np.float32)
+    if len(path):
+        if len(body.rod.start) != 1:
+            raise ValueError("shared track_path does not support multiple geometry variants")
+        from i4h_endoluminal.route_geometry import route_geometry
+        arc, frames = route_geometry(path, body.rod.start[0], body.rod.direction[0], body.rod.frames[0, 0])
+        if r.root_mode == "track":
+            lower = np.asarray(settings.get("lower", CatheterControl.lower))
+            upper = np.asarray(settings.get("upper", CatheterControl.upper))
+            if max(0, lower[0]) > min(float(arc[-1]), upper[0]):
+                raise ValueError("insertion limits do not intersect track_path")
+    speed = settings.get("max_angular_speed", CatheterControl.max_angular_speed)
+    if not np.isfinite(speed) or speed <= 0:
+        raise ValueError("max_angular_speed must be finite and positive")
+    r.add("guide_arc", Owner.MODEL, wp.float32, arc)
+    r.add("guide_frames", Owner.MODEL, wp.quat, frames)
     r.path_signature = path.shape, path.tobytes()
     configured = {entry[0] for entry in (scene_record(scene).mounts or ((), False))[0]}
     if r.root_mode == "external_pose" and body.name in configured:
@@ -68,6 +85,9 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         r.add("root_start_" + key, Owner.MODEL, dtype, values, runtime=True, group="world")
         r.add("root_" + key, Owner.CONTROL, dtype, values, runtime=True, group="world")
     r.add("absolute_targets", Owner.CONTROL, wp.vec3, np.zeros((E, 3), np.float32), runtime=True, group="world")
+    r.add("root_orientation", Owner.STATE, wp.quat, m.frames[v, 0].astype(np.float32), runtime=True, group="world")
+    for key in ("mount_position_error", "mount_rotation_error"):
+        r.add(key, Owner.STATE, wp.vec3, np.zeros((E, 3), np.float32), runtime=True, group="world")
     r.add("targets", Owner.STATE, wp.vec3, np.zeros((E, 3), np.float32), runtime=True, group="world")
     r.add(
         "root",

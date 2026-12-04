@@ -37,6 +37,15 @@ the guide's snaps, and with ``rod_direct`` the root's hold: the negated stretch 
 impulse the rod's constraints would have given the locked root) and their rotational Jacobian contraction (the
 angular impulse they would have given its frame: the bending and twisting moment, as catheter_vasculature_solver's
 ``proximal_wrench``). ``names`` and ``root (E, 1)`` (the root's target) complete the mount interface.
+
+With ``track_path``, insertion instead samples arc length on that polyline, clamped to its
+endpoints. The root follows its tangent while retaining authored roll and commanded twist.
+Parallel-transport frames preserve authored roll; local-Z twist is right-multiplied.
+The full orientation slews at max_angular_speed, briefly lagging sharp corners. Both root
+and shaft guidance stay patient-fixed; mount errors report displacement/rotation of the holder
+from its authored introducer pose. Stored insertion targets stop at the route endpoints.
+Without a path, straight-track behavior is unchanged.
+``external_pose`` still gives the caller exclusive ownership of the proximal pose.
 """
 
 from __future__ import annotations
@@ -65,12 +74,13 @@ class CatheterControl(System):
     lower: tuple = (0.0, -1.0e9, -1.5)  # live (E, 3): target bounds (insertion >= 0, tip in [-1.5, 1.5] as xcath.py)
     upper: tuple = (1.0e9, 1.0e9, 1.5)  # live (E, 3); the case caps insertion at its track length
     max_delta: float = 0.01  # live, per env: root motion per substep (omniendo catheter_max_delta)
+    max_angular_speed: float = 2.0 * np.pi  # live rad/s; routed-root shortest-path orientation slew
     tip_mapping: str = "per_edge"  # structural: per_edge (omniendo: angle / tip_edges per edge) or polyline (the tip
     # polyline turns by the angle: sin(angle / (2 tip_edges - 1)) per edge, the workflow's tip_bend_rest_component)
 
     root_mode: str = "track"  # structural: track or externally commanded component-frame pose
-    track_path: object = None  # immutable component-frame polyline; None retains the straight guide. With a path, the
-    # live track_length is ignored and the path does not follow a rigid mount pose (it is fixed in component coordinates)
+    track_path: object = None  # immutable component-frame polyline: root insertion is arc length from its first point.
+    # Shaft guidance stays in component coordinates; live track_length is ignored. None retains the straight track.
     distal_free_nodes: int | None = None  # independent of tip steering; None retains tip_edges default
 
     target_mode: str = "rate"  # rate integration, or absolute_targets from Control
@@ -132,6 +142,10 @@ class CatheterControl(System):
         from i4h_endoluminal.rod_storage import CATHETER_LIVE, bind_endoluminal
         bind_endoluminal(self, 'catheter_control')
         self.register_live(*CATHETER_LIVE)
+        if self.track_path is not None and self.root_mode == "track":
+            # Extend routed observations only; preserve existing straight-track
+            # and caller-owned-pose policy/recording column layouts.
+            self.state_products = ("targets", "mount_position_error", "mount_rotation_error")
         self._prepared_tip_edges = self.tip_edges
         self.freeze("id", "P", "F", "B", "rod", "root_mode", "track_path", "distal_free_nodes", "target_mode")
         # Mount interface (i4h_isaaclab.coupling): one "instrument", the catheter's driver.
@@ -202,6 +216,13 @@ class CatheterControl(System):
     def prepare(self, scene):
         scene.storage.check()
         super().prepare(scene)
+        speeds = self.max_angular_speed.numpy()
+        if not np.isfinite(speeds).all() or np.any(speeds <= 0):
+            raise ValueError("max_angular_speed must be finite and positive")
+        if self.track_path is not None and self.root_mode == "track":
+            low, high = self.lower.numpy()[:, 0], self.upper.numpy()[:, 0]
+            if np.any(np.maximum(0, low) > np.minimum(float(self.guide_arc.numpy()[-1]), high)):
+                raise ValueError("insertion limits do not intersect track_path")
         if not self.enabled:  # step_start no longer clears them: the coupling must not read the last reaction again
             self.zero(None, "impulse", "moment")
         new = check_int("catheter_control.tip_edges", self.tip_edges)
@@ -221,7 +242,8 @@ class CatheterControl(System):
         wp.launch(advance_targets, dim=scene.envs,
                   inputs=[self.actions, self.rates, self.lower, self.upper, dt, wp.vec3(*self.tip_axis), self.tip_edges, self.B,
                           int(self.tip_mapping == "polyline"), int(self.root_mode == "external_pose"),
-                          int(self.target_mode == "absolute"), self.absolute_targets],
+                          int(self.target_mode == "absolute"), self.absolute_targets,
+                          self.guide_arc, 0 if self.track_path is None or self.root_mode == "external_pose" else len(self.track_path)],
                   outputs=[self.targets, self.controls.bend_offset], device=scene.device)
 
     def substep_start(self, scene, dt, s, substeps):
@@ -229,8 +251,11 @@ class CatheterControl(System):
         wp.launch(root_controls, dim=scene.envs,
                   inputs=[self.targets, self.track_start, self.track_direction, self.base_orientation, rod.variant,
                           scene.field("flags", b), self.max_delta, self.F, self.mounted, self.mount_pose,
-                          int(self.root_mode == "external_pose"), self.root_positions, self.root_rotations],
-                  outputs=[scene.field("q", b), scene.field("q_prev", b), rod.frame, rod.frame_pred, self.root],
+                          int(self.root_mode == "external_pose"), self.root_positions, self.root_rotations,
+                          self.guide_path, 0 if self.track_path is None else len(self.track_path),
+                          self.guide_arc, self.guide_frames, self.max_angular_speed, dt],
+                  outputs=[scene.field("q", b), scene.field("q_prev", b), rod.frame, rod.frame_pred, self.root, self.root_orientation,
+                           self.mount_position_error, self.mount_rotation_error],
                   device=scene.device)
 
     def iteration(self, scene, dt, k, iterations):
@@ -252,16 +277,18 @@ class CatheterControl(System):
         the rod's own reset zeroing ``bend_offset``."""
         self.clear(mask, (self.actions, wp.float32(0.0)))
         self.clear(mask, (self.targets, wp.vec3(0.0, 0.0, 0.0)))
-        self.zero(mask, "impulse", "moment")
+        self.zero(mask, "impulse", "moment", "mount_position_error", "mount_rotation_error")
         self.clear(mask, (self.absolute_targets, wp.vec3(0.0)))
         wp.launch(reset_root_commands, dim=scene.envs,
                   inputs=[mask, self.root_start_positions, self.root_start_rotations, int(self.root_mode == "external_pose")],
-                  outputs=[self.root_positions, self.root_rotations, self.root], device=scene.device)
+                  outputs=[self.root_positions, self.root_rotations, self.root, self.root_orientation], device=scene.device)
 
     def restore_episode(self, scene, mask):
         self.reset(scene, mask)
         # Scene and rod episode rows have just been restored. Place their authored
         # rest geometry in the current holder frame before the next physics step.
+        if self.track_path is not None:
+            return  # patient-fixed route, including episode restoration
         wp.launch(reset_mounted_rod, dim=(scene.envs, max(self.P, self.F)),
                   inputs=[mask, self.mounted, self.mount_pose, self.rod.variant,
                           self.track_start, self.base_orientation, self.P, self.F],
@@ -291,6 +318,8 @@ def advance_targets(
     external_pose: wp.int32,
     absolute: wp.int32,
     absolute_targets: wp.array(dtype=wp.vec3),
+    arc: wp.array(dtype=wp.float32),
+    path_count: wp.int32,
     targets: wp.array(dtype=wp.vec3),
     bend_offset: wp.array2d(dtype=wp.vec3),
 ):
@@ -303,7 +332,12 @@ def advance_targets(
             value = t[k] + a * rates[env, k] * dt
             if absolute != 0:
                 value = absolute_targets[env][k]
-            out[k] = wp.clamp(value, lower[env, k], upper[env, k])
+            lo = lower[env, k]
+            hi = upper[env, k]
+            if k == 0 and path_count >= 2:
+                lo = wp.max(0.0, lo)
+                hi = wp.min(arc[path_count - 1], hi)
+            out[k] = wp.clamp(value, lo, hi)
     targets[env] = out
     if tip_edges == 0:
         return
@@ -318,6 +352,36 @@ def advance_targets(
 # predicted positions are the body's (E, P) views of scene.q_prev and scene.q at (env, 0) (both written, so the root's
 # velocity is zero); orientations/predicted are the rod's frame/frame_pred at env*F; previous_orientations
 # dropped; track and base orientation per variant; an inactive root is left alone.
+@wp.func
+def route_pose(path: wp.array(dtype=wp.vec3), arc: wp.array(dtype=wp.float32),
+               frames: wp.array(dtype=wp.quat), count: wp.int32, insertion: wp.float32):
+    distance = wp.clamp(insertion, 0.0, arc[count - 1])
+    lo = int(0)
+    hi = count - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if arc[mid] <= distance:
+            lo = mid
+        else:
+            hi = mid
+    fraction = (distance - arc[lo]) / (arc[lo + 1] - arc[lo])
+    return path[lo] + (path[lo + 1] - path[lo]) * fraction, frames[lo]
+
+
+@wp.func
+def limited_orientation(previous: wp.quat, target: wp.quat, limit: wp.float32):
+    relative = wp.normalize(target * wp.quat_inverse(previous))
+    if relative[3] < 0.0:
+        relative = -relative
+        target = -target
+    axis = wp.vec3(relative[0], relative[1], relative[2])
+    sine = wp.length(axis)
+    angle = 2.0 * wp.atan2(sine, wp.abs(relative[3]))
+    if angle > limit and sine > 1.0e-8:
+        return wp.normalize(wp.quat_from_axis_angle(axis / sine, limit) * previous)
+    return target
+
+
 @wp.kernel
 def root_controls(
     targets: wp.array(dtype=wp.vec3),
@@ -333,11 +397,20 @@ def root_controls(
     external_pose: wp.int32,
     root_positions: wp.array(dtype=wp.vec3),
     root_rotations: wp.array(dtype=wp.quat),
+    path: wp.array(dtype=wp.vec3),
+    path_count: wp.int32,
+    arc: wp.array(dtype=wp.float32),
+    route_frames: wp.array(dtype=wp.quat),
+    max_angular_speed: wp.array(dtype=wp.float32),
+    dt: wp.float32,
     q: wp.array2d(dtype=wp.vec3),
     q_prev: wp.array2d(dtype=wp.vec3),
     frame: wp.array(dtype=wp.quat),
     frame_pred: wp.array(dtype=wp.quat),
     root_target: wp.array2d(dtype=wp.vec3),
+    root_orientation: wp.array(dtype=wp.quat),
+    mount_position_error: wp.array(dtype=wp.vec3),
+    mount_rotation_error: wp.array(dtype=wp.vec3),
 ):
     env = wp.tid()
     v = variant[env]
@@ -346,6 +419,20 @@ def root_controls(
         return
     start, direction, base = track_frame(track_start[v], track_direction[v], base_orientation[v], mounted[0], mount_pose[env, 0])
     target = start + direction * targets[env][0]
+    orientation = base
+    if path_count >= 2 and external_pose == 0:
+        target, orientation = route_pose(path, arc, route_frames, path_count, targets[env][0])
+    mount_position_error[env] = wp.vec3(0.0)
+    mount_rotation_error[env] = wp.vec3(0.0)
+    if mounted[0] != 0:
+        mount_position_error[env] = wp.transform_get_translation(mount_pose[env, 0]) - track_start[v]
+        error = wp.normalize(wp.transform_get_rotation(mount_pose[env, 0]) * wp.quat_inverse(base_orientation[v]))
+        if error[3] < 0.0:
+            error = -error
+        axis = wp.vec3(error[0], error[1], error[2])
+        sine = wp.length(axis)
+        if sine > 1.0e-8:
+            mount_rotation_error[env] = axis * (2.0 * wp.atan2(sine, error[3]) / sine)
     if external_pose != 0:
         target = root_positions[env]
     delta = target - q[env, root]
@@ -358,9 +445,12 @@ def root_controls(
     root_target[env, 0] = target
 
     twist = wp.quat_from_axis_angle(wp.vec3(0.0, 0.0, 1.0), targets[env][1])
-    orientation = base * twist
+    orientation = orientation * twist
     if external_pose != 0:
         orientation = wp.normalize(root_rotations[env])
+    if path_count >= 2 and external_pose == 0:
+        orientation = limited_orientation(root_orientation[env], orientation, max_angular_speed[env] * dt)
+    root_orientation[env] = orientation
     frame[env * F] = orientation
     frame_pred[env * F] = orientation
 
@@ -484,10 +574,12 @@ def reset_mounted_rod(
 @wp.kernel
 def reset_root_commands(mask: wp.array(dtype=wp.bool), positions: wp.array(dtype=wp.vec3),
                         rotations: wp.array(dtype=wp.quat), external_pose: wp.int32, root_positions: wp.array(dtype=wp.vec3),
-                        root_rotations: wp.array(dtype=wp.quat), root: wp.array2d(dtype=wp.vec3)):
+                        root_rotations: wp.array(dtype=wp.quat), root: wp.array2d(dtype=wp.vec3),
+                        root_orientation: wp.array(dtype=wp.quat)):
     env = wp.tid()
     if mask[env]:
         root_positions[env] = positions[env]
         root_rotations[env] = rotations[env]
+        root_orientation[env] = rotations[env]
         if external_pose != 0:
             root[env, 0] = positions[env]

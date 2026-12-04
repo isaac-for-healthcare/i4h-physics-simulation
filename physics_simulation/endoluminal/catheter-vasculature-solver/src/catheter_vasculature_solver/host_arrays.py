@@ -47,16 +47,20 @@ def to_host_ids(env_ids) -> np.ndarray:
 
 
 def env_ids_from_world_mask(world_mask, num_envs: int) -> np.ndarray | None:
-    """Translate a Newton world mask; ``None`` selects all environments."""
+    """Translate a Newton world mask; ignore its optional shared-world row.
+
+    Rods belong to environment worlds only. Current Newton masks have E+1
+    rows (the last selects world -1); older hosts pass E rows.
+    """
     if world_mask is None:
         return None
     values = to_host(world_mask, np.bool_).reshape(-1)
-    if len(values) != num_envs:
+    if len(values) not in (num_envs, num_envs + 1):
         raise ValueError(
             f"world_mask has {len(values)} entries but the solver spans {num_envs} env(s). "
-            "Pass one entry per env, or None to reset all of them."
+            "Pass one entry per env, optionally followed by the shared-world row, or None."
         )
-    return np.flatnonzero(values).astype(np.int32)
+    return np.flatnonzero(values[:num_envs]).astype(np.int32)
 
 
 __all__ = ["env_ids_from_world_mask", "to_host", "to_host_ids"]

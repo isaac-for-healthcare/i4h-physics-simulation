@@ -8,6 +8,15 @@ decimation, observations, rewards and episode reset.
 Use a separate, patched Lab environment. The numerical workspace does not install
 Isaac Lab or RSL-RL.
 
+The current dependency target is Newton **1.9.0rc1** at
+`8cb799e785406b25c800de2a55a0599695e5d3a0`, Warp **1.19.0** and MuJoCo
+Core/Warp **4.1.0**. Runtime qualification of this combination is pending.
+
+The table below records the earlier Lab stack for reproducibility. The direct
+qualification scripts retain their checks for that stack; their historical
+results do not qualify rc1. Preserve existing environments and create a separate
+one when qualifying the new target.
+
 | Component | Lab environment |
 | --- | --- |
 | Python | 3.12 |

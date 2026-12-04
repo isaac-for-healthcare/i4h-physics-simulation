@@ -10,7 +10,7 @@ import numpy as np
 import warp as wp
 from i4h_host.composition import check_dt, maps, sim_settings
 from i4h_physics import PhysicsBinding, author_case
-from i4h_physics.coupling import CoupledSolver, Mounts
+from i4h_physics.coupling import Mounts
 from isaaclab.utils import configclass
 from isaaclab_newton.physics import NewtonSolverCfg
 
@@ -28,6 +28,10 @@ class I4hSolverCfg(NewtonSolverCfg):
     debug: bool = False
     rigid_solver_cfg: object = None
     coupling_mode: str = "one_way"
+    coupling_solver: str = "sequential"
+    coupling_iterations: int = 2
+    coupling_relaxation: str = "fixed"
+    proxy_mode: str = "lagged"
     mounts: dict | None = None
     rigid_substeps: int = 1
     loaders: dict | None = None
@@ -36,6 +40,14 @@ class I4hSolverCfg(NewtonSolverCfg):
     observables: tuple = ()  # requested Newton observable kinds, allocated once before host capture
 
     def __post_init__(self):
+        if self.coupling_solver not in ("sequential", "proxy"):
+            raise ValueError("coupling_solver must be 'sequential' or 'proxy'")
+        if self.coupling_solver == "proxy" and self.rigid_solver_cfg is None:
+            raise ValueError("proxy coupling requires rigid_solver_cfg")
+        if self.coupling_iterations < 1:
+            raise ValueError("coupling_iterations must be positive")
+        if self.coupling_relaxation not in ("fixed", "aitken") or self.proxy_mode not in ("lagged", "staggered"):
+            raise ValueError("invalid proxy mode or coupling relaxation")
         if self.rigid_solver_cfg is not None:
             from i4h_isaaclab.coupling import check_rigid_solver_cfg
             check_rigid_solver_cfg(self.rigid_solver_cfg, self.coupling_mode)
@@ -71,6 +83,7 @@ class ConstructionContext:
         if cfg.case is None:
             raise ValueError("I4hSolverCfg.case must contain the physical case")
         self.cfg, self.device, self.envs = cfg, device, envs
+        self._coupling_settings = self.coupling_settings()
         self.on_solver = on_solver
         self.authoring = self._author()
         self.binding = self.manager = self.backend = None
@@ -111,7 +124,8 @@ class ConstructionContext:
             raise ValueError("i4h adapters do not support Newton collision_cfg; coupled rigid contacts belong to MuJoCo")
         settings = sim_settings(self.cfg.case, self.cfg.debug)
         check_dt(dt, settings["dt"])
-        core = solver.ours if isinstance(solver, CoupledSolver) else solver
+        coupled = self.cfg.rigid_solver_cfg is not None
+        core = solver.ours if coupled else solver
         try:
             # Both adapters bypass Newton's particle collision pipeline. Release
             # its unused grid before binding builds i4h's own meshes and BVHs,
@@ -120,10 +134,14 @@ class ConstructionContext:
             scene, systems = self.authoring.bind(model, state, control)
             core.bind(scene, systems, state, control)
             core.configure(dt, settings["substeps"], settings["iterations"], settings["debug"])
-            if isinstance(solver, CoupledSolver) and self.cfg.mounts:
-                solver.mounts = Mounts(model, scene, systems, self.cfg.mounts, self.cfg.coupling_mode == "two_way")
+            if coupled and self.cfg.mounts:
+                mounts = Mounts(model, scene, systems, self.cfg.mounts, self.cfg.coupling_mode == "two_way")
+                if self.cfg.coupling_solver == "proxy":
+                    solver.attach(mounts)
+                else:
+                    solver.mounts = mounts
             self._reset_articulations = (wp.zeros(model.articulation_count, dtype=wp.bool, device=model.device)
-                                         if isinstance(solver, CoupledSolver) and solver.mounts is not None else None)
+                                         if coupled and solver.mounts is not None else None)
             self.binding = PhysicsBinding.hosted(core, solver, self.prepare,
                                                  prepare_episode_reset=self.prepare_episode_reset)
         except BaseException:
@@ -162,6 +180,13 @@ class ConstructionContext:
         config = configuration(self.cfg.mounts, self.cfg.coupling_mode == "two_way"), self.cfg.coupling_mode
         if config != self.authoring.mount_config:
             raise RuntimeError("mount configuration changed; reconstruct the model")
+        if self.coupling_settings() != self._coupling_settings:
+            raise RuntimeError("coupling solver settings changed; reconstruct the model")
+
+    def coupling_settings(self):
+        return tuple(getattr(self.cfg, name) for name in (
+            "coupling_solver", "coupling_iterations", "coupling_relaxation", "proxy_mode", "rigid_substeps"
+        ))
 
     def prepare(self):
         self.check_coupling_config()

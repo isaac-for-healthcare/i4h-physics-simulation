@@ -12,7 +12,7 @@ uv venv --python 3.12.12 /tmp/i4h-composition
 uv pip install --python /tmp/i4h-composition/bin/python \
   dist/i4h_physics-*.whl dist/i4h_endoluminal-*.whl dist/i4h_surgical-*.whl
 uv pip install --python /tmp/i4h-composition/bin/python ./examples/composition \
-  "newton @ git+https://github.com/newton-physics/newton.git@b70ad54cfcaf7570907d3a3aad6c60acc7443c33"
+  "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0"
 uv pip check --python /tmp/i4h-composition/bin/python
 /tmp/i4h-composition/bin/i4h-mount-example
 ```

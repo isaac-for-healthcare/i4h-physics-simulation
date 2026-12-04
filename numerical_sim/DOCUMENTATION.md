@@ -95,6 +95,17 @@ solver receives the previous physics step's reaction. Catheter reactions require
 `rod_direct`; physical rotational inertia is needed for meaningful root moments.
 Haptic `ToolForce` output is separate from the coupling reaction.
 
+`i4h_physics.proxy_coupling.ProxyCoupledSolver` runs the same mounts through Newton's
+`SolverCoupledProxy` instead, where Newton 1.8 or newer is available. The rigid solver
+is the proxy source and owns every body, joint and shape; the i4h entry owns no Newton
+rows and steps the bound `I4hSolver` in place. The harvest is the constraint-multiplier
+wrench in the world frame about the body's centre of mass, because Newton's default
+momentum harvest reads zero for a kinematic root. One `staggered` pass reproduces
+`CoupledSolver`; `iterations >= 2` re-solve each step against the relaxed reaction and
+restore the i4h rows between passes through `Continuation`. Reset clears the selected
+worlds' feedback, and i4h observables are not published through it. Isaac Lab hosts
+keep `CoupledSolver` until their release ships Newton 1.8 and Warp 1.17.
+
 Positions and commands use the component frame; quaternions use XYZW. The host
 applies environment placement at the boundary. Shipped cases do not share a verified
 SI calibration: report case-coordinate units unless a case is independently calibrated.

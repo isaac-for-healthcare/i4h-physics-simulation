@@ -60,6 +60,23 @@ jobs:
       - name: Run pytest
         run: pytest tests -v --tb=short -m "not gpu"
 
+  coupled-cpu:
+    name: Newton coupled attachment (Python 3.12, CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install coupled extra and qualified Newton
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev,newton-coupled]" "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0" "warp-lang==1.19.0"
+      - name: Require coupled API and exercise attachment
+        run: |
+          python -c "from newton.solvers.experimental.coupled import SolverCoupledProxy"
+          pytest tests/test_newton_coupled_rod.py tests/test_rod_snapshot.py tests/test_drive_root_follow.py -v --tb=short
+
   build:
     name: Build Python Package
     runs-on: ubuntu-latest
