@@ -1117,5 +1117,185 @@
     "evidence": [
       "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
     ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400006.usdc",
+    "sha256": "b413e471405cc4fc0f40ea327bdd3c4582c9409b85bc608d1af00e2002a9e1fe",
+    "size": 2079059,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400049.usdc",
+    "sha256": "30350b95331cf5ae37de4287d7459d31e75abcbe4d3c0db0f08adc5c41fbcebf",
+    "size": 899687,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400093.usdc",
+    "sha256": "e976b69fb62a073ea0b1c7dbfad782324f47cd915a9141c6ae702ffb4e458ec2",
+    "size": 749184,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400172.usdc",
+    "sha256": "f172390d7d0ca9b5b94eb820be233b58cbbbf14685502a8288a51e5b981f508a",
+    "size": 471346,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400179.usdc",
+    "sha256": "c2617e67f1a622aa938b13fd8c575e7f23371a35af1ccbd887fe2a21b6b1a938",
+    "size": 756311,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400183.usdc",
+    "sha256": "644f7c083590bd95bd3d78a288d086481f523dbd8c022546a654585da1a3f3f0",
+    "size": 333702,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400184.usdc",
+    "sha256": "06ccb181615f183bfa15d206e98007432dc678b5a08eb610684f49ee1ff98825",
+    "size": 383738,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400194.usdc",
+    "sha256": "5804104159178d93d0360398941fb90ba87dc48cf7d63a29bf78180bebb0cf14",
+    "size": 456158,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_400309.usdc",
+    "sha256": "74c06431746b0ff0b89bc6932a2cfaf43815995d2c206f847d81f19fc9f55a5a",
+    "size": 395829,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_420006.usdc",
+    "sha256": "57df739a5d5ad4070c5f2dc6ec7fa27686b90092e3e0e79389a999e604473ef6",
+    "size": 2079040,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_420093.usdc",
+    "sha256": "e5b2f07b73887584d798d1a78af348a99e92d2e71876174627f074fa10035032",
+    "size": 749184,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_420172.usdc",
+    "sha256": "b36158cd70580df0621ff7599dbcf83df581d6ad5c83289d7d402b2c3e2eec8e",
+    "size": 471327,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_420184.usdc",
+    "sha256": "6edf48b836ceb88419f9ac33effabc4d34490653e6ad3e0afd9576c7ddf5ffdf",
+    "size": 383719,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_420194.usdc",
+    "sha256": "5006cfb9735f8d536b1626ae47024c3729a959bf15f3ec01bd20f5496721b431",
+    "size": 456139,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/dvrk_420309.usdc",
+    "sha256": "55056f3042ab0ff1d32348d5a46eed6f76ab6aa95dc9524a45052f1f6143415d",
+    "size": 395810,
+    "source": "dVRK dvrk_model; converted USD copied from i4h-mps-cmr/gtc/assets/dvrk",
+    "owner": "da Vinci Research Kit",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
+    ]
   }
 ]
