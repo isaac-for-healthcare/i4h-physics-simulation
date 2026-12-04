@@ -245,7 +245,8 @@ export VIEWER_ENV="$NUMERICAL/.venvs/tutorial-standalone"
 UV_PROJECT_ENVIRONMENT="$VIEWER_ENV" uv sync --project "$STANDALONE" --locked --extra usd --extra render
 uv pip install --python "$VIEWER_ENV/bin/python" --no-deps \
   "$NUMERICAL"/dist/i4h_{physics,surgical,endoluminal,assessment,host}-*.whl \
-  "newton @ git+https://github.com/newton-physics/newton.git@b70ad54cfcaf7570907d3a3aad6c60acc7443c33"
+  "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0" \
+  "warp-lang==1.19.0"
 uv pip check --python "$VIEWER_ENV/bin/python"
 
 "$VIEWER_ENV/bin/python" examples/minimal_standalone.py liver --data "$I4H_DATA" --render slang
