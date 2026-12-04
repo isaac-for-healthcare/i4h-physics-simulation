@@ -3,10 +3,9 @@
 
 """Copy or verify the production assets listed in ``data/asset-manifest.json``, checking each file's SHA-256 and size.
 
-The assets are included in Git. ``--source`` optionally points to a local folder holding the data tree, or an asset
-catalog base URL such as
-``https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/Healthcare/<version>/<id>/...``
-folder for this tree. Files already present with the right hash are kept. A missing or mismatching file fails.
+The public source is this repository's numerical_sim/data tree. ``--source`` accepts a local copy or its
+raw GitHub base URL pinned to the same commit as the manifest. See data/README.md for release revisions
+and complete commands. Files already present with the right hash are kept. A missing or mismatching file fails.
 
     uv run python scripts/fetch_assets.py --source /path/to/numerical_sim_data   # into ./data (or $I4H_DATA)
     uv run python scripts/fetch_assets.py --check                                  # verify ./data only
@@ -81,7 +80,7 @@ def fetch(source: str | None, dest: Path, manifest: Path = MANIFEST, check_only:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--source", help="a local data tree or a base URL (the asset catalog folder once published)")
+    parser.add_argument("--source", help="a local data tree or a commit-pinned raw GitHub base URL (see data/README.md)")
     parser.add_argument("--dest", default=os.environ.get("I4H_DATA") or str(ROOT / "data"),
                         help="the data directory (default: $I4H_DATA, else numerical_sim/data)")
     parser.add_argument("--check", action="store_true", help="only verify --dest against the manifest")

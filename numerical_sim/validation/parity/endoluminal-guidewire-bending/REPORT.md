@@ -11,6 +11,11 @@ This study compares solvers with each other. The Harrison et al. (2011) guidewir
 
 The results table and discussion are in the [catheter and guidewire report](../../accuracy/endoluminal-catheter-guidewire/REPORT.md). The data and scripts live with that study because the two share one harness (`harrison_inputs.py`, `guidewire_solver_bench.py`):
 
+![Reporting-point shaft forces for i4h RodDirect, SOFA and Newton VBD.](../../accuracy/endoluminal-catheter-guidewire/figures/shaft-solver-comparison.png)
+
+*Rounded values from the linked report table: guidewires at 4.407 mm displacement,
+catheters at 4 mm. This is a solver comparison for matched material inputs.*
+
 | What | Where |
 | --- | --- |
 | i4h results | [`repro/harrison_i4h/`](../../accuracy/endoluminal-catheter-guidewire/repro/harrison_i4h/) |

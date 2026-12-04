@@ -14,6 +14,17 @@ uv run --locked --with matplotlib python "$V/figures.py"
 
 The figure command uses the two saved fine-step force traces, the coarse-step baselines and saved phantom predictions. It produces both overview figures and the nine instrument overlays. RMS and endpoint distances use all three spatial axes. The silhouettes show the registered x–z projection.
 
+Regenerate the separate i4h/SOFA/Newton VBD reporting-point comparison from the
+rounded values in the report table, without running a simulation:
+
+```bash
+uv run --locked --with matplotlib python "$V/plot_shaft_comparison.py"
+```
+
+This produces `figures/shaft-solver-comparison.png`. The historical
+`guidewire-bending.png` compares i4h traces with Harrison's digitized points;
+it is a different figure.
+
 ## i4h guidewire bending
 
 ```bash
