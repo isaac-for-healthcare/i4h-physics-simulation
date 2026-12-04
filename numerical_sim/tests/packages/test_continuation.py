@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Continuation: ``save_i4h`` and ``restore_i4h`` copy exactly the rows i4h owns, and a runtime that restores a saved
 State and Control continues like the one that saved them.

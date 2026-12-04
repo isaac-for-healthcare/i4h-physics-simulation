@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES.
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """Isaac Lab GL visualizer for this scene, without streaming-camera patches."""
 from isaaclab_visualizers.newton.newton_visualizer import NewtonGLVisualizer, NewtonViewerGL
