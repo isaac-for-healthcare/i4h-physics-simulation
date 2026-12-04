@@ -2,6 +2,55 @@
 
 [Validation report](../REPORT.md). These checkout-based scripts use the workspace RodDirect solver. They include the experimental inputs, reference geometry, saved predictions, three-dimensional error metrics and report figures. Commands below start in `numerical_sim/`. Reruns write to this validation folder.
 
+## Published-table reproduction criterion
+
+For NVBug 7198269, a rerun reproduces a published table when **every reported
+output rounds to the same value at the table's displayed decimal precision**.
+This is a reporting criterion, not a measured repeatability bound, a numerical
+accuracy tolerance, or a full-trace equivalence claim.
+
+| Reported output | Decimal places | Reporting increment | Half increment |
+| --- | ---: | ---: | ---: |
+| Shaft force, N (all three solvers) | 3 | 0.001 N | 0.0005 N |
+| Elastrat centreline RMS and tip error, mm | 2 | 0.01 mm | 0.005 mm |
+
+Round to nearest with ties to even. For an unambiguous decimal comparison, use
+`Decimal(str(value)).quantize(Decimal("0.001"), rounding=ROUND_HALF_EVEN)` for
+forces and `Decimal("0.01")` for shape errors. Compare the result with the
+published decimal value. For example, 2.6334 N reproduces 2.633 N; 2.6336 N does
+not. At a tie, 2.6325 N rounds to 2.632 N and therefore fails that cell.
+The half increments describe rounding bins around the printed numbers; they
+are not extra error allowances added to the unrounded archived results.
+
+Apply the criterion as follows:
+
+1. Keep the published material inputs, mesh, registration, timestep, substeps,
+   iterations and reporting displacements fixed. Use the documented dependency
+   pins and record the source revision, device and execution mode of the rerun.
+   Displacement and other input columns are prescribed settings, not outputs
+   to vary within a rounding bin.
+2. For shaft forces, use the coupled fixture's `force_N` in `comparison.csv` for
+   i4h. Interpolate the archived or regenerated SOFA and VBD displacement/force
+   curves at the same reporting displacement, as `rod_coupled_gpu/sweep.py` does.
+   Compare each of the six published rows and all three solver force columns.
+3. For the Elastrat table, use `rms_mm` at scan suffixes 1, 2 and 3, and
+   `tip_error_mm` at suffix 3. Use `guidewires_profiled/results.csv` for the six
+   guidewires and `catheters/results.csv` for the three catheters. All 27 scan
+   rows must be present, finite and have `matched=True`. A complete `all`
+   campaign additionally includes the 18 uniform-guidewire rows (45 total).
+4. Report pass only when every required output cell matches. Report missing,
+   nonfinite, unmatched or differently rounded values as failures; do not
+   replace the baseline or change the precision to make a rerun pass.
+
+The reported solver-to-solver percentage differences and CT errors describe
+the archived campaign; they are not rerun acceptance thresholds. Historical
+statements about exact or sample-for-sample replay record a past observation.
+They do not require a new platform to produce identical CSV bytes or arrays.
+A table match alone does not qualify changed inputs, cross-device full traces,
+mesh containment, or physical accuracy. The runners currently produce data;
+this section defines the review criterion and does not add an automatic gate.
+Preserve the committed baseline before rerunning commands that overwrite it.
+
 ## Environment and quick check
 
 ```bash
@@ -69,7 +118,9 @@ The native cable uses VBD. The XPBD script first checks that the pinned solver r
 
 The public worktree uses `cap_open_ends: false` in the Elastrat fixture to
 preserve the original open query mesh. With that option, the public replay
-reproduced all 45 archived centrelines and comparison rows exactly.
+reproduced all 45 archived centrelines and comparison rows exactly. This is a
+historical observation; new table reruns use the
+[published-table reproduction criterion](#published-table-reproduction-criterion).
 
 ```bash
 "$BENCH_PYTHON" "$V/imperial/shaft_inputs.py"

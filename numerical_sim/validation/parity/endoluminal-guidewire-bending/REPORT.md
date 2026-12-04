@@ -9,6 +9,12 @@ summary: Three-point bend force of 15 guidewire and catheter shafts in i4h, SOFA
 
 This study compares solvers with each other. The Harrison et al. (2011) guidewire slopes and the Imperial catheter modulus set the inputs, so it measures agreement among the three solvers on the same inputs, not agreement with a physical measurement.
 
+Table reruns use the
+[published-table reproduction criterion](../../accuracy/endoluminal-catheter-guidewire/repro/README.md#published-table-reproduction-criterion):
+each force must round to the published value at three decimal places in N.
+This defines agreement at reporting precision, not a measured numerical
+repeatability bound or a full-trace equivalence requirement.
+
 The results table and discussion are in the [catheter and guidewire report](../../accuracy/endoluminal-catheter-guidewire/REPORT.md). The data and scripts live with that study because the two share one harness (`harrison_inputs.py`, `guidewire_solver_bench.py`):
 
 ![Reporting-point shaft forces for i4h RodDirect, SOFA and Newton VBD.](../../accuracy/endoluminal-catheter-guidewire/figures/shaft-solver-comparison.png)

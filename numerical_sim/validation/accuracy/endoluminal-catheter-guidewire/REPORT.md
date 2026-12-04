@@ -78,6 +78,14 @@ The guidewire stiffness profile changed the outcome in both directions. With a u
 
 [Inputs, environment setup, run commands and full instrument overlays](repro/README.md)
 
+For a new rerun, use the
+[published-table reproduction criterion](repro/README.md#published-table-reproduction-criterion):
+every force must round to the same printed value at three decimal places in N,
+and every tabulated CT error at two decimal places in mm. This is a reporting
+criterion, not a numerical accuracy or repeatability tolerance. The exact
+replay statements above describe historical observations; new reruns need not
+produce byte-identical traces to reproduce the tables.
+
 The Imperial bending methods are described by Tang et al. in *A Realistic
 Elastic Rod Model for Real-time Simulation of Minimally Invasive Vascular
 Interventions*. The phantom and scan protocol are described by Korzeniowski et

@@ -69,3 +69,9 @@ Both checkouts pin the same Warp and Newton revisions. The public RodDirect
 computes local inverse inertia per environment and refreshes it in
 `prepare()`. The one-environment fixture selects the same values as the internal
 run. The production bending law, rod stiffness and Thomas sweep remain the same.
+
+These sample-for-sample matches are historical observations. For new table
+reruns, apply the [published-table reproduction criterion](../README.md#published-table-reproduction-criterion):
+each reported force rounds to the same published value at three decimal places
+in N. `comparison.csv` reports differences but does not enforce that criterion
+automatically. Matching the table does not establish full-trace equivalence.
