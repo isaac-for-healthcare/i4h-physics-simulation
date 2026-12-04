@@ -293,6 +293,10 @@ class I4hManagerEnvCfg(ManagerBasedRLEnvCfg):
     gravity_from_case: bool = True  # a case's sim.gravity sets sim.gravity; False: sim.gravity rules, a different one raises
     rigid_solver_cfg: object = None  # MJWarpSolverCfg: step the scene's rigid bodies beside i4h
     coupling_mode: str = "one_way"  # with rigid_solver_cfg: two_way also returns i4h's reactions to the bodies
+    coupling_solver: str = "sequential"
+    coupling_iterations: int = 2
+    coupling_relaxation: str = "fixed"
+    proxy_mode: str = "lagged"
     mounts: dict | None = None  # with rigid_solver_cfg: {instrument: {"body": label, "offset": (pos, quat_xyzw)}}
     seed: int = 0
     decimation: int = 2
@@ -307,7 +311,9 @@ class I4hManagerEnvCfg(ManagerBasedRLEnvCfg):
 
 
 def configure_physics(sim_cfg, case, *, gravity_from_case: bool = True, rigid_solver_cfg=None, mounts=None,
-                      coupling_mode: str = "one_way", use_cuda_graph: bool | None = None) -> dict:
+                      coupling_mode: str = "one_way", use_cuda_graph: bool | None = None,
+                      coupling_solver: str = "sequential", coupling_iterations: int = 2,
+                      coupling_relaxation: str = "fixed", proxy_mode: str = "lagged") -> dict:
     """Make a host's ``SimulationCfg`` step a case (a name, path or mapping) as an i4h component with its procedure:
     gravity resolved and dt checked as ``I4hEnv`` does, ``sim_cfg.physics`` a ``NewtonCfg`` whose rigid solver is
     ``rigid_solver_cfg`` (None: i4h physics alone). Returns the case read. A host env (``I4hHostMixin``) then constructs
@@ -322,7 +328,9 @@ def configure_physics(sim_cfg, case, *, gravity_from_case: bool = True, rigid_so
     graph = {} if use_cuda_graph is None else {"use_cuda_graph": bool(use_cuda_graph)}
     rigid = {} if rigid_solver_cfg is None else {"solver_cfg": rigid_solver_cfg}
     sim_cfg.physics = NewtonCfg(**rigid, **graph)  # the host's physics before the component wraps it
-    component = I4hComponent(I4hComponentCfg.from_case(case, procedure=True, mounts=mounts, coupling_mode=coupling_mode))
+    component = I4hComponent(I4hComponentCfg.from_case(
+        case, procedure=True, mounts=mounts, coupling_mode=coupling_mode, coupling_solver=coupling_solver,
+        coupling_iterations=coupling_iterations, coupling_relaxation=coupling_relaxation, proxy_mode=proxy_mode))
     component.configure(sim_cfg, rigid=rigid_solver_cfg is not None, gravity_from_case=gravity_from_case)
     return case
 
@@ -331,7 +339,9 @@ def configure_case(cfg: I4hManagerEnvCfg) -> I4hManagerEnvCfg:
     """Fill ``cfg`` from its case: the physics (``configure_physics``) and the action, observation, reward and
     termination terms. Terms the cfg already sets are kept."""
     case = configure_physics(cfg.sim, cfg.case, gravity_from_case=cfg.gravity_from_case,
-                             rigid_solver_cfg=cfg.rigid_solver_cfg, mounts=cfg.mounts, coupling_mode=cfg.coupling_mode)
+                             rigid_solver_cfg=cfg.rigid_solver_cfg, mounts=cfg.mounts, coupling_mode=cfg.coupling_mode,
+                             coupling_solver=cfg.coupling_solver, coupling_iterations=cfg.coupling_iterations,
+                             coupling_relaxation=cfg.coupling_relaxation, proxy_mode=cfg.proxy_mode)
     procedure = bool(case.get("procedure"))
 
     if cfg.actions is None:

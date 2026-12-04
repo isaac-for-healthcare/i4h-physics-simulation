@@ -59,12 +59,15 @@ uv build --all-packages
 uv venv --python 3.12.12 /tmp/i4h-domain
 uv pip install --python /tmp/i4h-domain/bin/python --find-links dist \
   "i4h-endoluminal[usd]==0.9.0" \
-  "newton @ git+https://github.com/newton-physics/newton.git@b70ad54cfcaf7570907d3a3aad6c60acc7443c33"
+  "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0"
 uv pip check --python /tmp/i4h-domain/bin/python
 ```
 
 Supply Newton's Git URL directly because uv rejects transitive URL dependencies.
 Keep it equal to the pin in [physics/pyproject.toml](physics/pyproject.toml).
+The current target is Newton 1.9.0rc1 with Warp 1.19.0 and optional MuJoCo
+Core/Warp 4.1.0. This dependency repin requires fresh runtime qualification;
+earlier results retain their original stack and do not qualify rc1.
 See the [composition example](examples/composition/README.md) for an external application.
 
 ## Documentation

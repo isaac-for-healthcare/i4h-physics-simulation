@@ -198,12 +198,17 @@ def test_held_rod_follows_a_body_through_solver_coupled_proxy() -> None:
     cfg.geometry.num_segments = 4
     cfg.geometry.segment_length = 0.02
     cfg.solver.num_substeps = 1
-    builder = newton.ModelBuilder(gravity=0.0)
-    body = builder.add_body(xform=wp.transform_identity(), mass=1.0)
-    builder.add_shape_sphere(body, radius=0.01)
+    cfg.solver.gravity = (0.0, 0.0, 0.0)
+    builder = newton.ModelBuilder(gravity=cfg.solver.gravity)
+    # Author the holder's inertia, not only its mass. With zero authored
+    # inertia the small visual sphere supplies the entire rotational inertia;
+    # that is a different, unqualified light-rotation stress case.
+    body = builder.add_body(xform=wp.transform_identity(), mass=1.0,
+                            inertia=wp.mat33(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01))
+    builder.add_shape_sphere(body, radius=0.01, cfg=newton.ModelBuilder.ShapeConfig(density=0.0))
     particle_range = add_catheter_rod_to_builder(builder, cfg, start=np.zeros(3))
     model = builder.finalize(device=DEVICE)
-    rod = XPBDRodSolver(cfg, num_envs=1, floor_z=None)
+    rod = XPBDRodSolver(cfg, num_envs=1, floor_z=None, initial_height=0.0)
     solver = build_coupled_rod_solver(
         model, rod, particle_range,
         rigid_solver=lambda view: SolverSemiImplicit(view),
@@ -215,6 +220,10 @@ def test_held_rod_follows_a_body_through_solver_coupled_proxy() -> None:
     for _ in range(10):
         solver.step(state_0, state_1, model.control(), None, DT)
         state_0, state_1 = state_1, state_0
+        # Check the whole trajectory: the old last-frame-only assertion hid
+        # intermediate separation even in a matched zero-gravity setup.
+        np.testing.assert_allclose(state_0.particle_q.numpy()[particle_range.offset],
+                                   state_0.body_q.numpy()[body][:3], atol=1e-3)
 
     body_x = state_0.body_q.numpy()[body][:3]
     root = state_0.particle_q.numpy()[particle_range.offset]

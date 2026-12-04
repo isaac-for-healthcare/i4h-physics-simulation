@@ -60,6 +60,10 @@ class I4hComponentCfg:
         None  # {instrument or catheter: {"body": label, "offset": (pos, quat_xyzw)}}
     )
     coupling_mode: str = "one_way"
+    coupling_solver: str = "sequential"
+    coupling_iterations: int = 2
+    coupling_relaxation: str = "fixed"
+    proxy_mode: str = "lagged"
     procedure: dict | None = (
         None  # the case's assessment (i4h-assessment), owned by the component when given
     )
@@ -163,6 +167,10 @@ class I4hComponent:
             case=case,
             rigid_solver_cfg=rigid,
             coupling_mode=self.cfg.coupling_mode,
+            coupling_solver=self.cfg.coupling_solver,
+            coupling_iterations=self.cfg.coupling_iterations,
+            coupling_relaxation=self.cfg.coupling_relaxation,
+            proxy_mode=self.cfg.proxy_mode,
             mounts=self.cfg.mounts,
             loaders=self.cfg.loaders,
             systems=self.cfg.systems_registry,

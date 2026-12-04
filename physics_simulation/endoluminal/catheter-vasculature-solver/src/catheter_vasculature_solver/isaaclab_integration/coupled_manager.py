@@ -115,18 +115,18 @@ class NewtonCoupledMJWarpXPBDRodManager(NewtonManager):
         return SolverMuJoCo(model, **kwargs)
 
     @classmethod
-    def _resolve_drive_body_name(cls, name: str, bodies_per_env: int) -> int:
+    def _resolve_drive_body_name(cls, name: str, bodies_per_env: int, model=None) -> int:
         """Turn a drive-body name into its per-env index.
 
-        ``Model`` drops body names, so this reads them off the ``ModelBuilder``
-        that produced it. IsaacLab finalizes the builder before building the
-        solver but keeps holding it, so the labels are still there; a caller
-        without one has to fall back to ``drive_body_index``.
+        Prefer labels on current Newton Models. Older releases require the
+        retained ModelBuilder; hosts without either must use drive_body_index.
         """
         from .proxy_coupling import resolve_drive_body_index
 
-        builder = getattr(NewtonManager, "_builder", None)
-        labels = getattr(builder, "body_label", None) if builder is not None else None
+        labels = getattr(model, "body_label", None)
+        if not labels:
+            builder = getattr(NewtonManager, "_builder", None)
+            labels = getattr(builder, "body_label", None) if builder is not None else None
         if not labels:
             raise RuntimeError(
                 f"cannot resolve drive_body_name={name!r}: body names live on the Newton "
@@ -168,7 +168,7 @@ class NewtonCoupledMJWarpXPBDRodManager(NewtonManager):
         bodies_per_env = body_count // num_envs
 
         if drive_name is not None:
-            drive_index = cls._resolve_drive_body_name(str(drive_name), bodies_per_env)
+            drive_index = cls._resolve_drive_body_name(str(drive_name), bodies_per_env, model)
 
         if not 0 <= int(drive_index) < bodies_per_env:
             raise IndexError(
@@ -217,6 +217,7 @@ class NewtonCoupledMJWarpXPBDRodManager(NewtonManager):
             relaxation_mode=str(getattr(solver_cfg, "drive_relaxation_mode", "fixed")),
             relaxation_min=float(getattr(solver_cfg, "drive_relaxation_min", 0.05)),
             relaxation_max=float(getattr(solver_cfg, "drive_relaxation_max", 1.0)),
+            wrench_reference=str(getattr(solver_cfg, "drive_wrench_reference", "mount")),
             device=getattr(model, "device", None),
         )
 

@@ -359,3 +359,39 @@ def test_coupling_iterations_re_solve_the_substep_instead_of_advancing_it(rod_ma
     once, iterated = run(1), run(3)
     np.testing.assert_array_equal(once[0], iterated[0])
     np.testing.assert_array_equal(once[1], iterated[1])
+
+
+def test_routed_wrench_translation_uses_actual_root():
+    # A one-newton transverse force at a root ten centimetres from the COM
+    # carries 0.1 N m, independently of the flange mount coordinate.
+    coupler = DriveReactionCoupler(body_count=1, num_envs=1, root_offset=0,
+        root_stride=2, drive_bodies=[0], mount_local=[(0.02, 0, 0)],
+        wrench_reference="root", device=DEVICE)
+    wrench = wp.array([(0, 1, 0, 0, 0, 0)], dtype=wp.spatial_vector, device=DEVICE)
+    def proximal(out):
+        wp.copy(out, wrench)
+    rod = SimpleNamespace(position_array=wp.array([(0.1, 0, 0), (0.11, 0, 0)], dtype=wp.vec3, device=DEVICE),
+                          proximal_wrench=proximal)
+    state = SimpleNamespace(particle_q=rod.position_array,
+                            body_q=body_states([((0, 0, 0), IDENTITY)]))
+    coupler.harvest(state, rod)
+    np.testing.assert_allclose(coupler.coupling_forces.numpy()[0], [0, 1, 0, 0, 0, 0.1], atol=1e-7)
+
+
+def test_drive_name_can_resolve_from_current_newton_model(rod_managers):
+    model = SimpleNamespace(body_label=["/World/envs/env_0/panda_hand"])
+    assert rod_managers.coupled._resolve_drive_body_name("panda_hand", 1, model) == 0
+
+
+def test_shared_newton_world_mask_does_not_select_an_extra_rod():
+    from catheter_vasculature_solver.host_arrays import env_ids_from_world_mask
+
+    np.testing.assert_array_equal(env_ids_from_world_mask([False, True, True], 2), [1])
+    np.testing.assert_array_equal(env_ids_from_world_mask([False, False, True], 2), [])
+
+
+def test_body_follower_rejects_patient_fixed_route_before_latching():
+    follower = DriveRootFollower(num_envs=1, root_stride=2, drive_bodies=[0], device=DEVICE)
+    rod = SimpleNamespace(_track_path_host=np.array([[0, 0, 0], [1, 0, 0]]), has_pending_control=False)
+    with pytest.raises(ValueError, match="patient-fixed"):
+        follower.sync(None, None, rod)

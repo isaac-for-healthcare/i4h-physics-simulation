@@ -23,7 +23,7 @@ DT = 1.0 / 60
 KE = 1000.0
 
 
-def held(coupling="two_way", mass=1.0):
+def held(coupling="two_way", mass=1.0, routed=False):
     """``test_coupling.held_catheter`` with a holder of ``mass``: the catheter driver on a stiff vertical slide."""
     from i4h_endoluminal.rod_storage import declare_catheter_control
     from i4h_host.composition import build_systems as build
@@ -32,16 +32,23 @@ def held(coupling="two_way", mass=1.0):
     from test_catheter_mount import case as catheter_case
 
     cfg = catheter_case(gravity=(0.0, 0.0, -9.81), track=0.0)
+    route = [[0,0,1],[.02,0,1],[.02,.04,1]] if routed else None
+    cfg["systems"][-1].update(track_path=route)
     scene = scene_of(cfg)
     declare_rod_direct(scene, 'catheter', system_id='rod')
-    declare_catheter_control(scene, 'rod', track_length=0.0, tip_edges=2)
+    declare_catheter_control(scene, 'rod', track_length=0.0, tip_edges=2, track_path=route)
     rest_frame = tuple(float(x) for x in scene.body('catheter').rod.frames[0, 0])
     declared = {'catheter': {'body': 'driver', 'offset': ((0.0, 0.0, 0.0), rest_frame)}}
     declare_mounts(scene, declared, two_way=coupling == 'two_way')
     b = newton.ModelBuilder()
+    from i4h_host.composition import maps
+    from i4h_physics.observables import add_world_layout, declare_layout
+    _, _, constructors = maps(cfg)
+    output_layout = declare_layout(b, scene, cfg["systems"], constructors)
     for e, (pos, quat) in enumerate(ENV_XFORMS):
         env = wp.transform(wp.vec3(*pos), wp.quat(*quat))
         b.begin_world()
+        add_world_layout(b, output_layout, e)
         at = env * wp.transform((0.0, 0.0, 1.0), wp.quat_identity())
         holder = b.add_link(xform=at, mass=mass, label="driver")
         b.add_shape_sphere(holder, radius=0.01, cfg=newton.ModelBuilder.ShapeConfig(density=0.0, has_shape_collision=False))
@@ -64,8 +71,8 @@ def held(coupling="two_way", mass=1.0):
     return model, state, ours, mounts, declared
 
 
-def proxy_coupled(coupling="two_way", mass=1.0, **kwargs):
-    model, state, ours, mounts, declared = held(coupling, mass)
+def proxy_coupled(coupling="two_way", mass=1.0, routed=False, **kwargs):
+    model, state, ours, mounts, declared = held(coupling, mass, routed)
     solver = ProxyCoupledSolver(model, newton.solvers.SolverMuJoCo, ours, declared, **kwargs)
     solver.attach(mounts)
     return model, state, ours, solver
@@ -84,7 +91,7 @@ def holder_z(state, mounts):
 
 def feedback(solver):
     """The relaxed wrench Newton feeds back into the rigid solve, per world, on the holder."""
-    forces = solver._proxy_mappings[0].coupling_forces.numpy()
+    forces = sum(p.coupling_forces.numpy() for p in solver._proxy_mappings)
     return forces[solver.proxy_bodies[:, 0]]
 
 
@@ -175,3 +182,79 @@ def test_configuration_errors():
         solver.step(state, model.state(), ours.control, None, DT)
     with pytest.raises(ValueError, match="bound control"):
         solver.step(state, state, model.control(), None, DT)
+
+
+@pytest.mark.parametrize("mode", ["lagged", "staggered"])
+@pytest.mark.parametrize("captured", [False, True])
+def test_routed_proxy_keeps_patient_root_and_substep_slew(mode, captured):
+    model, state, ours, solver = proxy_coupled(routed=True, iterations=3, mode=mode)
+    cc = by_type(ours.systems, "CatheterControl")
+    run(solver, state, ours.control, 2)
+    cc.actions.assign(np.float32([[2, 10, 0]] * 2))
+    output = solver.observables((solver.ObservableKind.I4H_WRENCH,))
+    if captured:
+        with wp.ScopedCapture(device=model.device) as capture:
+            state.body_f.zero_()
+            solver.step(state, state, ours.control, None, DT, observables=output)
+        def step():
+            wp.capture_launch(capture.graph)
+    else:
+        def step():
+            state.body_f.zero_()
+            solver.step(state, state, ours.control, None, DT, observables=output)
+    for _ in range(10):
+        previous = cc.root_orientation.numpy().astype(float)
+        step()
+        current = cc.root_orientation.numpy().astype(float)
+        dot = np.abs(np.sum(previous * current, axis=1) / (np.linalg.norm(previous, axis=1) * np.linalg.norm(current, axis=1)))
+        assert np.max(2 * np.arccos(np.clip(dot, 0, 1))) <= 2 * np.pi * DT + 2e-6
+        np.testing.assert_allclose(cc.root.numpy()[:, 0, 2], 1, atol=2e-7)
+        assert np.isfinite(output.i4h_wrench.numpy()).all()
+    selected = output.select((solver.ObservableKind.I4H_WRENCH,))
+    assert selected.entry_observables["i4h"].i4h_wrench is output.ours.i4h_wrench
+
+
+def test_aitken_does_not_mix_independent_worlds():
+    _, state_a, ours_a, a = proxy_coupled(iterations=3)
+    _, state_b, ours_b, b = proxy_coupled(iterations=3)
+    cc = by_type(ours_b.systems, "CatheterControl")
+    cc.actions.assign(np.float32([[0, 0, 0], [.2, 3, 1]]))
+    for _ in range(15):
+        run(a, state_a, ours_a.control, 1)
+        run(b, state_b, ours_b.control, 1)
+        np.testing.assert_array_equal(holder_z(state_a, a.mounts)[0], holder_z(state_b, b.mounts)[0])
+        np.testing.assert_array_equal(feedback(a)[0], feedback(b)[0])
+
+
+def test_proxy_feedback_is_explicit_checkpoint_state():
+
+    _, state, ours, solver = proxy_coupled(iterations=2)
+    run(solver, state, ours.control, 4)
+    arrays = list(solver.feedback_state().values())
+    saved = [array.numpy().copy() for array in arrays]
+    clones = [wp.clone(array) for array in arrays]
+    run(solver, state, ours.control, 5)
+    other = [array.numpy()[1].copy() for array in arrays]
+    for array, clone in zip(arrays, clones):
+        wp.copy(array, clone, count=1)
+    for array, expected, peer in zip(arrays, saved, other):
+        np.testing.assert_array_equal(array.numpy()[0], expected[0])
+        np.testing.assert_array_equal(array.numpy()[1], peer)
+
+
+def test_cache_reset_keeps_pending_proxy_reactions():
+    _, state, ours, solver = proxy_coupled(iterations=2)
+    run(solver, state, ours.control, 4)
+    before = feedback(solver).copy()
+    solver.reset(state, flags=0)
+    np.testing.assert_array_equal(feedback(solver), before)
+
+
+def test_mount_reaction_products_are_fresh_without_accumulating():
+    _, state, ours, solver = proxy_coupled(iterations=2)
+    cc = by_type(ours.systems, "CatheterControl")
+    scale = 1 / ((DT / ours.substeps) ** 2 * ours.substeps)
+    for _ in range(3):
+        run(solver, state, ours.control, 1)
+        np.testing.assert_allclose(solver.mounts.groups[0].force.numpy(), -cc.impulse.numpy() * scale, rtol=2e-6)
+        np.testing.assert_allclose(solver.mounts.groups[0].torque.numpy(), -cc.moment.numpy() * scale, rtol=2e-6)

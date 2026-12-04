@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING
 import warp as wp
 
 from .host_arrays import env_ids_from_world_mask
-from .isaaclab_integration.proxy_coupling import _drive_reaction_wrench, _unbind_envs_kernel
+from .isaaclab_integration.proxy_coupling import _check_body_owned_root, _drive_reaction_wrench, _unbind_envs_kernel
 from .isaaclab_integration.rod_snapshot import RodStateSnapshot
 from .newton_rod_bridge import RodParticleRange
 from .newton_rod_solver import NewtonCathRodSolver
@@ -161,6 +161,7 @@ class CoupledCathRodSolver(*_Base):
         mount_local=None,
         allow_internal_cuda_graph: bool = False,
     ) -> None:
+        _check_body_owned_root(rod)
         super().__init__(model, rod, particle_range, allow_internal_cuda_graph=allow_internal_cuda_graph)
         num_envs = int(rod.num_envs)
         drive = [int(body) for body in drive_bodies]

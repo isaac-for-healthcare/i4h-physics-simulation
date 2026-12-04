@@ -8,6 +8,26 @@ import warp as wp
 from i4h_physics.coupling import COUPLING_MODES
 
 
+def build_coupling(model, rigid_factory, core, cfg):
+    """Explicit host selection; route/root ownership remains the controller's."""
+    if cfg.coupling_solver == "sequential":
+        from i4h_physics.coupling import CoupledSolver
+        return CoupledSolver(model, rigid_factory(model), core, rigid_substeps=cfg.rigid_substeps)
+    if cfg.coupling_solver != "proxy":
+        raise ValueError("coupling_solver must be 'sequential' or 'proxy'")
+    if cfg.rigid_substeps != 1:
+        raise ValueError("proxy coupling currently requires rigid_substeps=1")
+    if not cfg.mounts:
+        raise ValueError("proxy coupling requires declared mounts")
+    try:
+        from i4h_physics.proxy_coupling import ProxyCoupledSolver
+    except ImportError as error:
+        raise ImportError("proxy coupling requires Newton's experimental coupled API and Warp >=1.17") from error
+    return ProxyCoupledSolver(model, rigid_factory, core, cfg.mounts,
+                              iterations=cfg.coupling_iterations, mode=cfg.proxy_mode,
+                              relaxation_mode=cfg.coupling_relaxation)
+
+
 def check_rigid_solver_cfg(rigid_cfg, coupling_mode: str) -> None:
     """MuJoCo-Warp with its own contacts only (it leaves particles alone); a known coupling mode."""
     if coupling_mode not in COUPLING_MODES:

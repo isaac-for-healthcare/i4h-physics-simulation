@@ -149,6 +149,9 @@ class CoupledMJWarpXPBDRodSolverCfg(NewtonSolverCfg):
     # the path a task commands. Requires a drive body in either coupling mode,
     # and the task must then command the body rather than the rod's root.
     drive_root_sync: bool = False
+    # Routed workflows transfer a wrench reported about the actual root.
+    # The older mount convention remains available for existing custom hosts.
+    drive_wrench_reference: Literal["mount", "root"] = "mount"
 
     # With drive_root_sync, let the root stand in for the holder, as Newton's
     # proxies do: it carries the drive link's mass times

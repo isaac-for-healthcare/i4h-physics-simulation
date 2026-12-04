@@ -9,10 +9,10 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12,<3.13"
-dependencies = ["warp-lang==1.17.0", "newton @ git+https://github.com/newton-physics/newton.git@b70ad54cfcaf7570907d3a3aad6c60acc7443c33", "numpy>=1.23", "pyyaml>=6.0"]
+dependencies = ["warp-lang==1.19.0", "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0", "numpy>=1.23", "pyyaml>=6.0"]
 
 [project.optional-dependencies]
-coupled = ["mujoco-core==4.0.1", "mujoco-warp==4.0.1"]
+coupled = ["mujoco-core==4.1.0", "mujoco-warp==4.1.0"]
 vtu = ["meshio>=5.3,<6"]
 
 [tool.setuptools.packages.find]

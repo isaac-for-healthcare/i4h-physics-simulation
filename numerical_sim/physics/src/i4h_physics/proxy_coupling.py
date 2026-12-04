@@ -10,7 +10,8 @@ rewind, ``iterations`` re-solves per step, fixed or Aitken relaxation, and per-w
 
 The i4h side of each pass, per mount:
 
-1. ``mount_pose`` follows the proxy body. A mount is kinematic for i4h, so the proxy's mass and the ``body_f`` left by
+1. ``mount_pose`` follows the proxy body. The controller owns the root: a routed catheter keeps its root/guide
+   patient-fixed and uses mount poses only to report tracking errors. A mount is kinematic for i4h, so the proxy's mass and the ``body_f`` left by
    Newton's rewind are not read. In ``lagged`` mode the proxy holds the body's begin pose and end velocity, and the
    mount is integrated from them to the end of the step; ``staggered`` mode syncs the end pose directly.
 2. ``I4hSolver`` steps the host State in place. Particles stay i4h-owned and never pass through Newton's entry copies.
@@ -22,15 +23,19 @@ One ``staggered`` pass is ``CoupledSolver``. With ``iterations >= 2`` each step 
 relaxed reaction instead of last step's, so the reaction no longer lags the holder by a step. Every iteration after
 the first restores the i4h State and Control rows saved by the first, through ``Continuation``.
 
-Newton's coupled solvers need Newton 1.8 or newer, and with it Warp 1.17 or newer. Isaac Lab hosts keep
-``CoupledSolver`` until their release ships both.
+Newton's coupled solvers need Newton 1.8 or newer, and with it Warp 1.17 or newer. Isaac Lab hosts default to ``CoupledSolver``. Compatible hosts can explicitly select
+``coupling_solver='proxy'``; their dependency pins are not changed automatically.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 import numpy as np
 import warp as wp
+from i4h_physics.coupling import CoupledSolver
 from i4h_physics.mount_storage import configuration, find_body
+from i4h_physics.observables import KINDS, check_identities, identities
 from newton import StateFlags
 from newton.solvers import SolverBase
 from newton.solvers.experimental.coupled import CouplingInterface, SolverCoupledProxy
@@ -99,14 +104,14 @@ class I4hProxyEntry(SolverBase, CouplingInterface):
                     continue
                 wp.launch(harvest_mount_reactions, dim=(g.envs, g.count),
                           inputs=[source.impulse, source.moment, g.body, local, g.target, self.mounts.env_xform,
-                                  g.control.root, state_out.body_q, model.body_com, per_mass_dx],
+                                  g.control.root, state_out.body_q, model.body_com, per_mass_dx, body_local_to_proxy_global],
+                          # Limit this harvest to the current world mapping.
+                          # Other mounts are handled by their own proxy hook.
                           outputs=[out_body_f], device=model.device)
 
     def step(self, state_in, state_out, control, contacts, dt: float, observables=None) -> None:
         if self.mounts is None:
             raise RuntimeError("I4hProxyEntry.step before attach(); bind the i4h runtime first")
-        if observables is not None:
-            raise ValueError("i4h observables are not published through proxy coupling")
         ours = self.ours
         if self._snapshot is not None:
             ours.continuation.copy(*self._snapshot, None, not self._restore)
@@ -118,7 +123,7 @@ class I4hProxyEntry(SolverBase, CouplingInterface):
                       inputs=[state_in.body_q, state_in.body_qd, self.model.body_com, local, g.offset, g.target,
                               self.mounts.env_xform, integrate, float(dt)],
                       outputs=[state_out.body_q, state_out.body_qd, g.control.mount_pose], device=self.model.device)
-        ours.step(ours.state, ours.state, ours.control, None, dt)
+        ours.step(ours.state, ours.state, ours.control, None, dt, observables=observables)
 
     def reset(self, state, world_mask=None, flags=None) -> None:
         """Proxies are copies of host bodies; i4h resets through the host's own solver calls."""
@@ -128,6 +133,33 @@ class I4hProxyEntry(SolverBase, CouplingInterface):
 class ProxyCoupledSolver(SolverCoupledProxy):
     """Newton's ``SolverCoupledProxy`` with the i4h runtime surface hosts call on a coupled solver."""
 
+    ObservableKind = CoupledSolver.ObservableKind
+    SUPPORTED_OBSERVABLES = CoupledSolver.SUPPORTED_OBSERVABLES
+
+    @dataclass(eq=False)
+    class Observables(CoupledSolver.Observables):
+        entry_observables: dict = field(default_factory=dict, init=False, repr=False)
+
+        def select(self, kinds):
+            selected = super().select(kinds)
+            selected.entry_observables = {RIGID: selected.rigid, OURS: selected.ours}
+            return selected
+
+    @property
+    def supported_observables(self):
+        return (self.SUPPORTED_OBSERVABLES & self.rigid.supported_observables) | self.ours.supported_observables
+
+    def observables(self, kinds, *, contacts=None, requires_grad=None):
+        result = SolverBase.observables(self, kinds, contacts=contacts, requires_grad=requires_grad)
+        result.rigid = self.rigid.observables(result.kinds - KINDS, contacts=contacts, requires_grad=requires_grad)
+        result.ours = self.ours.observables(result.kinds & KINDS, requires_grad=requires_grad)
+        for kind in result.kinds & KINDS:
+            setattr(result, kind, getattr(result.ours, kind))
+        result.row_keys = result.ours.row_keys
+        result.entry_observables = {RIGID: result.rigid, OURS: result.ours}
+        result.identities = identities(result)
+        return result
+
     def __init__(self, model, rigid_factory, ours, mounts: dict, *, iterations: int = 2, mode: str = "lagged",
                  relaxation: float = 1.0, relaxation_mode: str = "aitken", relaxation_min: float = 0.1,
                  relaxation_max: float = 1.0, mass_scale: float = 1.0):
@@ -136,15 +168,18 @@ class ProxyCoupledSolver(SolverCoupledProxy):
         self.ours, self.mounts = ours, None
         self.proxy_bodies = mount_bodies(model, mounts)
         bodies = sorted({int(b) for b in self.proxy_bodies.ravel()})
-        proxy = SolverCoupledProxy.Proxy(source=RIGID, destination=OURS, bodies=bodies, mass_scale=mass_scale, mode=mode,
+        # Newton reduces Aitken residuals over a mapping. A separate mapping
+        # per world prevents one environment changing another's relaxation.
+        sets = [sorted(set(map(int, row))) for row in self.proxy_bodies] if relaxation_mode == "aitken" else [bodies]
+        proxies = [SolverCoupledProxy.Proxy(source=RIGID, destination=OURS, bodies=ids, mass_scale=mass_scale, mode=mode,
                                          proxy_relaxation=relaxation, proxy_relaxation_mode=relaxation_mode,
-                                         proxy_relaxation_min=relaxation_min, proxy_relaxation_max=relaxation_max)
+                                         proxy_relaxation_min=relaxation_min, proxy_relaxation_max=relaxation_max) for ids in sets]
         entries = [
             SolverCoupledProxy.Entry(name=RIGID, solver=rigid_factory, bodies=list(range(model.body_count)),
                                      joints=list(range(model.joint_count)), shapes=list(range(model.shape_count))),
             SolverCoupledProxy.Entry(name=OURS, solver=lambda view: I4hProxyEntry(view, ours, mode=mode)),
         ]
-        super().__init__(model, entries, SolverCoupledProxy.Config(proxies=[proxy], iterations=int(iterations)))
+        super().__init__(model, entries, SolverCoupledProxy.Config(proxies=proxies, iterations=int(iterations)))
 
     @property
     def entry(self) -> I4hProxyEntry:
@@ -166,19 +201,50 @@ class ProxyCoupledSolver(SolverCoupledProxy):
             locals_.append(wp.array(local.astype(np.int32), dtype=wp.int32, device=self.model.device))
         self.mounts = mounts
         self.entry.attach(mounts, locals_)
+        self._feedback_scratch = [(p.coupling_forces, wp.empty_like(p.coupling_forces)) for p in self._proxy_mappings]
 
     def step(self, state_in, state_out, control, contacts, dt: float, *, observables=None) -> None:
         if state_out is not state_in:
             raise RuntimeError("ProxyCoupledSolver steps one host state in place (NewtonManager._use_single_state)")
         if control is not self.ours.control:
             raise ValueError("ProxyCoupledSolver: only the bound control is supported")
+        if observables is not None:
+            check_identities(observables.identities)
         super().step(state_in, state_out, control, contacts, dt, observables=observables)
+        # Preserve the existing per-mount diagnostic products. These are the
+        # raw frame-averaged reactions; relaxed applied feedback lives in Newton.
+        for group in self.mounts.groups:
+            group.force.zero_()
+            group.torque.zero_()
+        self.mounts.fill(self.ours.substeps, dt)
+        if observables is not None and observables.contact_f is not None:
+            wp.copy(observables.contact_f, observables.rigid.contact_f)
+
+    def get_max_contact_count(self):
+        return self.rigid.get_max_contact_count()
+
+    def update_contacts(self, contacts, state=None):
+        return self.rigid.update_contacts(contacts, self._entries[RIGID].state_1 if state is None else state)
+
+    def feedback_state(self):
+        """Persistent next-step feedback, indexed by parent-model body rows.
+
+        Other proxy buffers are scratch or Aitken history reset at every step.
+        Hosts must include these arrays alongside i4h/rigid continuation state.
+        """
+        return {f"proxy_feedback_{i}": p.coupling_forces for i, p in enumerate(self._proxy_mappings)}
 
     def reset(self, state, world_mask=None, flags=None) -> None:
+        # Cache resets are not episode restores. Newton's generic reset clears
+        # proxy feedback, whereas the i4h host contract preserves pending loads.
+        for array, saved in getattr(self, "_feedback_scratch", ()):
+            wp.copy(saved, array)
         particle = int(StateFlags.PARTICLE_Q | StateFlags.PARTICLE_QD | StateFlags.PARTICLE_F)
         selected = int(StateFlags.ALL) if flags is None else int(flags)
         super().reset(state, world_mask=world_mask, flags=selected & ~particle)
         self.ours.reset(state, world_mask=world_mask, flags=selected & particle)
+        for array, saved in getattr(self, "_feedback_scratch", ()):
+            wp.copy(array, saved)
 
     def save_i4h(self, dst_state, dst_control, mask=None) -> None:
         self.ours.save_i4h(dst_state, dst_control, mask)
@@ -243,10 +309,13 @@ def harvest_mount_reactions(
     body_q: wp.array(dtype=wp.transform),
     body_com: wp.array(dtype=wp.vec3),
     per_mass_dx: wp.float32,
+    local_to_global: wp.array(dtype=wp.int32),
     forces: wp.array(dtype=wp.spatial_vector),
 ):
     env, m = wp.tid()
     k, b = target[m], local[env, m]
+    if local_to_global[b] < 0:
+        return
     xf = env_xform[env]
     f = wp.transform_vector(xf, -impulse[env, k] * per_mass_dx)  # the deformable pushes back on the mount
     tau = wp.transform_vector(xf, -moment[env, k] * per_mass_dx) + wp.cross(

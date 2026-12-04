@@ -67,6 +67,11 @@ _DEBUG_OFF = frozenset({"", "0", "false", "no", "off"})
 _DEBUG_ON = frozenset({"1", "true", "yes", "on"})
 
 
+def _check_body_owned_root(rod):
+    if getattr(rod, "_track_path_host", None) is not None:
+        raise ValueError("a patient-fixed track_path cannot use a body-owned root; disable drive_root_sync/proxy root")
+
+
 def debug_log_interval(environ=None) -> int | None:
     """How often to report coupling forces, or ``None`` when reporting is off.
 
@@ -181,6 +186,18 @@ def resolve_drive_body_index(labels, name: str, bodies_per_env: int) -> int:
 def _drive_reaction_wrench(wrench: wp.spatial_vector, arm: wp.vec3):
     force = wp.spatial_top(wrench)
     return wp.spatial_vector(force, wp.spatial_bottom(wrench) + wp.cross(arm, force))
+
+
+@wp.kernel
+def _root_wrench_at_mount(root: wp.array(dtype=wp.vec3), stride: int,
+                         body: wp.array(dtype=wp.int32), body_q: wp.array(dtype=wp.transform),
+                         mount: wp.array(dtype=wp.vec3), wrench: wp.array(dtype=wp.spatial_vector),
+                         result: wp.array(dtype=wp.spatial_vector)):
+    e = wp.tid()
+    b = body[e]
+    if b >= 0:
+        delta = root[e * stride] - wp.transform_point(body_q[b], mount[e])
+        result[e] = _drive_reaction_wrench(wrench[e], delta)
 
 
 @wp.kernel
@@ -426,8 +443,12 @@ class DriveReactionCoupler:
         relaxation_mode: str = "fixed",
         relaxation_min: float = 0.05,
         relaxation_max: float = 1.0,
+        wrench_reference: str = "mount",
         device=None,
     ) -> None:
+        if wrench_reference not in ("mount", "root"):
+            raise ValueError("wrench_reference must be 'mount' or 'root'")
+        self.wrench_reference = wrench_reference
         if relaxation_mode not in ("fixed", "aitken"):
             raise ValueError(f"relaxation_mode must be 'fixed' or 'aitken', got {relaxation_mode!r}")
         if not 0.0 < relaxation_min <= relaxation_max:
@@ -488,6 +509,7 @@ class DriveReactionCoupler:
         # No proximal-particle buffer: the moment arm is the mount on the drive
         # body, so where the particle has fed to no longer enters the wrench.
         self._proximal_wrench = wp.zeros(self.num_envs, dtype=wp.spatial_vector, device=device)
+        self._root_wrench = wp.zeros_like(self._proximal_wrench)
         self._body_com = wp.zeros(self.body_count, dtype=wp.vec3, device=device) if body_com is None else body_com
 
     @property
@@ -595,7 +617,13 @@ class DriveReactionCoupler:
                 f"particle_q={particle_q is not None}, body_q={body_q is not None}."
             )
 
-        rod_solver.proximal_wrench(out=self._proximal_wrench)
+        if self.wrench_reference == "root":
+            rod_solver.proximal_wrench(out=self._root_wrench)
+            wp.launch(_root_wrench_at_mount, dim=self.num_envs,
+                      inputs=[rod_solver.position_array, self.root_stride, self._drive_bodies, body_q,
+                              self._mount_local, self._root_wrench], outputs=[self._proximal_wrench], device=self._device)
+        else:
+            rod_solver.proximal_wrench(out=self._proximal_wrench)
 
         common = [self._proximal_wrench, self._body_com, self._mount_local, body_q, self._drive_bodies]
         if self.relaxation_mode == "aitken":
@@ -856,6 +884,7 @@ class DriveRootFollower:
             RuntimeError: If the rod already has a command latched, which this
                 would silently override.
         """
+        _check_body_owned_root(rod_solver)
         if rod_solver.has_pending_control:
             raise RuntimeError(
                 "drive_root_sync holds the catheter's root on its drive body, but a rate or "

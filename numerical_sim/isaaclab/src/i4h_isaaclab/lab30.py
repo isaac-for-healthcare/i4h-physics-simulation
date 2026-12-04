@@ -10,7 +10,6 @@ from copy import copy
 
 import warp as wp
 from i4h_isaaclab.newton_manager import context
-from i4h_physics.coupling import CoupledSolver
 from i4h_physics.observables import KINDS, identities
 from i4h_physics.sim import I4hSolver
 from isaaclab.physics import PhysicsEvent, PhysicsManager
@@ -90,8 +89,8 @@ class NewtonI4hLab30Manager(NewtonManager):
         if rigid is None:
             solver = core
         else:
-            solver = CoupledSolver(model, rigid.class_type._create_solver(model, rigid), core,
-                                   rigid_substeps=solver_cfg.rigid_substeps)
+            from i4h_isaaclab.coupling import build_coupling
+            solver = build_coupling(model, lambda view: rigid.class_type._create_solver(view, rigid), core, solver_cfg)
         # Canonical backend slots required by the release's manager API.
         NewtonManager._solver = solver
         NewtonManager._use_single_state = True
@@ -134,6 +133,8 @@ class NewtonI4hLab30Manager(NewtonManager):
                 combined = copy(sensor_output)
                 combined._kinds = sensor_output.kinds | output.kinds
                 combined.ours = output.ours
+                if hasattr(combined, "entry_observables"):
+                    combined.entry_observables = {"rigid": combined.rigid, "i4h": combined.ours}
                 combined.row_keys = output.row_keys
                 for kind in KINDS:
                     setattr(combined, kind, getattr(output, kind))

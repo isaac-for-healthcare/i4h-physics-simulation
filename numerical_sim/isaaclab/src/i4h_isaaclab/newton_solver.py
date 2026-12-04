@@ -122,6 +122,8 @@ class I4hNewtonSolver(NewtonSolver):
         combined = copy(sensor_output)
         combined._kinds = sensor_output.kinds | output.kinds
         combined.ours = output.ours
+        if hasattr(combined, "entry_observables"):
+            combined.entry_observables = {"rigid": combined.rigid, "i4h": combined.ours}
         combined.row_keys = output.row_keys
         for kind in KINDS:
             setattr(combined, kind, getattr(output, kind))
@@ -173,6 +175,12 @@ class I4hCoupledNewtonSolver(I4hNewtonSolver):
     def build(self, model, mode, env_template=None):
         context(self.cfg)
         rigid = self.cfg.rigid_solver_cfg
+        if self.cfg.coupling_solver == "proxy":
+            from i4h_isaaclab.coupling import build_coupling
+            def factory(view):
+                self.rigid = rigid.class_type(rigid, view, mode, env_template)
+                return self.rigid.native
+            return build_coupling(model, factory, I4hSolver(model), self.cfg)
         self.rigid = rigid.class_type(rigid, model, mode, env_template)
         return CoupledSolver(model, self.rigid.native, I4hSolver(model),
                              rigid_substeps=self.cfg.rigid_substeps)
