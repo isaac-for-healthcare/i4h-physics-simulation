@@ -292,5 +292,9 @@ P pauses, N single-steps and Backspace resets the app.
 ## More examples
 
 [Core mechanics](core_synthetic.py) · [External composition](composition/README.md) ·
-[Liver policy](liver_grasp/README.md) · [Versius](versius/README.md) ·
+[Liver policy](liver_grasp/README.md) · [Coupled poke](coupled_poke/README.md) ·
+[PSM coupled poke](psm_coupled_poke/README.md) ·
 [ReachTarget training](../isaaclab/README.md#train-and-evaluate)
+
+[Three PSM chole](three_psm/README.md): two graspers and a diathermy hook, with
+energy cutting, heat damage and blood/bile in the standalone Slang viewer.

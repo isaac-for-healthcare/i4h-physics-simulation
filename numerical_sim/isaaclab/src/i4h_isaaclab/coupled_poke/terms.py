@@ -126,3 +126,11 @@ def reward(env):
         torch.nan_to_num(value) * (~failed)
         + (50 * env.success.float() - 5 * failed.float()) / env.step_dt
     )
+
+
+def scripted_action(env):
+    """Measured-indentation controller shared by qualification and Arena."""
+    patch, _, depth, *_ = measurements(env)
+    desired = patch.clone()
+    desired[:, 2] = env.target_tcp[:, 2] - (env.cfg.target_depth - depth).clamp(-0.001, 0.001) * 0.35
+    return ((desired - env.target_tcp) / (0.04 * env.step_dt)).clamp(-1, 1)

@@ -1,4 +1,4 @@
-# Robot-contact mechanics resolved from the original Versius profile.
+# Robot-contact mechanics resolved from the original Coupled poke profile.
 sim:
   device: cuda:0
   dt: 0.016666666666666666
@@ -13,12 +13,10 @@ assets:
   tissue:
     type: tet_bundle
     path: ${DATA}/choly-mid
-    scale: 0.142857143
     translation:
     - 0.0
-    - -0.428571
+    - -3.0
     - 0.0
-    radius: 0.00142857
     parts:
       liver:
         spring: 1.0
@@ -51,10 +49,10 @@ assets:
       weight_ratio: 0.8
     pin:
       center:
-      - 0.0714286
-      - 0.214286
-      - -0.714286
-      radius: 0.142857
+      - 0.5
+      - 1.5
+      - -5.0
+      radius: 1.0
     centrelines:
     - name: cystic_artery
       path: centrelines/cystic_artery.cntr
@@ -65,11 +63,10 @@ assets:
   cavity:
     type: static_mesh
     path: ${DATA}/choly/cavity
-    scale: 0.142857143
     translation:
-    - 0.114286
-    - -0.471429
-    - -0.0571429
+    - 0.8
+    - -3.3
+    - -0.4
     visual:
       diffuse: ${DATA}/choly/cavity/cavity_diffuse.tga
       normal: ${DATA}/choly/cavity/cavity_normals.tga
@@ -85,8 +82,8 @@ instruments:
       - 100.0
 inputs:
   pickup:
-    distance: 0.0214286
-    proxy_radius: 0.00714286
+    distance: 0.15
+    proxy_radius: 0.05
     keys:
       primary: '1'
       secondary: '2'
@@ -98,41 +95,40 @@ inputs:
   primary:
     backend: minimou
     scale:
-    - 0.000714286
-    - 0.000714286
-    - 0.000714286
+    - 0.005
+    - 0.005
+    - 0.005
     settings:
       device_index: 0
       handle_readout: raw
       position_offset:
       - 0.0
-      - 0.171429
-      - -0.571429
+      - 1.2
+      - -4.0
       handle:
         box: box
         channel: 1
   secondary:
     backend: minimou
     scale:
-    - 0.000714286
-    - 0.000714286
-    - 0.000714286
+    - 0.005
+    - 0.005
+    - 0.005
     settings:
       device_index: 1
       handle_readout: raw
       position_offset:
-      - 0.171429
-      - 0.171429
-      - -0.571429
+      - 1.2
+      - 1.2
+      - -4.0
       handle:
         box: box
         channel: 3
 systems:
 - type: particles
-  max_velocity: 0.5
+  max_velocity: 5.0
 - type: tet
   body: tissue
-  volume_epsilon: 4.16493e-12
 - type: surface
   tet: tet
 - type: attachments
@@ -144,11 +140,8 @@ systems:
   body: tissue
   mesh: cavity
   parts:
-  - liver
   - fat
   - gallbladder
-  margin: 0.00142857
-  search: 0.00285714
 - type: tissue_contact
   id: liver_gallbladder_contact
   enabled: false
@@ -156,27 +149,25 @@ systems:
   surface_part: liver
   particle_parts:
   - gallbladder
-  margin: 0.000285714
 - type: instrument_control
-  max_velocity: 0.3
 - type: instrument_contact
   instruments: instrument_control
   surface: surface
+  records: 256
   front_side_only:
   - liver
-  margin: 0.000285714
 - type: tool_force
   instruments: instrument_control
   contacts: instrument_contact
 - type: bounds
   lower:
-  - -0.285714
+  - -2.0
   - 0.0
-  - -1.14286
+  - -8.0
   upper:
-  - 0.285714
-  - 1.42857
-  - -0.428571
+  - 2.0
+  - 10.0
+  - -3.0
 haptics:
   enabled: false
   newtons_per_unit: 0.01
@@ -195,8 +186,8 @@ render:
   post:
     ao_enabled: true
     ao_intensity: 1.637
-    ao_radius: 0.00185714
-    ao_bias: 0.00214286
+    ao_radius: 0.013
+    ao_bias: 0.015
     ao_power: 1.608
     bloom_enabled: true
     bloom_threshold: 0.5
@@ -205,9 +196,9 @@ render:
     fxaa_enabled: true
   camera:
     position:
-    - 0.0670893
-    - 0.171751
-    - -0.350877
+    - 0.469625
+    - 1.20226
+    - -2.45614
     fov: 45.0
     pitch: 6.8
     yaw: 4.3
@@ -215,8 +206,8 @@ render:
     - 0.0
     - 1.0
     - 0.0
-    near: 0.00142857
-    far: 14.2857
+    near: 0.01
+    far: 100.0
   environment:
     path: ${DATA}/environments/abdomen.hdr
     intensity: 0.84
@@ -241,8 +232,8 @@ render:
     mirror: left
     inputs:
       pickup:
-        distance: 0.0214286
-        proxy_radius: 0.00714286
+        distance: 0.15
+        proxy_radius: 0.05
         keys:
           primary: '1'
           secondary: '2'

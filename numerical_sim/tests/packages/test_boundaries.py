@@ -152,7 +152,7 @@ class Block:
         if fullname.split(".")[0] in ("isaaclab", "isaaclab_newton", "isaaclab_tasks", "isaaclab_rl", "i4h_standalone", "i4h_isaaclab_standalone"):
             raise ModuleNotFoundError(fullname, name=fullname)
 sys.meta_path.insert(0, Block())
-for name in ("i4h_isaaclab", "i4h_isaaclab.lab", "i4h_isaaclab.views", "i4h_isaaclab.camera.tiled", "i4h_isaaclab.run", "i4h_isaaclab.versius.status"):
+for name in ("i4h_isaaclab", "i4h_isaaclab.lab", "i4h_isaaclab.views", "i4h_isaaclab.camera.tiled", "i4h_isaaclab.run", "i4h_isaaclab.coupled_poke.status"):
     importlib.import_module(name)
 try:
     importlib.import_module("i4h_isaaclab.env")

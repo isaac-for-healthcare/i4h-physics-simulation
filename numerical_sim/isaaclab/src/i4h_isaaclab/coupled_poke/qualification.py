@@ -43,14 +43,7 @@ def scripted(env, args):
     try:
         while completed < args.episodes:
             patch, tcp, depth, _, _, bad, _ = terms.measurements(env)
-            desired = patch.clone()
-            # Feedback on measured indentation. Advance gently into contact.
-            desired[:, 2] = (
-                env.target_tcp[:, 2] - (0.003 - depth).clamp(-0.001, 0.001) * 0.35
-            )
-            desired[:, :2] = patch[:, :2]
-            action = (desired - env.target_tcp) / (0.04 * env.step_dt)
-            obs, reward, terminated, truncated, extras = env.step(action.clamp(-1, 1))
+            obs, reward, terminated, truncated, extras = env.step(terms.scripted_action(env))
             if not torch.isfinite(obs["policy"]).all():
                 raise RuntimeError("Nonfinite scripted observations")
             history.append(
@@ -75,7 +68,7 @@ def scripted(env, args):
             "failures": failures,
             "passed": successes / completed >= 0.9,
             "profile": env.physical.name,
-            "coupling": args.coupling,
+            "coupling": env.task_metadata["coupling"],
             "graph": args.graph,
             "task_metadata": env.task_metadata,
         }
@@ -122,7 +115,7 @@ def policy(env, args):
         )
         if not changed:
             raise RuntimeError("PPO did not update parameters")
-        checkpoint = args.output / f"i4h_solver_versius_{env.physical.name}_24obs.pt"
+        checkpoint = args.output / f"i4h_solver_coupled_poke_{env.physical.name}_24obs.pt"
         runner.save(str(checkpoint))
         checkpoint.with_suffix(".metadata.json").write_text(
             json.dumps(env.task_metadata, indent=2) + "\n"
