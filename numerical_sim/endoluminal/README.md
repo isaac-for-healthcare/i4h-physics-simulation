@@ -76,6 +76,39 @@ The [containment depth qualification](containment-qualification.md) enforces a
 fixed budget after every frame of the shell and centreline anatomy runs. It
 reports projection diagnostics and any failed case explicitly.
 
+### Routed root control
+
+For `catheter_control` with `root_mode: track` and `track_path`, insertion is arc
+length along the polyline. Stored targets are clamped to the intersection of
+`[0, route_length]` and the configured insertion bounds, so reversing at a stop
+responds immediately. `max_delta` still limits actual position changes.
+
+Segment frames are parallel-transported from the authored root orientation.
+The requested frame is `route_frame * local_Z_twist`: route bends introduce no
+extra axial roll. `max_angular_speed` (live, per environment, default `2*pi`
+rad/s) limits the complete orientation change using the actual substep duration.
+At a sharp corner the applied orientation temporarily lags the route tangent.
+The angular history belongs to State and participates in reset/save/restore.
+
+Root and shaft guidance remain fixed to the patient in component coordinates,
+including after reset. Mount motion does not translate or rotate the routed root.
+`mount_position_error` reports holder displacement from the authored introducer
+in metres; `mount_rotation_error` is the shortest axis-angle error vector in
+radians, in component axes. Both are `(E, 3)` state products for routed track control and zero when
+unmounted. Straight-track and external-pose observation layouts retain their
+existing `targets` product. Reaction moments remain measured about the actual routed root.
+
+The path must start within 1 micrometre of the authored root and its first tangent
+within 0.0001 radians of the authored direction. Repeated adjacent points, exact
+tangent reversals, multiple numerical geometry variants sharing one path, and
+insertion bounds with no route intersection are rejected. Cumulative lengths and
+segment frames are cached in Model; root lookup uses binary search.
+
+Without `track_path`, insertion retains the straight-track behavior.
+`root_mode: external_pose` retains caller-owned root positions and orientations.
+See [routed-root qualification](routed-root-qualification.md) for the regression,
+validation scope and remaining navigation limitations.
+
 ### Environment isolation
 
 ```python
