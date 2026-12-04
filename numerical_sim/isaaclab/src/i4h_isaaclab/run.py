@@ -39,6 +39,11 @@ from pathlib import Path
 import warp as wp
 
 
+def check_headless(parser, args):
+    if args.headless and args.render != "gl":
+        parser.error("--headless requires --render gl; for headless Isaac Lab execution use --visualizer none")
+
+
 def parse(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="import and version check plus one two_worlds step")
@@ -72,10 +77,16 @@ def parse(argv):
     parser.add_argument("--validation", choices=("construct", "scripted", "mechanics", "lifecycle"))
     parser.add_argument("--episodes", type=int, default=10)
     parser.add_argument("--record", type=Path, help="GL video output")
+    # Reject the unsupported combination before importing the optional Lab/Kit launcher.
+    viewer = argparse.ArgumentParser(add_help=False)
+    viewer.add_argument("--render", choices=("none", "gl"), default="none")
+    viewer.add_argument("--headless", action="store_true")
+    check_headless(parser, viewer.parse_known_args(argv)[0])
     from isaaclab.app.sim_launcher import add_launcher_args
 
     add_launcher_args(parser)  # --device, --visualizer, ...
     args = parser.parse_args(argv)
+    check_headless(parser, args)  # validate the final namespace after launcher options resolve
     if args.data:
         os.environ["I4H_DATA"] = str(Path(args.data).expanduser().resolve())
     return args

@@ -66,6 +66,10 @@ Use a new run directory:
 These are 50 PPO learning iterations, not a task-success guarantee. Use
 `--visualizer none` for headless Lab execution.
 
+`--headless` is reserved for offscreen GL rendering with `i4h-lab-run --render gl`.
+Using it with the default `--render none` is an argument error (exit status 2);
+use `--visualizer none` for headless Lab training and evaluation.
+
 ## Custom tasks
 
 Inside a compatible Lab process, subclass the configuration and register a Gym ID:
