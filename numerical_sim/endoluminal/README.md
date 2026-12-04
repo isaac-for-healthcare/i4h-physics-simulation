@@ -2,6 +2,9 @@
 
 Catheter control and vessel anatomy, with static, shell and centreline-based cases.
 
+The [API naming proposal](naming-proposal.md) for NVBug 7048566 is pending approval;
+the existing names remain the current API.
+
 Use the [workspace setup](../README.md#quick-start). Outside Isaac Lab, USD vessel
 assets need the `usd` extra. Procedure cases also need `assessment`.
 
