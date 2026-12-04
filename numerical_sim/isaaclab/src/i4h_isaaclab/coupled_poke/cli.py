@@ -14,7 +14,7 @@ def add_arguments(parser):
     parser.add_argument('--coupling', choices=('one_way', 'two_way'), default=None,
                         help='default: one_way for teleoperation, two_way for scripted tasks')
     parser.add_argument('--no-contact', action='store_true', help='mechanical qualification paired baseline')
-    parser.add_argument('--headless', action='store_true', help='offscreen GL')
+    parser.add_argument('--headless', action='store_true', help='offscreen GL; requires --render gl')
     parser.add_argument('--output', type=Path, default=Path('.tmp_tests/coupled_poke-current'))
 
 
