@@ -12,6 +12,7 @@ import numpy as np
 import yaml
 from i4h_endoluminal.config import load_case
 from i4h_physics.mesh_utils import rotation_matrix_degrees
+from i4h_physics.regions import region_override_tables
 
 HERE = Path(__file__).resolve().parent
 REF = HERE / "phantom/references"
@@ -104,11 +105,12 @@ def run(row):
     case, asset = make_case(row)
     sim = load_case(str(case), device="cpu", data=str(REF.parent))
     if row["group"] == "guidewires_profiled":
-        from i4h_standalone.app.ui import load_overrides
-
-        load_overrides(
-            sim, yaml.safe_load(case.with_suffix(".overrides.yaml").read_text())
-        )
+        overrides = yaml.safe_load(case.with_suffix(".overrides.yaml").read_text())
+        # Validate all regional values before assigning the persistent tables.
+        regional = region_override_tables(sim, overrides["regions"])
+        for props, tables in regional:
+            for name, table in tables.items():
+                props.tables[name].assign(table)
     body = sim.scene.body("catheter")
     ctrl = next(s for s in sim.systems if hasattr(s, "track_length"))
     ctrl.actions.assign(np.array([[1.0, 0.0, 0.0]], np.float32))
