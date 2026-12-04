@@ -67,7 +67,7 @@ def simulation(qualification, monkeypatch):
 
 @pytest.mark.parametrize("graph", [False, True])
 @pytest.mark.parametrize("case", ["aorta_shell", "aorta_centreline"])
-@pytest.mark.parametrize("depth", [0.0, 0.001, 0.002])
+@pytest.mark.parametrize("depth", [0.0, 0.005, 0.01])
 def test_within_budget_runs_all_frames_and_reset(qualification, simulation, case, graph, depth):
     simulation.contact.id = qualification.CASES[case][0]
     simulation.schedule = {1: [0, depth], 61: [depth, 0]}
@@ -83,7 +83,7 @@ def test_within_budget_runs_all_frames_and_reset(qualification, simulation, case
 @pytest.mark.parametrize("env", [0, 1])
 def test_depth_failure_is_latched_even_between_old_sample_points(qualification, simulation, frame, env):
     depths = np.zeros(2, np.float32)
-    depths[env] = np.nextafter(np.float32(0.002), np.float32(np.inf))
+    depths[env] = np.nextafter(np.float32(0.01), np.float32(np.inf))
     simulation.schedule[frame] = depths
     result = qualification.qualify("aorta_shell", False, steps=61)
     assert not result["pass"]
@@ -124,7 +124,7 @@ def test_empty_or_invalid_run_is_rejected_before_loading(qualification, monkeypa
 @pytest.mark.parametrize("failure", [None, "depth", "invalid", "missing", "state", "graph", "reset"])
 def test_cli_returns_structured_status(qualification, simulation, monkeypatch, capsys, failure):
     if failure == "depth":
-        simulation.schedule[1] = [0, 0.003]
+        simulation.schedule[1] = [0, 0.011]
     elif failure == "invalid":
         simulation.schedule[1] = [0, np.nan]
     elif failure == "missing":
@@ -140,7 +140,7 @@ def test_cli_returns_structured_status(qualification, simulation, monkeypatch, c
     output = capsys.readouterr().out
     result = json.loads(output)
     assert result["pass"] == (failure is None)
-    assert result["case"] == "aorta_shell" and result["depth_budget"] == 0.002
+    assert result["case"] == "aorta_shell" and result["depth_budget"] == 0.01
     assert "NaN" not in output and "Infinity" not in output
 
 

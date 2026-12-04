@@ -17,9 +17,10 @@ import numpy as np
 from i4h_endoluminal.systems.rods.catheter_control import CatheterControl
 from i4h_host.composition import load_case
 
-# NVBug 7048543: fixed engineering budgets, 10% of each case's authored 0.02 radius.
+# NVBug 7048543: user-approved 2026-12-04 revision from 0.002 to 0.01 scene units.
+# Fixed engineering budgets, 50% of each case's authored 0.02 radius.
 # Scene units, not metres or a calibrated safety limit. Never fit these to observed maxima.
-CASES = {"aorta_shell": ("shell_containment", 0.002), "aorta_centreline": ("lumen_containment", 0.002)}
+CASES = {"aorta_shell": ("shell_containment", 0.01), "aorta_centreline": ("lumen_containment", 0.01)}
 
 
 def qualify(case, graph, steps=600):
