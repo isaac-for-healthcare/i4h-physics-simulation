@@ -6,11 +6,14 @@
 import hashlib
 import importlib.util
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "fetch_assets.py"
+DOCS = {"README.md", "asset-manifest.json"}  # documentation, not assets: never listed in the manifest
 
 
 def fetch_module():
@@ -63,7 +66,58 @@ def test_fetch_rejects_missing_and_corrupt_files(tmp_path):
     assert not any(dest.rglob("*.png")), "a mismatching file is never installed"
 
 
-def test_manifest_covers_the_data_tree():
+def test_manifest_paths_are_unique_and_relative():
     fa = fetch_module()
     rels = [e["rel"] for e in fa.entries()]
     assert len(rels) == len(set(rels)) > 0 and all(not r.startswith("/") for r in rels)
+
+
+def _unavailable(reason):
+    if os.environ.get("CI"):
+        pytest.fail(f"{reason}; the manifest coverage guard must run in CI")
+    pytest.skip(reason)
+
+
+def tracked_data_files(fa):
+    """Files git tracks under numerical_sim/data, minus documentation. Uses git rather than walking the folder so
+    untracked scratch files in a dev checkout or $I4H_DATA do not count."""
+    data = fa.ROOT / "data"
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(data), *args], capture_output=True, text=True)
+
+    try:
+        prefix = git("rev-parse", "--show-prefix")
+    except OSError:
+        _unavailable("git is not installed")
+    if prefix.returncode != 0:
+        if any((p / ".git").exists() for p in [data, *data.parents]):
+            pytest.fail(f"git refused {data} (e.g. safe.directory / dubious ownership): {prefix.stderr.strip()}")
+        _unavailable(f"{data} is not inside a git checkout")
+    if not prefix.stdout.strip().endswith("numerical_sim/data/"):
+        _unavailable(f"{data} is inside an unrelated git repository ({prefix.stdout.strip()!r})")
+    out = git("ls-files", "-z")
+    if out.returncode != 0:
+        pytest.fail(f"git ls-files failed: {out.stderr.strip()}")
+    tracked = {p for p in out.stdout.split("\0") if p and Path(p).name not in DOCS}
+    if not tracked:
+        _unavailable(f"git tracks no files under {data}")
+    return tracked
+
+
+def test_manifest_covers_the_data_tree():
+    """Every tracked file in data/ has a manifest entry (else fetch_assets --check never verifies it), and every entry
+    names a tracked file. README.md files and asset-manifest.json are documentation and are not listed."""
+    fa = fetch_module()
+    listed = {e["rel"] for e in fa.entries()}
+    tracked = tracked_data_files(fa)
+    unlisted, stale = sorted(tracked - listed), sorted(listed - tracked)
+    assert not unlisted, f"files in data/ without a manifest entry: {unlisted}"
+    assert not stale, f"manifest entries for files git does not track in data/: {stale}"
+
+
+def test_data_entries_record_provenance():
+    fa = fetch_module()
+    bad = [e["rel"] for e in fa.entries()
+           if not (e.get("owner") and e.get("license") and e.get("redistribution_status") in {"approved", "permitted"})]
+    assert not bad, f"data entries without owner/license or with an unapproved redistribution_status: {bad}"

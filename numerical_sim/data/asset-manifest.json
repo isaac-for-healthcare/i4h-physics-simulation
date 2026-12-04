@@ -1297,5 +1297,41 @@
     "evidence": [
       "dvrk_model/LICENSE: MIT License, Copyright (c) 2024 da Vinci Research Kit; retained in data/instruments/dvrk/LICENSE."
     ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/instruments.yaml",
+    "sha256": "6e2114ef9fb0222822a06e236e3c5a638b3533b8cc264fd14802029ac3daa0e8",
+    "size": 6164,
+    "source": "NVIDIA conversion metadata for the converted dVRK USDs; copied with them from i4h-mps-cmr/gtc",
+    "owner": "NVIDIA",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "Added with the converted dVRK USDs in 9cc565d; derived from the MIT dvrk_model sources and distributed under the retained data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/manifest.json",
+    "sha256": "44867a70daaf807e9ed03c0d3f01cecc643d326750de2fcb5e9fda7353a70121",
+    "size": 59833,
+    "source": "NVIDIA conversion metadata for the converted dVRK USDs; copied with them from i4h-mps-cmr/gtc",
+    "owner": "NVIDIA",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "Added with the converted dVRK USDs in 9cc565d; derived from the MIT dvrk_model sources and distributed under the retained data/instruments/dvrk/LICENSE."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/instruments/dvrk/preview.png",
+    "sha256": "61d2ab2c45ccf9bfbb3ad6d0844fc6680ee0f536e3c27ae140143a84b5eebb88",
+    "size": 407266,
+    "source": "NVIDIA preview render of the converted dVRK USDs; copied with them from i4h-mps-cmr/gtc",
+    "owner": "NVIDIA",
+    "license": "MIT",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "Added with the converted dVRK USDs in 9cc565d; derived from the MIT dvrk_model sources and distributed under the retained data/instruments/dvrk/LICENSE."
+    ]
   }
 ]
