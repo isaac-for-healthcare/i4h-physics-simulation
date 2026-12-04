@@ -115,7 +115,7 @@ this message is a migration instruction, not a failed physics step.
 
 First install the optional `i4h-isaaclab-standalone` bridge and GL dependencies
 into a separate, compatible Isaac Lab environment, following the standalone
-simulator's [installation instructions](https://github.com/isaac-for-healthcare/i4h-standalone-simulator#readme).
+simulator's [installation instructions](https://github.com/isaac-for-healthcare/i4h-standalone-simulator).
 Match its physics and framework pins to the stack being qualified. Installing
 only the six packages from this repository does not install `i4h-lab-run`.
 Keep the environment and dependency revisions in the qualification record;
