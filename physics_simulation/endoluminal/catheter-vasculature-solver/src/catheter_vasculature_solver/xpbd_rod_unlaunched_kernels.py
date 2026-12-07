@@ -34,7 +34,9 @@ from .xpbd_rod_funcs import (
 
 # No caller differentiates through these kernels; without adjoints Warp generates and
 # compiles about a third of the code (NVBug 7066711). Same setting as rod_linear_system.py.
-wp.set_module_options({"enable_backward": False})
+# CUBIN output keeps the device binary in Warp's kernel cache, so a new process does not
+# wait for the driver to JIT the PTX again (Warp uses PTX where CUBIN is unsupported).
+wp.set_module_options({"enable_backward": False, "cuda_output": "cubin"})
 
 
 @wp.kernel

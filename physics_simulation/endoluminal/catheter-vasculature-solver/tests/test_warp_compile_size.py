@@ -94,6 +94,17 @@ def test_kernel_module_builds_without_adjoints(module_name):
 
 
 @pytest.mark.parametrize("module_name", _solver_kernel_modules())
+def test_kernel_module_keeps_cubin_output(module_name):
+    """Every kernel module asks for CUBIN, so the compiled binary stays in Warp's cache.
+
+    i4h-workflows Arena used to set this on xpbd_rod_solver only; the multi-env kernels
+    now live in their own module and must carry it themselves.
+    """
+    importlib.import_module(module_name)
+    assert wp.get_module(module_name).options["cuda_output"] == "cubin"
+
+
+@pytest.mark.parametrize("module_name", _solver_kernel_modules())
 def test_kernel_module_generated_code_within_budget(module_name):
     importlib.import_module(module_name)
     lines = _generated_cuda_lines(module_name)
