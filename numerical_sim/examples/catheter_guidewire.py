@@ -5,7 +5,7 @@
 import argparse
 
 import numpy as np
-from i4h_physics import load_case
+from i4h_endoluminal import load_case
 
 
 def make_config(device="cpu", captured=False):

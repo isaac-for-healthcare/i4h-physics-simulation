@@ -3,7 +3,6 @@
 
 from i4h_physics.systems.contact.fluid_contact import FluidContact
 from i4h_physics.systems.contact.graph_containment import GraphContainment
-from i4h_physics.systems.contact.guidewire_containment import GuidewireContainment
 from i4h_physics.systems.contact.part_contact import PartContact
 from i4h_physics.systems.contact.rod_containment import RodContainment
 from i4h_physics.systems.contact.shell_containment import ShellContainment
@@ -39,7 +38,6 @@ SYSTEMS = {
     "rod_direct": RodDirect,
     "rod_pbd": RodPbd,
     "rod_containment": RodContainment,
-    "guidewire_containment": GuidewireContainment,
     "shell": Shell,
     "shell_containment": ShellContainment,
     "tet_containment": TetContainment,

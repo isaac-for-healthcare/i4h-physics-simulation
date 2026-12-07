@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import warp as wp
-from i4h_physics import load_case
+from i4h_endoluminal import load_case
 
 spec = importlib.util.spec_from_file_location("catheter_guidewire", Path(__file__).parents[2] / "examples/catheter_guidewire.py")
 example = importlib.util.module_from_spec(spec)

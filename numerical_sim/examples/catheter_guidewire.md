@@ -1,5 +1,8 @@
 # Catheter and guidewire: reference sliding
 
+The system is registered by `i4h_endoluminal`; load its configurations with
+`i4h_endoluminal.load_case` or `i4h_host.composition.load_case`.
+
 This is the first containment delivery for NVBug 7203807. `GuidewireContainment`
 is a separate system; it does not change either rod solver. It preserves the
 reference's node-based Jacobi sliding behavior, including its user-selected
