@@ -377,3 +377,53 @@ def test_set_root_orientation_still_rejects_a_wrong_width():
     solver = _solver("cpu", 1)
     with pytest.raises(ValueError, match="4-vector"):
         solver.set_root_orientation(0, torch.zeros(3))
+
+
+def _moved_lumen(device: str, num_envs: int) -> CenterlineVesselRuntime:
+    """A lumen whose every env has been displaced differently, so a copy that mixed envs shows."""
+    runtime = _lumen_runtime(device, num_envs=num_envs)
+    rest = runtime.rod.x.numpy()
+    shift = np.zeros_like(rest)
+    per_env = len(rest) // num_envs
+    for env in range(num_envs):
+        shift[env * per_env : (env + 1) * per_env] = [0.001 * (env + 1), -0.002 * env, 0.0005]
+    runtime.rod.x.assign(rest + shift)
+    return runtime
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_per_env_positions_on_device_match_the_host_copy(device):
+    """The device view is the same wall, per env, as the numpy property renderers used before."""
+    runtime = _moved_lumen(device, num_envs=NUM_ENVS)
+
+    on_device = runtime.positions_per_env_torch
+
+    assert isinstance(on_device, torch.Tensor)
+    assert on_device.device == torch.device(device)
+    assert on_device.dtype == torch.float32
+    assert on_device.shape == (NUM_ENVS, runtime.nodes_per_env, 3)
+    np.testing.assert_array_equal(on_device.cpu().numpy(), runtime.positions_per_env)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_per_env_positions_on_device_are_a_copy(device):
+    """A frame the caller holds does not move when the solver writes the next one."""
+    runtime = _moved_lumen(device, num_envs=2)
+    held = runtime.positions_per_env_torch
+    before = held.cpu().numpy().copy()
+
+    runtime.rod.x.assign(runtime.rod.x.numpy() + 0.01)
+
+    np.testing.assert_array_equal(held.cpu().numpy(), before)
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_per_env_positions_on_device_never_read_through_host(device, monkeypatch):
+    """No ``wp.array.numpy()`` on the way: that is the per-frame host round trip (NVBug 7187506)."""
+    runtime = _moved_lumen(device, num_envs=2)
+
+    def refuse(self, *args, **kwargs):
+        raise AssertionError("positions_per_env_torch read the wall through host memory")
+
+    monkeypatch.setattr(wp.array, "numpy", refuse)
+    runtime.positions_per_env_torch

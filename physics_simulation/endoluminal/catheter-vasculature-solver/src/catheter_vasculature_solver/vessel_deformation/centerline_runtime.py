@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import torch
 import warp as wp
 
 from ..host_arrays import to_host_ids
@@ -683,6 +684,26 @@ class CenterlineVesselRuntime:
     def positions_per_env(self) -> np.ndarray:
         """Vessel node positions shaped ``(num_envs, nodes_per_env, 3)``."""
         return self.rod.x.numpy().reshape((self.num_envs, self.nodes_per_env, 3))
+
+    @property
+    def positions_per_env_torch(self) -> torch.Tensor:
+        """Vessel node positions shaped ``(num_envs, nodes_per_env, 3)``, on the solver's device.
+
+        The same values as :attr:`positions_per_env` without leaving the device, for a consumer
+        that reads the deformed wall every frame (a renderer) and would otherwise copy it to host
+        and back each time. It is a copy, like the catheter solver's ``positions``, so the next
+        step does not change a frame the caller still holds. The copy runs on Warp's stream for
+        this device, so it is ordered after the step that wrote the positions; torch work that
+        reads it on another stream must wait for that stream.
+        """
+        source = wp.to_torch(self.rod.x)
+        device = wp.get_device(self.rod.device)
+        if device.is_cuda:
+            with torch.cuda.stream(wp.stream_to_torch(wp.get_stream(device))):
+                values = source.clone()
+        else:
+            values = source.clone()
+        return values.view(self.num_envs, self.nodes_per_env, 3)
 
     @property
     def predicted_positions(self) -> np.ndarray:
