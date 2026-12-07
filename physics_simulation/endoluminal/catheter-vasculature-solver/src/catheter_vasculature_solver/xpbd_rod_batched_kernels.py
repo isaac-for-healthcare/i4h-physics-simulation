@@ -24,6 +24,10 @@ from .xpbd_rod_funcs import (
     _xr_qrot,
 )
 
+# No caller differentiates through these kernels; without adjoints Warp generates and
+# compiles about a third of the code (NVBug 7066711). Same setting as rod_linear_system.py.
+wp.set_module_options({"enable_backward": False})
+
 
 # ============================================================================
 # Warp kernels — batched (multi-rod / multi-env) variants

@@ -89,6 +89,10 @@ from .xpbd_rod_split_thomas_kernels import (
     _xr_merge_delta_lambda,
 )
 
+# No caller differentiates through these kernels; without adjoints Warp generates and
+# compiles about a third of the code (NVBug 7066711). Same setting as rod_linear_system.py.
+wp.set_module_options({"enable_backward": False})
+
 __all__ = [
     "XPBDRodSolver",
     "XPBD_DIRECT_SOLVE_BLOCK_THOMAS",
