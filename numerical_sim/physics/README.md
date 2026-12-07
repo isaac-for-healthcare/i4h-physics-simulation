@@ -20,3 +20,10 @@ for a complete mapping. It returns a `Stepper` with `step()`, `reset()` and `pre
 [Usage and integration](../DOCUMENTATION.md) covers state views, save/restore and
 host coupling. Dependency pins are in [pyproject.toml](pyproject.toml); use the
 `coupled` extra for MuJoCo-Warp and `vtu` for meshio-based assets.
+
+Allocation prechecks use CUDA free memory. On Linux integrated GPUs such as DGX
+Spark, they also consider reclaimable RAM (`/proc/meminfo`'s `MemAvailable`),
+capped by CUDA total memory, following [NVIDIA's Spark guidance](https://docs.nvidia.com/dgx/dgx-spark/known-issues.html).
+The two memory figures are not added, and swap is not counted. If the device or
+host-memory query is unavailable, the CUDA-only check remains in effect.
+Passing preflight does not reserve memory or suppress allocator errors.
