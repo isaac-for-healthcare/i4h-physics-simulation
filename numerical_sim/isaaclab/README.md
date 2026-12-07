@@ -34,6 +34,29 @@ i4h packages into that environment without replacing its host dependencies or
 adding `usd-core`; Lab provides `pxr`. Do not sync the numerical workspace lockfile
 into the Lab environment. Training also requires RSL-RL.
 
+### Dependency-check exceptions
+
+After installing the six packages, check the Lab environment:
+
+```bash
+uv pip check --python /absolute/path/to/lab-venv/bin/python
+```
+
+The check must be clean, apart from exactly these two messages. Both come from
+Isaac Lab's own `uv.lock` at `39394453`, which pins `numpy` 2.5.1, `numba` 0.64.0
+and `cmeel-boost` 1.89.0:
+
+- `numba` requires `numpy>=1.22,<2.5`;
+- `cmeel-boost` requires `numpy>=2.3,<2.4`.
+
+On aarch64, the check also reports that `nvidia-cusparselt-cu13` "was built for a different platform".
+Lab's torch 2.11.0+cu130 pins `nvidia-cusparselt-cu13==0.8.0`, and torch 2.14.0 in
+this workspace's `uv.lock` pins `==0.8.1`. The aarch64 wheels of both releases
+declare `Tag: py3-none-manylinux2014_sbsa` in their `WHEEL` file, which uv does not
+match to aarch64. The `0.8.1.post1` wheel (2026-10-21) is tagged
+`manylinux2014_aarch64`, but an `==0.8.1` pin excludes a post-release. The message
+goes away once torch pins a correctly tagged release.
+
 ## Run a task
 
 From `numerical_sim/`, with the packages installed in that environment:
