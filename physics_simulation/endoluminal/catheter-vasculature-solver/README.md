@@ -49,6 +49,12 @@ pip install -e .
 
 That is all you need for `XPBDRodSolver` and `CathRodSolver`, which are the supported solvers.
 
+The first run on a machine compiles the solver's Warp kernels for your GPU and keeps
+them in Warp's kernel cache (`~/.cache/warp`), so later runs start without compiling.
+Each solver path compiles only its own kernels: for the default `block_thomas` backend
+with one env this takes about 3-4 s (RTX PRO 5000 Blackwell, DGX Station GB300).
+Another backend or `num_envs > 1` compiles its kernels the first time it is used.
+
 `block_thomas` remains the default backend. Public constructors reject
 `solver_backend="block_jacobi"` with `ValueError`: this backend is not qualified
 and can diverge to enormous finite positions (NVBug 7048540). Use `block_thomas`.
