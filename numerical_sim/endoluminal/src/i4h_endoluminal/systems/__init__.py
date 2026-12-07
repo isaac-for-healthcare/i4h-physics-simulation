@@ -4,6 +4,7 @@
 from i4h_endoluminal.systems.rods.catheter_control import CatheterControl
 from i4h_endoluminal.systems.rods.control_layout import ControlLayout
 from i4h_endoluminal.systems.rods.drag import Drag
+from i4h_endoluminal.systems.rods.guidewire_containment import GuidewireContainment
 from i4h_physics.systems.contact.graph_containment import GraphContainment
 from i4h_physics.systems.contact.shell_containment import ShellContainment
 from i4h_physics.systems.contact.tet_containment import TetContainment
@@ -26,6 +27,7 @@ def compatible(constructor):
     return factory
 
 SYSTEMS = {
+    "guidewire_containment": GuidewireContainment,
     "lumen_containment": compatible(GraphContainment),
     "shell_containment": compatible(ShellContainment),
     "tet_containment": compatible(TetContainment),

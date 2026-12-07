@@ -30,6 +30,11 @@ and tip bend. Case settings supply rate scales and target bounds.
 Each has a `_reach` variant with a reach objective. See
 [assessment](../assessment/README.md) to evaluate a procedure.
 
+The additional `aorta_static_guidewire` and `aorta_centreline_guidewire` cases
+couple independently driven rods through a separate reference sliding system.
+See [catheter and guidewire](../examples/catheter_guidewire.md) for configuration,
+headless commands, control arrays and the preserved model limitations.
+
 ## Patient bundles
 
 Export vessels with `body.export_patient_twin(...)` from
