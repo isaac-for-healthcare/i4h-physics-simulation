@@ -47,6 +47,7 @@ from typing import Any
 import numpy as np
 import warp as wp
 from i4h_physics.checks import check_int
+from i4h_physics.memory import available_device_memory
 
 ACTIVE_INT = 1  # same bit as newton.ParticleFlags.ACTIVE, so ported omnisurg kernels keep their test
 ACTIVE = wp.constant(wp.int32(ACTIVE_INT))
@@ -436,16 +437,16 @@ class Scene:
         return out
 
     def check_memory(self, estimate: dict[str, int]) -> None:
-        """Fail before allocating when ``estimate`` does not fit the device's free memory."""
+        """Fail when ``estimate`` exceeds available device memory, including reclaimable RAM on integrated GPUs."""
         total = sum(estimate.values())
         if not self.device.is_cuda:  # Warp reports 0 free on CPU without psutil
             return
-        free = self.device.free_memory
+        free = available_device_memory(self.device)
         if total > free:
             largest = sorted(estimate.items(), key=lambda kv: -kv[1])[:2]
             detail = ", ".join(f"{name} {b / 1e9:.3f} GB" for name, b in largest)
             raise MemoryError(
-                f"need {total / 1e9:.3f} GB but device {self.device} has {free / 1e9:.3f} GB free; largest: {detail}"
+                f"need {total / 1e9:.3f} GB but device {self.device} has {free / 1e9:.3f} GB available; largest: {detail}"
             )
 
     def allocate(self, model=None, state=None, *, control=None) -> None:
