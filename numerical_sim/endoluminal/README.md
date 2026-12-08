@@ -1,6 +1,9 @@
 # i4h-endoluminal
 
-Catheter control and vessel anatomy, with static, shell and centreline-based cases.
+Rod drive control and lumen geometry, with static, shell and centreline-based cases.
+
+The [naming migration](naming-migration.md) introduces compatible public names;
+legacy imports and YAML types remain supported.
 
 The [API naming proposal](naming-proposal.md) for NVBug 7048566 is pending approval;
 the existing names remain the current API.
@@ -48,7 +51,7 @@ Start from the [aorta_centreline case](src/i4h_endoluminal/cases/aorta_centrelin
 
 ```yaml
 aorta:
-  type: vessel_mesh
+  type: lumen_geometry
   path: /data/patient_bundle/patient_anatomy.usdc
   prim: /HumanBody/Anatomy/aorta
   prim_transform: true
@@ -86,7 +89,7 @@ reports projection diagnostics and any failed case explicitly.
 
 ### Routed root control
 
-For `catheter_control` with `root_mode: track` and `track_path`, insertion is arc
+For `rod_drive_control` with `root_mode: track` and `track_path`, insertion is arc
 length along the polyline. Stored targets are clamped to the intersection of
 `[0, route_length]` and the configured insertion bounds, so reversing at a stop
 responds immediately. `max_delta` still limits actual position changes.

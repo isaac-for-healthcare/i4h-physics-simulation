@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-from i4h_endoluminal.systems.rods.catheter_control import CatheterControl
+from i4h_endoluminal.systems.rods.catheter_control import CatheterControl, RodDriveControl
 from i4h_endoluminal.systems.rods.control_layout import ControlLayout
 from i4h_endoluminal.systems.rods.drag import Drag
 from i4h_endoluminal.systems.rods.guidewire_containment import GuidewireContainment
@@ -32,6 +32,7 @@ SYSTEMS = {
     "shell_containment": compatible(ShellContainment),
     "tet_containment": compatible(TetContainment),
     "catheter_control": CatheterControl,
+    "rod_drive_control": RodDriveControl,
     "drag": Drag,
     "control_layout": ControlLayout,
 }

@@ -583,3 +583,7 @@ def reset_root_commands(mask: wp.array(dtype=wp.bool), positions: wp.array(dtype
         root_orientation[env] = rotations[env]
         if external_pose != 0:
             root[env, 0] = positions[env]
+
+
+# Compatible public name; retain implementation identity for existing consumers.
+RodDriveControl = CatheterControl

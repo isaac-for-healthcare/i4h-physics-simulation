@@ -52,3 +52,7 @@ class CatheterBinding:
         self.evidence = TipEvidence(self.owner, catheter, capacity)
         self.sim.systems.append(self.evidence)
         return self.evidence
+
+
+# Compatible public name; retain implementation identity for existing consumers.
+RodDriveBinding = CatheterBinding

@@ -31,7 +31,7 @@ assets:
     mass: 0.1
     visual: {color: [0.15, 0.15, 0.15]}
   aorta:
-    type: vessel_mesh
+    type: lumen_geometry
     path: "${DATA}/vessels/AortaWithVesselsStatic.usdc"
     prim: /root/Mesh/Mesh_004
     scale: 0.01
@@ -60,13 +60,13 @@ systems:
     body: guidewire
     torsion: 1.0e9
     bend: 0.02
-  - type: catheter_control
+  - type: rod_drive_control
     id: catheter_control
     rod: rod
     track_length: 6.35
     tip_edges: 16
     upper: [6.35, 1.0e9, 1.5]
-  - type: catheter_control
+  - type: rod_drive_control
     id: guidewire_control
     rod: guidewire_rod
     track_length: 7.35             # same global track exit as the catheter
