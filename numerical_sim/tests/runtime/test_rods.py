@@ -703,3 +703,42 @@ def test_rod_pbd_sweeps_equal_iterations():
     rod_a.sweeps = 2
     with pytest.raises(RuntimeError, match="structural"):
         a.step()
+
+
+@pytest.mark.parametrize("envs, edges", [(1, 1), (1, 2), (1, 7), (2, 120), (3, 191), (1, 128)])
+def test_cr_solve_matches_thomas(envs, edges):
+    from i4h_physics.systems.rods.rod_direct_kernels import thomas
+    from i4h_physics.systems.rods.rod_cr_kernels import cr_solve
+    rng = np.random.default_rng(envs * 1000 + edges)
+    m = rng.standard_normal((envs, edges, 6, 6))
+    diag = (m @ m.transpose(0, 1, 3, 2) + 12.0 * np.eye(6)).astype(np.float32)
+    off = rng.standard_normal((envs, edges, 6, 6)).astype(np.float32)
+    off[:, 0] = 0.0
+    rhs = rng.standard_normal((envs, edges, 6)).astype(np.float32)
+    dev = wp.get_device()
+    d, o, r = (wp.array(a.reshape(-1), dtype=wp.float32, device=dev) for a in (diag, off, rhs))
+    n = envs * edges
+    x_thomas, x_cr = wp.zeros(n * 6, dtype=wp.float32, device=dev), wp.zeros(n * 6, dtype=wp.float32, device=dev)
+    wp.launch(thomas, dim=envs, inputs=[d, o, r, edges], outputs=[wp.zeros(n * 36, dtype=wp.float32, device=dev), x_thomas],
+              device=dev)
+    buffers = tuple(wp.zeros(n * k, dtype=wp.float32, device=dev) for k in (36, 36, 36, 6, 6))
+    cr_solve(d, o, r, envs, edges, buffers, x_cr, dev)
+    expected, actual = x_thomas.numpy(), x_cr.numpy()
+    assert np.abs(actual - expected).max() <= 1e-5 * np.abs(expected).max()
+
+
+@needs_vessels
+def test_aorta_cr_solve_tracks_thomas():
+    def run(solve):
+        cfg = read_case("aorta_static")
+        for entry in cfg["systems"]:
+            if entry["type"] == "rod_direct":
+                entry["solve"] = solve
+        sim = load_case(cfg, envs=2)
+        assert find(sim, RodDirect).solve == solve
+        run_rates(sim, 200, np.float32([[0.5, 0.3, 0.3], [0.25, 0.0, 0.0]]))
+        return sim.scene.view(sim.scene.q, sim.scene.body("catheter")).numpy()
+
+    thomas_q, cr_q = run("thomas"), run("cr")
+    assert np.isfinite(cr_q).all()
+    assert np.abs(cr_q - thomas_q).max() < 1e-3
