@@ -102,7 +102,7 @@ def build(captured=True, device="cuda:0"):
                                "count": 6, "segment_length": .02, "radius": .002},
                       "jaws": {"type": "generated_jaws"}},
            "systems": [{"type": "particles"}, {"type": "rod_direct", "id": "rod", "body": "wire"},
-                       {"type": "catheter_control", "rod": "rod", "track_length": .2},
+                       {"type": "rod_drive_control", "id": "catheter_control", "rod": "rod", "track_length": .2},
                        {"type": "mount"}, {"type": "instrument_control", "id": "tools"},
                        {"type": "tet", "body": "block"},
                        {"type": "volumetric_grasp", "id": "grasp", "instruments": "tools", "body": "block"}]}

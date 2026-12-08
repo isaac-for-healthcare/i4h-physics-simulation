@@ -23,9 +23,10 @@ def test_shipped_case_order(case):
         ids.append(spec.get("id", spec["type"]))
     if "instrument_contact" in kinds:
         assert kinds.index("surface") < kinds.index("instrument_contact") < kinds.index("tool_force")
-    if "catheter_control" in kinds:
+    if "catheter_control" in kinds or "rod_drive_control" in kinds:
         rod = "rod_direct" if "rod_direct" in kinds else "rod_pbd"
-        assert kinds.index(rod) < kinds.index("catheter_control")
+        control = "rod_drive_control" if "rod_drive_control" in kinds else "catheter_control"
+        assert kinds.index(rod) < kinds.index(control)
 
 
 def test_five_hook_loop_preserves_list_order(monkeypatch):

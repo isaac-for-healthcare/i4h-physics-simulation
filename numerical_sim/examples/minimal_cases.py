@@ -64,7 +64,7 @@ def aorta_case(data, *, deformable=False):
             "catheter": {"type": "rod", "start": [0.0, 0.0, 1.0], "direction": [1.0, 0.0, 0.0],
                          "count": 192, "segment_length": 0.05, "radius": 0.02, "mass": 1.0,
                          "visual": {"color": [0.9, 0.3, 0.2]}},
-            "aorta": {"type": "vessel_mesh", "path": str(data / "vessels/AortaWithVesselsStatic.usdc"),
+            "aorta": {"type": "lumen_geometry", "path": str(data / "vessels/AortaWithVesselsStatic.usdc"),
                       "prim": "/root/Mesh/Mesh_004", "scale": 0.01,
                       "translation": [9.833, 0.111, 0.503],
                       "rotation_euler_degrees": [-76.375273, 78.437867, 0.0],
@@ -73,7 +73,7 @@ def aorta_case(data, *, deformable=False):
         "systems": [
             {"type": "particles", "damping": 0.99},
             {"type": "rod_direct", "id": "rod", "body": "catheter", "torsion": 1.0e9, "bend": 0.1},
-            {"type": "catheter_control", "rod": "rod", "track_length": 6.35,
+            {"type": "rod_drive_control", "id": "catheter_control", "rod": "rod", "track_length": 6.35,
              "tip_edges": 16, "upper": [6.35, 1.0e9, 1.5]},
         ],
         "render": {

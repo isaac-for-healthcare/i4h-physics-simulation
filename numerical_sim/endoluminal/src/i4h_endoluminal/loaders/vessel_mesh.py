@@ -134,3 +134,7 @@ def add_vessel_mesh(scene: Scene, name: str, path, prim: str, scale=1.0, transla
     body = scene.add_body(name, rest, {name: part})
     body.shell = shell
     return body
+
+
+# Compatible public name; retain implementation identity for existing consumers.
+add_lumen_geometry = add_vessel_mesh

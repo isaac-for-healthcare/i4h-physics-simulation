@@ -180,7 +180,7 @@ def test_packaged_cases_declare_separate_solvers_and_controls(case_name):
     solvers = {s["id"]: s for s in cfg["systems"] if s["type"] == "rod_direct"}
     assert {s["body"] for s in solvers.values()} == {"catheter", "guidewire"}
     assert all(s.get("enabled", True) for s in solvers.values())
-    controls = {s["id"]: s for s in cfg["systems"] if s["type"] == "catheter_control"}
+    controls = {s["id"]: s for s in cfg["systems"] if s["type"] in {"catheter_control", "rod_drive_control"}}
     sliding = next(s for s in cfg["systems"] if s["type"] == "guidewire_containment")
     assert solvers[controls[sliding["wire_control"]]["rod"]]["body"] == "guidewire"
     assert solvers[controls[sliding["catheter_control"]]["rod"]]["body"] == "catheter"

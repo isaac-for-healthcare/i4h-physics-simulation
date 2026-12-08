@@ -111,7 +111,7 @@ Assemble it in this order:
 1. Set Z-up coordinates, zero gravity, 60 Hz, eight substeps and one iteration.
 2. Add a `rod` asset named `catheter`: start `[0, 0, 1]`, direction `[1, 0, 0]`,
    192 nodes, segment length `0.05`, radius `0.02` and mass `1.0` per node.
-3. Add a `vessel_mesh` asset named `aorta`. Load `AortaWithVesselsStatic.usdc`,
+3. Add a `lumen_geometry` asset named `aorta`. Load `AortaWithVesselsStatic.usdc`,
    prim `/root/Mesh/Mesh_004`. Apply the file's scale, rotation and translation
    together so the lumen entrance aligns with the catheter track.
 4. Add the following systems. The vessel has no deformation solver, so it stays fixed.
@@ -120,7 +120,8 @@ Assemble it in this order:
 systems:
   - {type: particles, damping: 0.99}
   - {type: rod_direct, id: rod, body: catheter, torsion: 1.0e9, bend: 0.1}
-  - type: catheter_control
+  - type: rod_drive_control
+    id: catheter_control
     rod: rod
     track_length: 6.35
     tip_edges: 16
@@ -128,7 +129,7 @@ systems:
   - {type: rod_containment, body: catheter, mesh: aorta, search: 0.09}
 ```
 
-`rod_direct` solves catheter mechanics. `catheter_control` integrates insertion,
+`rod_direct` solves catheter mechanics. `rod_drive_control` integrates insertion,
 rotation and tip-bend commands, then `rod_containment` projects catheter nodes
 inside the fixed vessel. Use the supplied Z-up camera initially.
 These are the shipped case's coordinate units; do not assume the dimensions are SI-calibrated.
@@ -157,7 +158,7 @@ The bundle supplies centreline points, edges and lumen radii. `root_position`
 selects the access root. Locked endpoints tether the tree; skinning makes the
 visible mesh follow it. Geometry and centreline share the same vessel transform.
 
-Set `guide_tip: true` on `catheter_control`, keeping the bent tip straight while
+Set `guide_tip: true` on `rod_drive_control`, keeping the bent tip straight while
 it remains in the guide. Finally replace `rod_containment` with these systems:
 
 ```yaml
