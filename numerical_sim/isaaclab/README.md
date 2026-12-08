@@ -95,7 +95,9 @@ use `--visualizer none` for headless Lab training and evaluation.
 
 ## Custom tasks
 
-Inside a compatible Lab process, subclass the configuration and register a Gym ID:
+Inside a compatible Lab process, subclass the configuration, register a Gym ID and
+make the environment. `I4hEnv` needs a configuration instance, so pass the one the
+registry names:
 
 ```python
 import gymnasium as gym
@@ -112,6 +114,11 @@ gym.register(
     entry_point="i4h_isaaclab.env:I4hEnv",
     kwargs={"env_cfg_entry_point": f"{__name__}:MyTaskCfg"},
 )
+
+# inside an Isaac Lab process:
+from isaaclab_tasks.utils.parse_cfg import load_cfg_from_registry
+cfg = load_cfg_from_registry("My-I4h-Task-v0", "env_cfg_entry_point")
+env = gym.make("My-I4h-Task-v0", cfg=cfg)
 ```
 
 Subclass `I4hEnv` for custom rewards, terminations or resets. The
