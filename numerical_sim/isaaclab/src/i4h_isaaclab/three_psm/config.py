@@ -9,6 +9,7 @@ import numpy as np
 import yaml
 
 NAMES = ("left", "right", "hook")
+TRANSLATION_SPEED = .04  # preserve the existing manual-control speed
 # The published PSM tip frame is 9.3 mm beyond its jaw hinge, along local -Z.
 MOUNT_OFFSET = (0., 0., .0093)
 DEFAULTS = dict(base_case="chole_tet_med_1x", tools=dict(left="420049", right="420049", hook="420183"),
