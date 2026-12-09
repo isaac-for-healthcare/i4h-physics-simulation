@@ -1,0 +1,3 @@
+data/*.vtu
+results/
+__pycache__/
