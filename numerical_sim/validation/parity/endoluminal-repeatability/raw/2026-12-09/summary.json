@@ -1,0 +1,978 @@
+{
+  "metric": "max absolute difference of 600-step regional peak displacement across regions/envs",
+  "units": "scene_units",
+  "modes": {
+    "captured": {
+      "trials": 10,
+      "pairs": [
+        {
+          "trials": [
+            1,
+            2
+          ],
+          "difference": 0.00046336278319358826,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            3
+          ],
+          "difference": 7.693469524383545e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            1,
+            4
+          ],
+          "difference": 6.225705146789551e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            1,
+            5
+          ],
+          "difference": 0.00013459520414471626,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            6
+          ],
+          "difference": 4.291534423828125e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            1,
+            7
+          ],
+          "difference": 0.00012767501175403595,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            8
+          ],
+          "difference": 0.00012361910194158554,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            9
+          ],
+          "difference": 0.00045000389218330383,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            10
+          ],
+          "difference": 0.0001343078911304474,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            3
+          ],
+          "difference": 0.00044880202040076256,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            4
+          ],
+          "difference": 0.0004653437063097954,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            5
+          ],
+          "difference": 0.000328767579048872,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            6
+          ],
+          "difference": 0.00045801419764757156,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            7
+          ],
+          "difference": 0.0003356877714395523,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            8
+          ],
+          "difference": 0.0003397436812520027,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            9
+          ],
+          "difference": 6.99460506439209e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            2,
+            10
+          ],
+          "difference": 0.00032905489206314087,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            4
+          ],
+          "difference": 3.68654727935791e-05,
+          "region": "branch_2",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            5
+          ],
+          "difference": 0.00012003444135189056,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            6
+          ],
+          "difference": 5.0961971282958984e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            3,
+            7
+          ],
+          "difference": 0.00011311424896121025,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            8
+          ],
+          "difference": 0.00010905833914875984,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            9
+          ],
+          "difference": 0.00043544312939047813,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            10
+          ],
+          "difference": 0.00011974712833762169,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            5
+          ],
+          "difference": 0.00013657612726092339,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            6
+          ],
+          "difference": 3.446638584136963e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            4,
+            7
+          ],
+          "difference": 0.00012965593487024307,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            8
+          ],
+          "difference": 0.00012560002505779266,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            9
+          ],
+          "difference": 0.00045198481529951096,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            10
+          ],
+          "difference": 0.0001362888142466545,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            6
+          ],
+          "difference": 0.00012924661859869957,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            7
+          ],
+          "difference": 4.044175148010254e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            5,
+            8
+          ],
+          "difference": 5.1274895668029785e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            5,
+            9
+          ],
+          "difference": 0.00031540868803858757,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            10
+          ],
+          "difference": 8.42064619064331e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            6,
+            7
+          ],
+          "difference": 0.00012232642620801926,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            6,
+            8
+          ],
+          "difference": 0.00011827051639556885,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            6,
+            9
+          ],
+          "difference": 0.00044465530663728714,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            6,
+            10
+          ],
+          "difference": 0.0001289593055844307,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            7,
+            8
+          ],
+          "difference": 2.212822437286377e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            7,
+            9
+          ],
+          "difference": 0.0003223288804292679,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            7,
+            10
+          ],
+          "difference": 5.505979061126709e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            8,
+            9
+          ],
+          "difference": 0.0003263847902417183,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            8,
+            10
+          ],
+          "difference": 4.3099746108055115e-05,
+          "region": "unassigned",
+          "env": 0
+        },
+        {
+          "trials": [
+            9,
+            10
+          ],
+          "difference": 0.00031569600105285645,
+          "region": "unassigned",
+          "env": 1
+        }
+      ],
+      "largest_pair": {
+        "trials": [
+          2,
+          4
+        ],
+        "difference": 0.0004653437063097954,
+        "region": "unassigned",
+        "env": 1
+      },
+      "median_pair_difference": 0.0001289593055844307,
+      "region_ranges": {
+        "unassigned": {
+          "min": [
+            0.003738230559974909,
+            0.005578203592449427
+          ],
+          "max": [
+            0.0038235848769545555,
+            0.006043547298759222
+          ],
+          "spread": [
+            8.535431697964668e-05,
+            0.0004653437063097954
+          ]
+        },
+        "branch_0": {
+          "min": [
+            0.1799929141998291,
+            0.1717858612537384
+          ],
+          "max": [
+            0.18009066581726074,
+            0.1718287318944931
+          ],
+          "spread": [
+            9.775161743164062e-05,
+            4.287064075469971e-05
+          ]
+        },
+        "branch_1": {
+          "min": [
+            0.17892491817474365,
+            0.16788680851459503
+          ],
+          "max": [
+            0.17903059720993042,
+            0.16794134676456451
+          ],
+          "spread": [
+            0.00010567903518676758,
+            5.453824996948242e-05
+          ]
+        },
+        "branch_2": {
+          "min": [
+            0.17828984558582306,
+            0.16734372079372406
+          ],
+          "max": [
+            0.1783955842256546,
+            0.16739696264266968
+          ],
+          "spread": [
+            0.00010573863983154297,
+            5.3241848945617676e-05
+          ]
+        }
+      },
+      "all_finite": true,
+      "packages": {
+        "numpy": "2.4.6",
+        "warp-lang": "1.19.0",
+        "newton": "1.9.0rc1",
+        "usd-core": "26.5"
+      },
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09"
+    },
+    "eager": {
+      "trials": 10,
+      "pairs": [
+        {
+          "trials": [
+            1,
+            2
+          ],
+          "difference": 8.903443813323975e-05,
+          "region": "branch_1",
+          "env": 0
+        },
+        {
+          "trials": [
+            1,
+            3
+          ],
+          "difference": 5.829334259033203e-05,
+          "region": "branch_1",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            4
+          ],
+          "difference": 0.0001249159686267376,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            5
+          ],
+          "difference": 0.00012476369738578796,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            6
+          ],
+          "difference": 0.00014252355322241783,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            7
+          ],
+          "difference": 4.1446415707468987e-05,
+          "region": "unassigned",
+          "env": 0
+        },
+        {
+          "trials": [
+            1,
+            8
+          ],
+          "difference": 0.00010293722152709961,
+          "region": "branch_2",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            9
+          ],
+          "difference": 0.00012671900913119316,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            1,
+            10
+          ],
+          "difference": 3.291666507720947e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            2,
+            3
+          ],
+          "difference": 0.0001077502965927124,
+          "region": "branch_2",
+          "env": 0
+        },
+        {
+          "trials": [
+            2,
+            4
+          ],
+          "difference": 0.00011049862951040268,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            5
+          ],
+          "difference": 0.00011034635826945305,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            6
+          ],
+          "difference": 0.00012810621410608292,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            7
+          ],
+          "difference": 6.268918514251709e-05,
+          "region": "branch_2",
+          "env": 0
+        },
+        {
+          "trials": [
+            2,
+            8
+          ],
+          "difference": 6.370246410369873e-05,
+          "region": "branch_1",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            9
+          ],
+          "difference": 0.00011230167001485825,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            2,
+            10
+          ],
+          "difference": 6.538629531860352e-05,
+          "region": "branch_2",
+          "env": 0
+        },
+        {
+          "trials": [
+            3,
+            4
+          ],
+          "difference": 0.00011951383203268051,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            5
+          ],
+          "difference": 0.00011936156079173088,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            6
+          ],
+          "difference": 0.00013712141662836075,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            7
+          ],
+          "difference": 7.636076770722866e-05,
+          "region": "unassigned",
+          "env": 0
+        },
+        {
+          "trials": [
+            3,
+            8
+          ],
+          "difference": 0.00011742115020751953,
+          "region": "branch_2",
+          "env": 0
+        },
+        {
+          "trials": [
+            3,
+            9
+          ],
+          "difference": 0.00012131687253713608,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            3,
+            10
+          ],
+          "difference": 6.618024781346321e-05,
+          "region": "unassigned",
+          "env": 0
+        },
+        {
+          "trials": [
+            4,
+            5
+          ],
+          "difference": 8.663535118103027e-05,
+          "region": "branch_1",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            6
+          ],
+          "difference": 4.3064355850219727e-05,
+          "region": "branch_1",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            7
+          ],
+          "difference": 0.00012154458090662956,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            8
+          ],
+          "difference": 0.00011858996003866196,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            4,
+            9
+          ],
+          "difference": 8.438527584075928e-05,
+          "region": "branch_2",
+          "env": 0
+        },
+        {
+          "trials": [
+            4,
+            10
+          ],
+          "difference": 0.00011780392378568649,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            6
+          ],
+          "difference": 9.290874004364014e-05,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            5,
+            7
+          ],
+          "difference": 0.00012139230966567993,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            8
+          ],
+          "difference": 0.00011843768879771233,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            9
+          ],
+          "difference": 4.5612454414367676e-05,
+          "region": "branch_2",
+          "env": 1
+        },
+        {
+          "trials": [
+            5,
+            10
+          ],
+          "difference": 0.00011765165254473686,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            6,
+            7
+          ],
+          "difference": 0.0001391521655023098,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            6,
+            8
+          ],
+          "difference": 0.0001361975446343422,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            6,
+            9
+          ],
+          "difference": 0.00011095404624938965,
+          "region": "branch_0",
+          "env": 0
+        },
+        {
+          "trials": [
+            6,
+            10
+          ],
+          "difference": 0.00013541150838136673,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            7,
+            8
+          ],
+          "difference": 8.07642936706543e-05,
+          "region": "branch_1",
+          "env": 1
+        },
+        {
+          "trials": [
+            7,
+            9
+          ],
+          "difference": 0.00012334762141108513,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            7,
+            10
+          ],
+          "difference": 3.0606985092163086e-05,
+          "region": "branch_0",
+          "env": 1
+        },
+        {
+          "trials": [
+            8,
+            9
+          ],
+          "difference": 0.00012039300054311752,
+          "region": "unassigned",
+          "env": 1
+        },
+        {
+          "trials": [
+            8,
+            10
+          ],
+          "difference": 8.663535118103027e-05,
+          "region": "branch_1",
+          "env": 1
+        },
+        {
+          "trials": [
+            9,
+            10
+          ],
+          "difference": 0.00011960696429014206,
+          "region": "unassigned",
+          "env": 1
+        }
+      ],
+      "largest_pair": {
+        "trials": [
+          1,
+          6
+        ],
+        "difference": 0.00014252355322241783,
+        "region": "unassigned",
+        "env": 1
+      },
+      "median_pair_difference": 0.00011230167001485825,
+      "region_ranges": {
+        "unassigned": {
+          "min": [
+            0.003743474604561925,
+            0.005908215418457985
+          ],
+          "max": [
+            0.0038198353722691536,
+            0.006050738971680403
+          ],
+          "spread": [
+            7.636076770722866e-05,
+            0.00014252355322241783
+          ]
+        },
+        "branch_0": {
+          "min": [
+            0.1799968183040619,
+            0.17178846895694733
+          ],
+          "max": [
+            0.18011942505836487,
+            0.1718476116657257
+          ],
+          "spread": [
+            0.00012260675430297852,
+            5.914270877838135e-05
+          ]
+        },
+        "branch_1": {
+          "min": [
+            0.17890438437461853,
+            0.16788488626480103
+          ],
+          "max": [
+            0.17903605103492737,
+            0.16798675060272217
+          ],
+          "spread": [
+            0.0001316666603088379,
+            0.00010186433792114258
+          ]
+        },
+        "branch_2": {
+          "min": [
+            0.17826871573925018,
+            0.16733860969543457
+          ],
+          "max": [
+            0.1784018725156784,
+            0.16744154691696167
+          ],
+          "spread": [
+            0.00013315677642822266,
+            0.00010293722152709961
+          ]
+        }
+      },
+      "all_finite": true,
+      "packages": {
+        "numpy": "2.4.6",
+        "warp-lang": "1.19.0",
+        "newton": "1.9.0rc1",
+        "usd-core": "26.5"
+      },
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09"
+    }
+  }
+}

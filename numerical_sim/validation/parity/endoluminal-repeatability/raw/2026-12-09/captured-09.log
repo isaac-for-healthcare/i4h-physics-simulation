@@ -1,0 +1,28 @@
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX PRO 6000 Blackwell Workstation Edition" (95 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/pkorzeniowsk/.cache/warp/1.19.0
+Module i4h_endoluminal.loaders.centreline a995fc9 load on device 'cuda:0' took 0.64 ms  (cached)
+Module newton._src.geometry.bvh b8a138d load on device 'cuda:0' took 0.72 ms  (cached)
+Module i4h_endoluminal.systems.rods.catheter_control af5e119 load on device 'cuda:0' took 1.47 ms  (cached)
+Module i4h_physics.systems.mechanics.particles 6d01000 load on device 'cuda:0' took 0.37 ms  (cached)
+Module i4h_physics.systems.rods.region_kernels 106609e load on device 'cuda:0' took 0.43 ms  (cached)
+Module i4h_physics.systems.rods.rod_direct_kernels 7af4801 load on device 'cuda:0' took 5.25 ms  (cached)
+Module i4h_physics.systems.rods.rod_pbd 93280e8 load on device 'cuda:0' took 0.68 ms  (cached)
+Module i4h_endoluminal.systems.rods.drag 2ccc5e4 load on device 'cuda:0' took 0.40 ms  (cached)
+Module i4h_physics.systems.contact.graph_containment b80e7df load on device 'cuda:0' took 0.82 ms  (cached)
+Module i4h_physics.scene ad68017 load on device 'cuda:0' took 0.49 ms  (cached)
+Module i4h_physics.scene 2f57b29 load on device 'cuda:0' took 0.48 ms  (cached)
+Module i4h_physics.scene 2fadc25 load on device 'cuda:0' took 0.41 ms  (cached)
+Module i4h_physics.scene 6fa8faa load on device 'cuda:0' took 0.56 ms  (cached)
+Module i4h_physics.scene b4f26e1 load on device 'cuda:0' took 0.63 ms  (cached)
+Module i4h_physics.scene 837f3ac load on device 'cuda:0' took 0.66 ms  (cached)
+captured trial 9: 120/600
+captured trial 9: 240/600
+captured trial 9: 360/600
+captured trial 9: 480/600
+captured trial 9: 600/600
+{"mode": "captured", "trial": 9, "steps": 600, "envs": 2, "dt": 0.016666667, "substeps": 8, "iterations": 1, "graph_prepared": true, "units": "scene_units", "finite_all_frames": true, "elapsed_seconds_including_load": 4.142639718000282, "region_peak": {"unassigned": [0.0038235848769545555, 0.005591562483459711], "branch_0": [0.1799929141998291, 0.17180877923965454], "branch_1": [0.17892491817474365, 0.16792117059230804], "branch_2": [0.17828984558582306, 0.1673768311738968]}, "node_counts": {"unassigned": 80, "branch_0": 47, "branch_1": 82, "branch_2": 49}, "initial_q_sha256": "0613d9e3172b4a844df97f41c24f9ff1a58d608c5994f17a9ecad0035defb616", "packages": {"numpy": "2.4.6", "warp-lang": "1.19.0", "newton": "1.9.0rc1", "usd-core": "26.5"}, "newton_origin": {"url": "https://github.com/newton-physics/newton.git", "vcs_info": {"vcs": "git", "commit_id": "8cb799e785406b25c800de2a55a0599695e5d3a0", "requested_revision": "8cb799e785406b25c800de2a55a0599695e5d3a0"}}, "python": "3.12.12 (main, Feb 12 2026, 00:42:14) [Clang 21.1.4 ]", "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09", "physics_source": "/home/pkorzeniowsk/Projects/i4h/i4h-physics-simulation-worktrees/fix-7048561-repeatability/numerical_sim/physics/src/i4h_physics/__init__.py"}
