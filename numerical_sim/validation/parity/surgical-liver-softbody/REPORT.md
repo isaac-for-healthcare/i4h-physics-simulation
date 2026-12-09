@@ -50,33 +50,6 @@ not reached. A fit is not guaranteed to pass. No current-release calibration
 pass is claimed here; the bundled references originate from October–November
 2026. Data provenance and regeneration commands are in the reproduction folder.
 
-## Archived PBD comparison results
-
-These October–November 2026 results use the 12 mm liver at **60 Hz, 8 substeps ×
-8 iterations**, density-lumped masses and damping 0.97. Gains `1 / 1` are the
-default; `1.1171 / 1.3564` were fitted to FEBio and then compared unchanged with
-all three references. Separate fits to SOFA and VBD have not been run.
-
-| Reference | PBD spring / volume | Mean RMS (mm) | Worst max (mm) | Mean increment RMS (mm) | Worst increment max (mm) | States within positional limits |
-| --- | --- | --- | --- | --- | --- | --- |
-| FEBio | 1 / 1 | 3.84 | 10.59 | 0.81 | 7.32 | 9/9 |
-| FEBio | 1.1171 / 1.3564 | 3.74 | 15.82 | 0.78 | 7.13 | 0/9 |
-| SOFA | 1 / 1 | 3.84 | 10.59 | 0.81 | 7.32 | 9/9 |
-| SOFA | 1.1171 / 1.3564 | 3.74 | 15.82 | 0.78 | 7.13 | 0/9 |
-| Newton VBD | 1 / 1 | 3.85 | 10.78 | 0.80 | 7.67 | 9/9 |
-| Newton VBD | 1.1171 / 1.3564 | 3.81 | 16.92 | 0.78 | 7.49 | 0/9 |
-
-Mean RMS covers nine states; mean increment RMS covers eight patch states.
-The last column checks the four positional limits above at each state; it does
-not establish convergence or a current-release validation pass. Archived state
-files do not retain all settling residuals. The historical FEBio fit used all
-nine states, so these rows provide no held-out validation. The fit slightly
-reduces mean RMS but raises worst-case error beyond the 11 mm limit; none of
-its nine states meets all four limits. Improving the fitting objective alone
-does not establish acceptance. [Per-state errors and source hashes](raw/pbd-reference-comparison.json)
-record the re-scored archived runs `i4h_lumped_h12` and
-`i4h_lumped_h12_cal_tet4`; no new simulation was run for this table.
-
 ## Next release
 
 We will likely move toward **XPBD and/or VBD and/or neural physics solvers** in
