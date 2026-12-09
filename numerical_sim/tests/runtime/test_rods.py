@@ -727,6 +727,59 @@ def test_cr_solve_matches_thomas(envs, edges):
     assert np.abs(actual - expected).max() <= 1e-5 * np.abs(expected).max()
 
 
+def cantilever(solve, steps=300):
+    scene = Scene("cuda:0", 2, (0.0, 0.0, -9.81))
+    add_rod(scene, "rod", [0.0, 0.0, 0.2], [1.0, 0.0, 0.0], 33, 0.02, 0.004, mass=0.01)
+    from i4h_physics.rod_storage import declare_rod_direct
+    declare_rod_direct(scene, "rod", young=1.0e3)
+    scene.allocate()
+    rod = RodDirect(scene, body="rod", young=1.0e3, solve=solve)
+    sim = Stepper.create(scene, [Particles(scene, max_velocity=5.0), rod], dt=1 / 60, substeps=4, iterations=8)
+    for _ in range(steps):
+        sim.step()
+    return scene.view(scene.q, rod.body).numpy(), rod
+
+
+def block_system(rod):
+    """The rod's last assembled system as dense float64 ``(M, b)`` per env."""
+    E, Ed = rod.scene.envs, rod.Ed
+    diag = rod.diag_blocks.numpy().reshape(E, Ed, 6, 6).astype(np.float64)
+    off = rod.offdiag_blocks.numpy().reshape(E, Ed, 6, 6).astype(np.float64)
+    rhs = rod.rhs.numpy().reshape(E, Ed * 6).astype(np.float64)
+    systems = []
+    for e in range(E):
+        M = np.zeros((Ed * 6, Ed * 6))
+        for i in range(Ed):
+            M[i * 6:i * 6 + 6, i * 6:i * 6 + 6] = diag[e, i]
+            if i > 0:
+                M[(i - 1) * 6:i * 6, i * 6:i * 6 + 6] = off[e, i]
+                M[i * 6:i * 6 + 6, (i - 1) * 6:i * 6] = off[e, i].T
+        systems.append((M, rhs[e]))
+    return systems
+
+
+def test_cr_solve_tracks_thomas_on_a_stiff_cantilever():
+    thomas_q, _ = cantilever("thomas")
+    cr_q, rod = cantilever("cr")
+    assert np.isfinite(cr_q).all()
+    assert np.abs(cr_q - thomas_q).max() < 1e-4
+    # The stretch rows sit orders of magnitude above the bend rows. A solve whose float32 error lands on them (parallel
+    # cyclic reduction's does) leaves a residual far above thomas's and the rod never comes to rest.
+    from i4h_physics.systems.rods.rod_cr_kernels import cr_solve
+    from i4h_physics.systems.rods.rod_direct_kernels import thomas
+    E, Ed, dev = rod.scene.envs, rod.Ed, rod.scene.device
+    n = E * Ed
+    x_thomas, x_cr = wp.zeros(n * 6, dtype=wp.float32, device=dev), wp.zeros(n * 6, dtype=wp.float32, device=dev)
+    wp.launch(thomas, dim=E, inputs=[rod.diag_blocks, rod.offdiag_blocks, rod.rhs, Ed],
+              outputs=[wp.zeros(n * 36, dtype=wp.float32, device=dev), x_thomas], device=dev)
+    cr_solve(rod.diag_blocks, rod.offdiag_blocks, rod.rhs, E, Ed, rod.cr_buffers, x_cr, dev)
+    for e, (M, b) in enumerate(block_system(rod)):
+        scale = np.abs(b).max()
+        residual = {name: np.abs(M @ x.numpy().reshape(E, -1)[e].astype(np.float64) - b).max() / scale
+                    for name, x in (("thomas", x_thomas), ("cr", x_cr))}
+        assert residual["cr"] <= 10.0 * residual["thomas"] + 1e-6, residual
+
+
 @needs_vessels
 def test_aorta_cr_solve_tracks_thomas():
     def run(solve):

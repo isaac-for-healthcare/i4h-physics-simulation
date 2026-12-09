@@ -10,10 +10,10 @@ positions are a ``Body`` in ``scene.q``: ``scene.q`` plays omniendo's ``predicte
 ``damping`` factor is omniendo's ``1 - linear_damping``), so ``_warp_predict_positions_batched``
 and ``_warp_integrate_positions_batched`` are not ported. This system owns the rotational state
 (``frame``, ``frame_pred``, ``omega``, one node frame per node) and the solver scratch. One
-constraint projection per ``iteration``, five launches: edge constraints + Jacobian + right-hand
-side, block assembly, Thomas sweep (one thread per env: 72% of the aorta step, a serial
-191-edge recurrence; ``solve: cr`` replaces it with block cyclic reduction from ``rod_cr_kernels``,
-one thread per row and ``2 log2(edges)`` launches), corrections, self-clearing apply. omniendo ran exactly one projection per
+constraint projection per ``iteration``: edge constraints + Jacobian + right-hand side, block
+assembly, Thomas sweep (one thread per env: 72% of the aorta step, a serial 191-edge recurrence;
+``solve: cr`` replaces this one launch with block cyclic reduction from ``rod_cr_kernels``, one thread
+per row and about ``2 log2(edges)`` launches), corrections, self-clearing apply. omniendo ran exactly one projection per
 substep, so ``substeps: 8, iterations: 1`` reproduces its numerics. Compliance depends on the live
 stiffness and the substep dt, so it is recomputed on the first substep of every step, inside the
 graph (measured 0.004 ms, not worth moving). Inactive nodes (``scene.flags``) hold their position
@@ -93,6 +93,7 @@ class RodDirect(System):
             "dofs": ne * 6 * 4 * 4,
             "blocks": ne * 36 * 4 * 4,
             "corrections": n * 12 * 2 + ne * 12,
+            "cyclic reduction": ne * (36 * 3 + 6 * 2) * 4 if self.solve == "cr" else 0,
         })
         self.variant = b.variant  # (E,) int32, shared by the body's systems
         from i4h_physics.rod_storage import DIRECT_LIVE, bind_rod

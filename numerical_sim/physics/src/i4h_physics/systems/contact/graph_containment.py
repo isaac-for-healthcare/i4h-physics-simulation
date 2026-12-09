@@ -23,7 +23,9 @@ read through the tree's view, candidate slots hold body-local edge ids; the
 catheter radius is the sampled node radius from ``scene.radius`` (omniendo's per-world ``collision_radius``; a
 uniform rod gives the same value), tree radii are the tree nodes' ``scene.radius``; ``collision_enabled`` is the
 system's ``enabled``; a sample on an inactive catheter node returns early; the spline Newton loop runs
-``newton_iterations + 1`` evaluations instead of a fixed nine with a predicate (same arithmetic); ``overflow`` is
+``newton_iterations + 1`` evaluations instead of a fixed nine with a predicate (same arithmetic); the linear edge
+search runs on ``SEARCH_LANES`` threads per sample (``nearest_linear_edge``) and ``project_linear`` reduces the lanes
+to the smallest gap, ties to the lowest search index, the serial scan's winner; ``overflow`` is
 zeroed once per step (omniendo: per substep) so the observation sees any overflow of the step. The substep-start
 reference of both clamps is ``scene.q_prev`` (written by ``particles.predict``), omniendo's ``*_step_start``.
 The cache also records the ``max_distance`` and ``skin`` it was built with and rebuilds when a live edit changes
@@ -105,7 +107,8 @@ class GraphContainment(System):
         Pc, Pt, S = b.count, t.count, tree.edges.shape[1]
         self.Pc, self.Pt, self.S = Pc, Pt, S
         self.samples = n = Pc + EDGE_SAMPLES * (Pc - 1)
-        scene.check_memory({"candidates": E * n * self.capacity * 4, "samples": E * n * 24, "tree": E * Pt * 40, "source": E * Pc * 16})
+        scene.check_memory({"candidates": E * n * self.capacity * 4, "samples": E * n * 24, "tree": E * Pt * 40, "source": E * Pc * 16,
+                            "search lanes": E * n * SEARCH_LANES * 8})
         self.freeze("capacity")  # iterations is a launch count: recapture-safe
 
         def part(name, body):  # the body's (E, count) view
@@ -131,9 +134,9 @@ class GraphContainment(System):
         self.contact_depth = wp.zeros(E, dtype=wp.float32, device=dev)  # deepest gap of the last substep
         self.contact_count = wp.zeros(E, dtype=wp.int32, device=dev)  # samples pushed in the last substep
         self.overflow = wp.zeros(E, dtype=wp.int32, device=dev)  # 1 when a sample fell back to the exact scan this step
-        if not self.spline:  # per-lane winners of nearest_linear_edge
-            self.lane_gap = wp.zeros(E * n * SEARCH_LANES, dtype=wp.float32, device=dev)
-            self.lane_index = wp.zeros(E * n * SEARCH_LANES, dtype=wp.int32, device=dev)
+        # Per-lane winners of nearest_linear_edge. Allocated even for a spline lumen: spline is structural, not frozen.
+        self.lane_gap = wp.zeros(E * n * SEARCH_LANES, dtype=wp.float32, device=dev)
+        self.lane_index = wp.zeros(E * n * SEARCH_LANES, dtype=wp.int32, device=dev)
         for name in ("interior_deadband", "interior_stiffness"):
             value = np.asarray(getattr(self, name), dtype=float)
             if not np.isfinite(value).all() or np.any((value < 0.0) | (value > 1.0)):
