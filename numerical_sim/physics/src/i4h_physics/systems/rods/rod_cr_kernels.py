@@ -16,14 +16,14 @@ The rows are Jacobi-scaled to a unit diagonal first: the stretch rows sit about 
 
 import warp as wp
 from i4h_physics.systems.rods.rod_direct_kernels import (
-    _block_factor,
-    _block_mul_vec,
-    _block_solve_factored,
-    _block_sub,
-    _load_block,
-    _load_vec,
-    _mat33_mul,
-    _store_vec,
+    block_factor,
+    block_mul_vec,
+    block_solve_factored,
+    block_sub,
+    load_block,
+    load_vec,
+    mat33_mul,
+    store_vec,
 )
 
 
@@ -41,10 +41,10 @@ def _block_mul4(
 ) -> tuple[wp.mat33, wp.mat33, wp.mat33, wp.mat33]:
     """Multiply two 2x2 block matrices (each block is 3x3)."""
     return (
-        _mat33_mul(A, E) + _mat33_mul(B, G),
-        _mat33_mul(A, F) + _mat33_mul(B, H),
-        _mat33_mul(C, E) + _mat33_mul(D, G),
-        _mat33_mul(C, F) + _mat33_mul(D, H),
+        mat33_mul(A, E) + mat33_mul(B, G),
+        mat33_mul(A, F) + mat33_mul(B, H),
+        mat33_mul(C, E) + mat33_mul(D, G),
+        mat33_mul(C, F) + mat33_mul(D, H),
     )
 
 
@@ -64,17 +64,17 @@ def _store_block(blocks: wp.array(dtype=wp.float32), block: int, A: wp.mat33, B:
 def _block_solve_matrix(
     L11: wp.mat33, L21: wp.mat33, L22: wp.mat33, YA: wp.mat33, YB: wp.mat33, YC: wp.mat33, YD: wp.mat33
 ) -> tuple[wp.mat33, wp.mat33, wp.mat33, wp.mat33]:
-    """Solve ``M X = Y`` column by column with the factors of ``_block_factor``."""
+    """Solve ``M X = Y`` column by column with the factors of ``block_factor``."""
     tA = wp.transpose(YA)
     tB = wp.transpose(YB)
     tC = wp.transpose(YC)
     tD = wp.transpose(YD)
-    a0, c0 = _block_solve_factored(L11, L21, L22, tA[0], tC[0])
-    a1, c1 = _block_solve_factored(L11, L21, L22, tA[1], tC[1])
-    a2, c2 = _block_solve_factored(L11, L21, L22, tA[2], tC[2])
-    b0, d0 = _block_solve_factored(L11, L21, L22, tB[0], tD[0])
-    b1, d1 = _block_solve_factored(L11, L21, L22, tB[1], tD[1])
-    b2, d2 = _block_solve_factored(L11, L21, L22, tB[2], tD[2])
+    a0, c0 = block_solve_factored(L11, L21, L22, tA[0], tC[0])
+    a1, c1 = block_solve_factored(L11, L21, L22, tA[1], tC[1])
+    a2, c2 = block_solve_factored(L11, L21, L22, tA[2], tC[2])
+    b0, d0 = block_solve_factored(L11, L21, L22, tB[0], tD[0])
+    b1, d1 = block_solve_factored(L11, L21, L22, tB[1], tD[1])
+    b2, d2 = block_solve_factored(L11, L21, L22, tB[2], tD[2])
     return (
         wp.matrix_from_cols(a0, a1, a2),
         wp.matrix_from_cols(b0, b1, b2),
@@ -121,25 +121,25 @@ def cr_init(
     env, i = wp.tid()
     k = env * Ed + i
     s0, s1 = _jacobi_scale(diag_blocks, k)
-    A, B, C, D = _load_block(diag_blocks, k)
+    A, B, C, D = load_block(diag_blocks, k)
     A, B, C, D = _scale_block(A, B, C, D, s0, s1, s0, s1)
     _store_block(main, k, A, B, C, D)
     zero = wp.mat33(0.0)
     lA, lB, lC, lD = zero, zero, zero, zero
     if i > 0:
         p0, p1 = _jacobi_scale(diag_blocks, k - 1)
-        oA, oB, oC, oD = _load_block(offdiag_blocks, k)
+        oA, oB, oC, oD = load_block(offdiag_blocks, k)
         tA, tB, tC, tD = _block_transpose(oA, oB, oC, oD)
         lA, lB, lC, lD = _scale_block(tA, tB, tC, tD, s0, s1, p0, p1)
     _store_block(lower, k, lA, lB, lC, lD)
     uA, uB, uC, uD = zero, zero, zero, zero
     if i + 1 < Ed:
         n0, n1 = _jacobi_scale(diag_blocks, k + 1)
-        oA, oB, oC, oD = _load_block(offdiag_blocks, k + 1)
+        oA, oB, oC, oD = load_block(offdiag_blocks, k + 1)
         uA, uB, uC, uD = _scale_block(oA, oB, oC, oD, s0, s1, n0, n1)
     _store_block(upper, k, uA, uB, uC, uD)
-    v0, v1 = _load_vec(rhs, k)
-    _store_vec(vec, k, wp.cw_mul(s0, v0), wp.cw_mul(s1, v1))
+    v0, v1 = load_vec(rhs, k)
+    store_vec(vec, k, wp.cw_mul(s0, v0), wp.cw_mul(s1, v1))
 
 
 @wp.kernel
@@ -155,49 +155,49 @@ def cr_reduce(
     env, t = wp.tid()
     i = (t + 1) * 2 * stride - 1
     k = env * Ed + i
-    bA, bB, bC, bD = _load_block(main, k)
-    d0, d1 = _load_vec(vec, k)
+    bA, bB, bC, bD = load_block(main, k)
+    d0, d1 = load_vec(vec, k)
     zero = wp.mat33(0.0)
     p = k - stride
-    aA, aB, aC, aD = _load_block(lower, k)
-    pA, pB, pC, pD = _load_block(main, p)
-    L11, L21, L22 = _block_factor(pA, pC, pD)
+    aA, aB, aC, aD = load_block(lower, k)
+    pA, pB, pC, pD = load_block(main, p)
+    L11, L21, L22 = block_factor(pA, pC, pD)
     tA, tB, tC, tD = _block_transpose(aA, aB, aC, aD)
     WA, WB, WC, WD = _block_solve_matrix(L11, L21, L22, tA, tB, tC, tD)
     alA, alB, alC, alD = _block_transpose(WA, WB, WC, WD)  # a_i b_p^-1
-    qA, qB, qC, qD = _load_block(upper, p)
+    qA, qB, qC, qD = load_block(upper, p)
     mA, mB, mC, mD = _block_mul4(alA, alB, alC, alD, qA, qB, qC, qD)
-    bA, bB, bC, bD = _block_sub(bA, bB, bC, bD, mA, mB, mC, mD)
-    qA, qB, qC, qD = _load_block(lower, p)
+    bA, bB, bC, bD = block_sub(bA, bB, bC, bD, mA, mB, mC, mD)
+    qA, qB, qC, qD = load_block(lower, p)
     mA, mB, mC, mD = _block_mul4(alA, alB, alC, alD, qA, qB, qC, qD)
-    nlA, nlB, nlC, nlD = _block_sub(zero, zero, zero, zero, mA, mB, mC, mD)
-    p0, p1 = _load_vec(vec, p)
-    w0, w1 = _block_mul_vec(alA, alB, alC, alD, p0, p1)
+    nlA, nlB, nlC, nlD = block_sub(zero, zero, zero, zero, mA, mB, mC, mD)
+    p0, p1 = load_vec(vec, p)
+    w0, w1 = block_mul_vec(alA, alB, alC, alD, p0, p1)
     d0 = d0 - w0
     d1 = d1 - w1
     nuA, nuB, nuC, nuD = zero, zero, zero, zero
     if i + stride < Ed:
         q = k + stride
-        cA, cB, cC, cD = _load_block(upper, k)
-        fA, fB, fC, fD = _load_block(main, q)
-        L11, L21, L22 = _block_factor(fA, fC, fD)
+        cA, cB, cC, cD = load_block(upper, k)
+        fA, fB, fC, fD = load_block(main, q)
+        L11, L21, L22 = block_factor(fA, fC, fD)
         tA, tB, tC, tD = _block_transpose(cA, cB, cC, cD)
         WA, WB, WC, WD = _block_solve_matrix(L11, L21, L22, tA, tB, tC, tD)
         gaA, gaB, gaC, gaD = _block_transpose(WA, WB, WC, WD)  # c_i b_q^-1
-        rA, rB, rC, rD = _load_block(lower, q)
+        rA, rB, rC, rD = load_block(lower, q)
         mA, mB, mC, mD = _block_mul4(gaA, gaB, gaC, gaD, rA, rB, rC, rD)
-        bA, bB, bC, bD = _block_sub(bA, bB, bC, bD, mA, mB, mC, mD)
-        rA, rB, rC, rD = _load_block(upper, q)
+        bA, bB, bC, bD = block_sub(bA, bB, bC, bD, mA, mB, mC, mD)
+        rA, rB, rC, rD = load_block(upper, q)
         mA, mB, mC, mD = _block_mul4(gaA, gaB, gaC, gaD, rA, rB, rC, rD)
-        nuA, nuB, nuC, nuD = _block_sub(zero, zero, zero, zero, mA, mB, mC, mD)
-        q0, q1 = _load_vec(vec, q)
-        w0, w1 = _block_mul_vec(gaA, gaB, gaC, gaD, q0, q1)
+        nuA, nuB, nuC, nuD = block_sub(zero, zero, zero, zero, mA, mB, mC, mD)
+        q0, q1 = load_vec(vec, q)
+        w0, w1 = block_mul_vec(gaA, gaB, gaC, gaD, q0, q1)
         d0 = d0 - w0
         d1 = d1 - w1
     _store_block(main, k, bA, bB, bC, bD)
     _store_block(lower, k, nlA, nlB, nlC, nlD)
     _store_block(upper, k, nuA, nuB, nuC, nuD)
-    _store_vec(vec, k, d0, d1)
+    store_vec(vec, k, d0, d1)
 
 
 @wp.kernel
@@ -217,25 +217,25 @@ def cr_back(
     env, t = wp.tid()
     j = t * 2 * stride + stride - 1
     k = env * Ed + j
-    d0, d1 = _load_vec(vec, k)
+    d0, d1 = load_vec(vec, k)
     if j - stride >= 0:
-        aA, aB, aC, aD = _load_block(lower, k)
-        x0, x1 = _load_vec(y, k - stride)
-        w0, w1 = _block_mul_vec(aA, aB, aC, aD, x0, x1)
+        aA, aB, aC, aD = load_block(lower, k)
+        x0, x1 = load_vec(y, k - stride)
+        w0, w1 = block_mul_vec(aA, aB, aC, aD, x0, x1)
         d0 = d0 - w0
         d1 = d1 - w1
     if j + stride < Ed:
-        cA, cB, cC, cD = _load_block(upper, k)
-        x0, x1 = _load_vec(y, k + stride)
-        w0, w1 = _block_mul_vec(cA, cB, cC, cD, x0, x1)
+        cA, cB, cC, cD = load_block(upper, k)
+        x0, x1 = load_vec(y, k + stride)
+        w0, w1 = block_mul_vec(cA, cB, cC, cD, x0, x1)
         d0 = d0 - w0
         d1 = d1 - w1
-    A, B, C, D = _load_block(main, k)
-    L11, L21, L22 = _block_factor(A, C, D)
-    x0, x1 = _block_solve_factored(L11, L21, L22, d0, d1)
-    _store_vec(y, k, x0, x1)
+    A, B, C, D = load_block(main, k)
+    L11, L21, L22 = block_factor(A, C, D)
+    x0, x1 = block_solve_factored(L11, L21, L22, d0, d1)
+    store_vec(y, k, x0, x1)
     s0, s1 = _jacobi_scale(diag_blocks, k)
-    _store_vec(delta_lambda, k, wp.cw_mul(s0, x0), wp.cw_mul(s1, x1))
+    store_vec(delta_lambda, k, wp.cw_mul(s0, x0), wp.cw_mul(s1, x1))
 
 
 def cr_schedule(Ed: int) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:

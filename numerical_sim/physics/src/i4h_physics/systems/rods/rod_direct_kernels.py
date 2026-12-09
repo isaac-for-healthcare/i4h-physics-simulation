@@ -95,7 +95,7 @@ def _mat33_sub(a: wp.mat33, b: wp.mat33) -> wp.mat33:
 
 
 @wp.func
-def _mat33_mul(a: wp.mat33, b: wp.mat33) -> wp.mat33:
+def mat33_mul(a: wp.mat33, b: wp.mat33) -> wp.mat33:
     """Multiply two 3x3 matrices."""
     return wp.mat33(
         a[0, 0] * b[0, 0] + a[0, 1] * b[1, 0] + a[0, 2] * b[2, 0],
@@ -163,7 +163,7 @@ def _mat33_solve_upper(L: wp.mat33, b: wp.vec3) -> wp.vec3:
 
 
 @wp.func
-def _load_block(blocks: wp.array(dtype=wp.float32), block: int) -> tuple[wp.mat33, wp.mat33, wp.mat33, wp.mat33]:
+def load_block(blocks: wp.array(dtype=wp.float32), block: int) -> tuple[wp.mat33, wp.mat33, wp.mat33, wp.mat33]:
     """Load a 6x6 block as four 3x3 matrices."""
     base = block * 36
     A = wp.mat33(blocks[base + 0], blocks[base + 1], blocks[base + 2], blocks[base + 6], blocks[base + 7], blocks[base + 8],
@@ -178,7 +178,7 @@ def _load_block(blocks: wp.array(dtype=wp.float32), block: int) -> tuple[wp.mat3
 
 
 @wp.func
-def _load_vec(values: wp.array(dtype=wp.float32), block: int) -> tuple[wp.vec3, wp.vec3]:
+def load_vec(values: wp.array(dtype=wp.float32), block: int) -> tuple[wp.vec3, wp.vec3]:
     """Load a 6-vector as two 3-vectors."""
     base = block * 6
     v0 = wp.vec3(values[base + 0], values[base + 1], values[base + 2])
@@ -187,7 +187,7 @@ def _load_vec(values: wp.array(dtype=wp.float32), block: int) -> tuple[wp.vec3, 
 
 
 @wp.func
-def _store_vec(values: wp.array(dtype=wp.float32), block: int, v0: wp.vec3, v1: wp.vec3):
+def store_vec(values: wp.array(dtype=wp.float32), block: int, v0: wp.vec3, v1: wp.vec3):
     """Store two 3-vectors as a 6-vector."""
     base = block * 6
     values[base + 0] = v0[0]
@@ -225,15 +225,15 @@ def _block_mul(
 ) -> tuple[wp.mat33, wp.mat33, wp.mat33, wp.mat33]:
     """Multiply two 2x2 block matrices (each block is 3x3)."""
     return (
-        _mat33_add(_mat33_mul(A, E), _mat33_mul(B, G)),
-        _mat33_add(_mat33_mul(A, F), _mat33_mul(B, H)),
-        _mat33_add(_mat33_mul(C, E), _mat33_mul(D, G)),
-        _mat33_add(_mat33_mul(C, F), _mat33_mul(D, H)),
+        _mat33_add(mat33_mul(A, E), mat33_mul(B, G)),
+        _mat33_add(mat33_mul(A, F), mat33_mul(B, H)),
+        _mat33_add(mat33_mul(C, E), mat33_mul(D, G)),
+        _mat33_add(mat33_mul(C, F), mat33_mul(D, H)),
     )
 
 
 @wp.func
-def _block_sub(
+def block_sub(
     A: wp.mat33, B: wp.mat33, C: wp.mat33, D: wp.mat33, E: wp.mat33, F: wp.mat33, G: wp.mat33, H: wp.mat33
 ) -> tuple[wp.mat33, wp.mat33, wp.mat33, wp.mat33]:
     """Subtract two 2x2 block matrices (each block is 3x3)."""
@@ -241,7 +241,7 @@ def _block_sub(
 
 
 @wp.func
-def _block_mul_vec(A: wp.mat33, B: wp.mat33, C: wp.mat33, D: wp.mat33, v0: wp.vec3, v1: wp.vec3) -> tuple[wp.vec3, wp.vec3]:
+def block_mul_vec(A: wp.mat33, B: wp.mat33, C: wp.mat33, D: wp.mat33, v0: wp.vec3, v1: wp.vec3) -> tuple[wp.vec3, wp.vec3]:
     """Multiply a 2x2 block matrix by a 2-block vector."""
     top = _mat33_mul_vec3(A, v0) + _mat33_mul_vec3(B, v1)
     bot = _mat33_mul_vec3(C, v0) + _mat33_mul_vec3(D, v1)
@@ -249,7 +249,7 @@ def _block_mul_vec(A: wp.mat33, B: wp.mat33, C: wp.mat33, D: wp.mat33, v0: wp.ve
 
 
 @wp.func
-def _block_factor(A: wp.mat33, C: wp.mat33, D: wp.mat33) -> tuple[wp.mat33, wp.mat33, wp.mat33]:
+def block_factor(A: wp.mat33, C: wp.mat33, D: wp.mat33) -> tuple[wp.mat33, wp.mat33, wp.mat33]:
     """Block Cholesky factors ``(L11, L21, L22)`` of the 6x6 SPD block ``[[A, C^T], [C, D]]`` (the first half of
     kernels_solver.py's block solve), shared by the seven solves against one Thomas pivot."""
     L11 = _mat33_cholesky(A)
@@ -260,14 +260,14 @@ def _block_factor(A: wp.mat33, C: wp.mat33, D: wp.mat33) -> tuple[wp.mat33, wp.m
     y1 = _mat33_solve_lower(L11, c1)
     y2 = _mat33_solve_lower(L11, c2)
     L21 = wp.mat33(y0[0], y0[1], y0[2], y1[0], y1[1], y1[2], y2[0], y2[1], y2[2])
-    S = _mat33_sub(D, _mat33_mul(L21, _mat33_transpose(L21)))
+    S = _mat33_sub(D, mat33_mul(L21, _mat33_transpose(L21)))
     L22 = _mat33_cholesky(S)
     return L11, L21, L22
 
 
 @wp.func
-def _block_solve_factored(L11: wp.mat33, L21: wp.mat33, L22: wp.mat33, b0: wp.vec3, b1: wp.vec3) -> tuple[wp.vec3, wp.vec3]:
-    """Solve with the factors of ``_block_factor`` (the second half of the block solve; same operations, same order)."""
+def block_solve_factored(L11: wp.mat33, L21: wp.mat33, L22: wp.mat33, b0: wp.vec3, b1: wp.vec3) -> tuple[wp.vec3, wp.vec3]:
+    """Solve with the factors of ``block_factor`` (the second half of the block solve; same operations, same order)."""
     yb0 = _mat33_solve_lower(L11, b0)
     tmp = b1 - _mat33_mul_vec3(L21, yb0)
     yb1 = _mat33_solve_lower(L22, tmp)
@@ -712,33 +712,33 @@ def thomas(
 
     # Forward elimination phase
     # Load first block
-    A0, B0, C0, D0 = _load_block(diag_blocks, edge_start)
-    b0, b1 = _load_vec(rhs, edge_start)
+    A0, B0, C0, D0 = load_block(diag_blocks, edge_start)
+    b0, b1 = load_vec(rhs, edge_start)
 
     # Factor D_0 once (edit: kernels_solver.py factored it in every solve)
-    L11, L21, L22 = _block_factor(A0, C0, D0)
+    L11, L21, L22 = block_factor(A0, C0, D0)
 
     # Compute c_0 = D_0^{-1} * L_1^T (only if we have more than one block; the last block's c is never read)
     if n_edges > 1:
         for col in range(6):
             u0, u1 = _block_column(offdiag_blocks, edge_start + 1, col)
-            x0, x1 = _block_solve_factored(L11, L21, L22, u0, u1)
+            x0, x1 = block_solve_factored(L11, L21, L22, u0, u1)
             _block_set_column(c_blocks, edge_start, col, x0, x1)
 
     # Compute d'_0 = D_0^{-1} * b_0
-    d0, d1 = _block_solve_factored(L11, L21, L22, b0, b1)
-    _store_vec(x, edge_start, d0, d1)
+    d0, d1 = block_solve_factored(L11, L21, L22, b0, b1)
+    store_vec(x, edge_start, d0, d1)
 
     # Forward pass: eliminate lower triangular part
     for i in range(1, n_edges):
         # Load D_i (diagonal block)
-        DiA, DiB, DiC, DiD = _load_block(diag_blocks, edge_start + i)
+        DiA, DiB, DiC, DiD = load_block(diag_blocks, edge_start + i)
 
         # Load L_i^T (super-diagonal stored in offdiag_blocks)
-        LtA, LtB, LtC, LtD = _load_block(offdiag_blocks, edge_start + i)
+        LtA, LtB, LtC, LtD = load_block(offdiag_blocks, edge_start + i)
 
         # Load C_{i-1}
-        CpA, CpB, CpC, CpD = _load_block(c_blocks, edge_start + i - 1)
+        CpA, CpB, CpC, CpD = load_block(c_blocks, edge_start + i - 1)
 
         # Transpose to get L_i: [A B; C D]^T = [A^T C^T; B^T D^T]
         LiA = _mat33_transpose(LtA)
@@ -748,36 +748,36 @@ def thomas(
 
         # Schur complement: T_i = D_i - L_i * C_{i-1}
         LCA, LCB, LCC, LCD = _block_mul(LiA, LiB, LiC, LiD, CpA, CpB, CpC, CpD)
-        TiA, TiB, TiC, TiD = _block_sub(DiA, DiB, DiC, DiD, LCA, LCB, LCC, LCD)
+        TiA, TiB, TiC, TiD = block_sub(DiA, DiB, DiC, DiD, LCA, LCB, LCC, LCD)
 
         # RHS update: b'_i = b_i - L_i * d'_{i-1}
-        bi0, bi1 = _load_vec(rhs, edge_start + i)
-        dp0, dp1 = _load_vec(x, edge_start + i - 1)
-        ld0, ld1 = _block_mul_vec(LiA, LiB, LiC, LiD, dp0, dp1)
+        bi0, bi1 = load_vec(rhs, edge_start + i)
+        dp0, dp1 = load_vec(x, edge_start + i - 1)
+        ld0, ld1 = block_mul_vec(LiA, LiB, LiC, LiD, dp0, dp1)
         bi0 = bi0 - ld0
         bi1 = bi1 - ld1
 
         # Factor T_i once; c_i = T_i^{-1} * L_{i+1}^T (if not last block)
-        L11, L21, L22 = _block_factor(TiA, TiC, TiD)
+        L11, L21, L22 = block_factor(TiA, TiC, TiD)
         if i < n_edges - 1:
             for col in range(6):
                 u0, u1 = _block_column(offdiag_blocks, edge_start + i + 1, col)
-                x0, x1 = _block_solve_factored(L11, L21, L22, u0, u1)
+                x0, x1 = block_solve_factored(L11, L21, L22, u0, u1)
                 _block_set_column(c_blocks, edge_start + i, col, x0, x1)
 
         # Compute d'_i = T_i^{-1} * b'_i
-        di0, di1 = _block_solve_factored(L11, L21, L22, bi0, bi1)
-        _store_vec(x, edge_start + i, di0, di1)
+        di0, di1 = block_solve_factored(L11, L21, L22, bi0, bi1)
+        store_vec(x, edge_start + i, di0, di1)
 
     # Back substitution: x_{n-1} = d'_{n-1} (already in place); x_i = d'_i - c_i * x_{i+1}
     for i in range(n_edges - 2, -1, -1):
-        CiA, CiB, CiC, CiD = _load_block(c_blocks, edge_start + i)
-        xn0, xn1 = _load_vec(x, edge_start + i + 1)
-        cx0, cx1 = _block_mul_vec(CiA, CiB, CiC, CiD, xn0, xn1)
-        di0, di1 = _load_vec(x, edge_start + i)
+        CiA, CiB, CiC, CiD = load_block(c_blocks, edge_start + i)
+        xn0, xn1 = load_vec(x, edge_start + i + 1)
+        cx0, cx1 = block_mul_vec(CiA, CiB, CiC, CiD, xn0, xn1)
+        di0, di1 = load_vec(x, edge_start + i)
         xi0 = di0 - cx0
         xi1 = di1 - cx1
-        _store_vec(x, edge_start + i, xi0, xi1)
+        store_vec(x, edge_start + i, xi0, xi1)
 
 
 # --- kernels_collision.py:284-367 (_warp_compute_corrections_parallel_batched). --------------------
