@@ -172,3 +172,36 @@ exit status and `GL view closed after ... steps, finite=True` output with the
 protocol's visual observations. The migration message alone does not establish
 a successful GL run. GL viewing copies state for presentation; use the existing
 headless commands for physics timing.
+
+## Threaded interactive robot viewing (draft)
+
+The three-PSM Newton GL (`--render lab`) and Isaac Sim Kit (`--render kit`)
+viewers use a CUDA physics worker by default. `--render-fps 30` changes the
+presentation cap; `--no-threaded` restores the serial loop. Headless stepping,
+solver settings, control mappings and tool speed retain their existing defaults.
+
+The worker owns environment stepping and ordered pause/reset/edit commands.
+Three preallocated GPU frames carry completed geometry, robot transforms and
+readouts to the viewer. CUDA events order copies and buffer reuse. The viewer
+selects the newest completed frame; obsolete frames and input samples do not
+form a backlog. Reset invalidates earlier frames. Changing geometry capacities
+requires stopping the viewer and rebuilding the scene.
+
+`i4h_host.handoff` supplies the renderer-independent frame ring, command queue,
+latest-input mailbox and pacing. `i4h_isaaclab.interactive` supplies the hosted
+robot session. The standalone bridge must adopt these modules to use the same
+mechanism for single-arm GL/Kit and single-/three-arm Slang viewing.
+
+Control Hz, render FPS, snapshot age and command age are separate measurements.
+Threading does not guarantee a solver speedup or eliminate GPU and lock
+contention. The package tests in `tests/packages/test_render_handoff.py` cover
+ownership, frame selection, reset invalidation, command ordering and failures
+with mocked GPU events. They do not qualify actual CUDA or window behavior.
+
+This is draft integration: serial/threaded trajectory comparisons, CUDA eager
+and captured runs, slow-render behavior, reset/pause/recapture/shutdown and
+visible GL/Kit/Slang checks remain outstanding. Physical devices require their
+own qualification. The full numerical suite is recommended before merge because
+stream ordering, capture coordination and reset handoff change. No runtime tests
+were run while isolating this work; existing unrelated local changes were
+excluded.

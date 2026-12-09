@@ -24,7 +24,14 @@ def main(argv=None, *, view_loop=None):
     parser.add_argument('--realtime', action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--save-frame', type=Path)
+    from i4h_isaaclab.interactive import add_arguments, validate_fps
+
+    add_arguments(parser)
     args = parser.parse_args(argv)
+    try:
+        validate_fps(args.render_fps)
+    except ValueError as error:
+        parser.error(str(error))
     if args.num_envs < 1 or args.steps < 0:
         parser.error('num-envs must be positive and steps nonnegative')
     if args.render == 'slang' and view_loop is None:
@@ -91,6 +98,9 @@ def execute(args, *, view_loop=None):
             print('THREE_PSM_RESULT', json.dumps(result), flush=True)
             return result
         finally:
+            from i4h_isaaclab.interactive import require_stopped
+
+            require_stopped(env)
             env.close()
 
 
