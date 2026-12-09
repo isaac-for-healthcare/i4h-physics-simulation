@@ -1,0 +1,16 @@
+[project]
+name = "i4h-xpbd-neohookean-experiment"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "newton @ git+https://github.com/newton-physics/newton.git@713fecdc41caf0c9d726f5c016939f36e66e3dff",
+  "warp-lang==1.17.0",
+  "numpy>=1.23,<3",
+  "pyyaml>=6,<7",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = []
