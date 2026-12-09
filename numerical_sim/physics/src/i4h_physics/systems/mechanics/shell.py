@@ -9,9 +9,10 @@ per-colour launches do not batch). The schedule is solver_xpbd_rod.py:1200-1340 
 the multipliers are zeroed once per substep, then ``deformation_iterations`` sweeps of distance, dihedral
 and apply. Edits: the ``(env, constraint)`` prologue with per-variant topology; the compliance is computed
 inline from the live stiffness (``1/k`` for an edge, ``1/(k * rest edge length)`` for a dihedral,
-solver_xpbd_rod.py:519-551) so nothing is rebound; the corrections are averaged by the number of constraints
-that fired this sweep (``tet.apply_average``) where omniendo divided by a static incidence count (identical
-whenever every constraint fires). Predict and finalize are the ``particles`` system's (the body integrates like
+solver_xpbd_rod.py:519-551) so nothing is rebound. Each constraint scales its multiplier increment and
+position corrections together by relaxation / maximum incident constraint count, then corrections are summed.
+Counts include enabled stretch and bend constraints, conservatively including degenerate constraints.
+Predict and finalize are the ``particles`` system's (the body integrates like
 tissue); pinned vertices have zero inverse mass and never move. The body comes from a ``vessel_mesh`` asset
 with a ``deformable`` block.
 """
@@ -48,7 +49,7 @@ class Shell(System):
         self.iterations = check_int("shell.iterations", self.iterations, 1)
         S, D, n = m.edges.shape[1], m.dihedrals.shape[1], b.count
         self.S, self.D = S, D
-        scene.check_memory({"lambdas": E * (S + D) * 4, "delta": E * n * 16, "topology": (S * 3 + D * 6) * 4})
+        scene.check_memory({"lambdas": E * (S + D) * 4, "delta": E * n * 20, "topology": (S * 3 + D * 6) * 4})
         self.variant = b.variant
         self.edges = wp.array(m.edges, dtype=wp.vec2i, device=dev)  # (V, S)
         self.edge_rest = wp.array(m.edge_rest, dtype=wp.float32, device=dev)
@@ -59,12 +60,18 @@ class Shell(System):
         self.lambda_d = wp.zeros((E, D), dtype=wp.float32, device=dev)
         self.delta = wp.zeros(E * n, dtype=wp.vec3, device=dev)  # body-local, self-clearing
         self.delta_count = wp.zeros(E * n, dtype=wp.int32, device=dev)
+        self.node_count = wp.zeros(E * n, dtype=wp.int32, device=dev)
         self._live("stretch", "bend", "relaxation")
 
 
     def substep_start(self, scene, dt, s, substeps):
         self.lambda_s.zero_()  # solver_xpbd_rod.py:1234-1236: once per substep, not per sweep
         self.lambda_d.zero_()
+        self.node_count.zero_()
+        if self.S + self.D:
+            wp.launch(count_shell_constraints, dim=(scene.envs, self.S + self.D),
+                      inputs=[self.variant, self.edges, self.dihedrals, self.stretch, self.bend, self.S, self.body.count],
+                      outputs=[self.node_count], device=scene.device)
 
     def iteration(self, scene, dt, k, iterations):
         b, E, dev = self.body, scene.envs, scene.device
@@ -73,16 +80,16 @@ class Shell(System):
                 wp.launch(solve_shell_xpbd, dim=(E, self.S + self.D),
                           inputs=[scene.field("q", b), scene.field("inv_mass", b), self.variant, self.edges, self.edge_rest,
                                   self.stretch, self.dihedrals, self.dihedral_rest, self.dihedral_edge_len, self.bend,
-                                  self.relaxation, self.S, b.count, dt],
+                                  self.relaxation, self.node_count, self.S, b.count, dt],
                           outputs=[self.lambda_s, self.lambda_d, self.delta, self.delta_count], device=dev)
-            wp.launch(apply_average, dim=(E, b.count), inputs=[scene.field("flags", b), b.count],
+            wp.launch(apply_average, dim=(E, b.count), inputs=[scene.field("flags", b), b.count, 1],
                       outputs=[scene.field("q", b), self.delta, self.delta_count], device=dev)
 
 
 # Ported from kernels_deformable.py:83-109 (_warp_project_distance_jacobi). Edits: (env, edge) prologue with
 # per-variant topology and per-env multipliers; alpha = 1/(k dt^2) from the live stiffness (compliance 1/k,
 # solver_xpbd_rod.py:452-475), k <= 0 disables the constraint; the contribution count is accumulated for
-# tet.apply_average. Positions are read only; the apply writes them.
+# tet.apply_average (sum mode). Positions are read only; the apply writes them.
 @wp.func
 def distance_xpbd(
     env: wp.int32,
@@ -94,6 +101,7 @@ def distance_xpbd(
     edge_rest: wp.array2d(dtype=wp.float32),
     stiffness: wp.array(dtype=wp.float32),
     relaxation: wp.array(dtype=wp.float32),
+    node_count: wp.array(dtype=wp.int32),
     count: wp.int32,
     dt: wp.float32,
     lambdas: wp.array2d(dtype=wp.float32),
@@ -118,11 +126,12 @@ def distance_xpbd(
         wj = inv_mass[env, j]
         denom = wi + wj + alpha
         if denom > 0.0:
-            dlambda = (edge_rest[v, s] - length - alpha * lambdas[env, s]) / denom
+            incidence = wp.max(1, wp.max(node_count[li], node_count[lj]))
+            scale = relaxation[env] / wp.float32(incidence)
+            dlambda = (edge_rest[v, s] - length - alpha * lambdas[env, s]) / denom * scale
             lambdas[env, s] = lambdas[env, s] + dlambda
-            r = relaxation[env]
-            wp.atomic_add(delta, li, -n * (r * wi * dlambda))
-            wp.atomic_add(delta, lj, n * (r * wj * dlambda))
+            wp.atomic_add(delta, li, -n * (wi * dlambda))
+            wp.atomic_add(delta, lj, n * (wj * dlambda))
             wp.atomic_add(delta_count, li, 1)
             wp.atomic_add(delta_count, lj, 1)
 
@@ -210,6 +219,7 @@ def dihedral_xpbd(
     edge_len: wp.array2d(dtype=wp.float32),
     stiffness: wp.array(dtype=wp.float32),
     relaxation: wp.array(dtype=wp.float32),
+    node_count: wp.array(dtype=wp.int32),
     count: wp.int32,
     dt: wp.float32,
     lambdas: wp.array2d(dtype=wp.float32),
@@ -240,13 +250,14 @@ def dihedral_xpbd(
         denom = wi * wp.dot(g0, g0) + wj * wp.dot(g1, g1) + wk * wp.dot(g2, g2) + wl * wp.dot(g3, g3) + alpha
         if denom > 0.0:
             constraint = wrapped_angle_difference(angle, rest_angle[v, c])
-            dlambda = (-constraint - alpha * lambdas[env, c]) / denom
+            incidence = wp.max(1, wp.max(wp.max(node_count[li], node_count[lj]),
+                                         wp.max(node_count[lk], node_count[ll])))
+            dlambda = (-constraint - alpha * lambdas[env, c]) / denom * relaxation[env] / wp.float32(incidence)
             lambdas[env, c] = lambdas[env, c] + dlambda
-            scale = relaxation[env] * dlambda
-            wp.atomic_add(delta, li, g0 * (wi * scale))
-            wp.atomic_add(delta, lj, g1 * (wj * scale))
-            wp.atomic_add(delta, lk, g2 * (wk * scale))
-            wp.atomic_add(delta, ll, g3 * (wl * scale))
+            wp.atomic_add(delta, li, g0 * (wi * dlambda))
+            wp.atomic_add(delta, lj, g1 * (wj * dlambda))
+            wp.atomic_add(delta, lk, g2 * (wk * dlambda))
+            wp.atomic_add(delta, ll, g3 * (wl * dlambda))
             wp.atomic_add(delta_count, li, 1)
             wp.atomic_add(delta_count, lj, 1)
             wp.atomic_add(delta_count, lk, 1)
@@ -268,6 +279,7 @@ def solve_shell_xpbd(
     edge_len: wp.array2d(dtype=wp.float32),
     bend: wp.array(dtype=wp.float32),
     relaxation: wp.array(dtype=wp.float32),
+    node_count: wp.array(dtype=wp.int32),
     S: wp.int32,
     count: wp.int32,
     dt: wp.float32,
@@ -278,7 +290,34 @@ def solve_shell_xpbd(
 ):
     env, i = wp.tid()
     if i < S:
-        distance_xpbd(env, i, q, inv_mass, variant, edges, edge_rest, stretch, relaxation, count, dt, lambda_s, delta, delta_count)
+        distance_xpbd(env, i, q, inv_mass, variant, edges, edge_rest, stretch, relaxation, node_count, count, dt, lambda_s, delta, delta_count)
     else:
-        dihedral_xpbd(env, i - S, q, inv_mass, variant, dihedrals, rest_angle, edge_len, bend, relaxation, count, dt, lambda_d,
+        dihedral_xpbd(env, i - S, q, inv_mass, variant, dihedrals, rest_angle, edge_len, bend, relaxation, node_count, count, dt, lambda_d,
                       delta, delta_count)
+
+
+@wp.kernel
+def count_shell_constraints(
+    variant: wp.array(dtype=wp.int32),
+    edges: wp.array2d(dtype=wp.vec2i),
+    dihedrals: wp.array2d(dtype=wp.vec4i),
+    stretch: wp.array(dtype=wp.float32),
+    bend: wp.array(dtype=wp.float32),
+    S: wp.int32,
+    count: wp.int32,
+    node_count: wp.array(dtype=wp.int32),
+):
+    env, i = wp.tid()
+    v = variant[env]
+    base = env * count
+    if i < S:
+        if stretch[env] > 0.0:
+            edge = edges[v, i]
+            wp.atomic_add(node_count, base + edge[0], 1)
+            wp.atomic_add(node_count, base + edge[1], 1)
+    elif bend[env] > 0.0:
+        hinge = dihedrals[v, i - S]
+        wp.atomic_add(node_count, base + hinge[0], 1)
+        wp.atomic_add(node_count, base + hinge[1], 1)
+        wp.atomic_add(node_count, base + hinge[2], 1)
+        wp.atomic_add(node_count, base + hinge[3], 1)
