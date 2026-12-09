@@ -8,3 +8,8 @@ tools:
 tissue: null
 centrelines_at_root: false
 connector_parts: {}
+solver:
+  substeps: 8
+  iterations: 8
+fluids: false
+cavity_contact: false
