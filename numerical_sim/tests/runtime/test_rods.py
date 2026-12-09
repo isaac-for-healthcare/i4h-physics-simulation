@@ -707,8 +707,8 @@ def test_rod_pbd_sweeps_equal_iterations():
 
 @pytest.mark.parametrize("envs, edges", [(1, 1), (1, 2), (1, 7), (2, 120), (3, 191), (1, 128)])
 def test_cr_solve_matches_thomas(envs, edges):
-    from i4h_physics.systems.rods.rod_direct_kernels import thomas
     from i4h_physics.systems.rods.rod_cr_kernels import cr_solve
+    from i4h_physics.systems.rods.rod_direct_kernels import thomas
     rng = np.random.default_rng(envs * 1000 + edges)
     m = rng.standard_normal((envs, edges, 6, 6))
     diag = (m @ m.transpose(0, 1, 3, 2) + 12.0 * np.eye(6)).astype(np.float32)
