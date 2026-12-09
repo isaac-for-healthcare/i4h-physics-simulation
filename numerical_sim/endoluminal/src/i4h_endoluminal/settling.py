@@ -11,11 +11,13 @@ import numpy as np
 
 
 def settle(step, positions, dt, *, max_seconds=30.0, report=None):
-    """Require two windows below 1 mm per physics step after at least five seconds.
+    """Require two windows below 10 micrometres per step after at least five seconds.
 
     ``positions`` returns all moving catheter/vessel points, in metres. Call
     before the first episode, with controls held at their reset values. A
     timeout or non-finite state is an error, never a usable reset snapshot.
+    Each window tracks the maximum point displacement per completed physics
+    step across all points and environments, rather than total window travel.
     """
     if not math.isfinite(dt) or dt <= 0 or max_seconds < 6:
         raise ValueError("settling needs positive dt and at least six seconds")
@@ -37,7 +39,7 @@ def settle(step, positions, dt, *, max_seconds=30.0, report=None):
             history.append((seconds, peak))
             if report is not None:
                 report(seconds, peak)
-            quiet = quiet + 1 if seconds >= 5 and peak < 1e-3 else 0
+            quiet = quiet + 1 if seconds >= 5 and peak < 1e-5 else 0
             peak = 0.0
             if quiet == 2:
                 return history

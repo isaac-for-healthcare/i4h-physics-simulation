@@ -7,8 +7,8 @@ import pytest
 from i4h_endoluminal.settling import settle
 
 
-@pytest.mark.parametrize("movement", [0.0, 0.0005, 0.000999])
-def test_submillimetre_steps_settle_after_two_eligible_windows(movement):
+@pytest.mark.parametrize("movement", [0.0, 5e-6, 9.99e-6])
+def test_steps_below_ten_micrometres_settle_after_two_eligible_windows(movement):
     point = np.zeros((1, 3))
     ticks = []
 
@@ -22,11 +22,13 @@ def test_submillimetre_steps_settle_after_two_eligible_windows(movement):
     assert history[-1][1] == pytest.approx(movement)
 
 
-def test_motion_above_one_millimetre_still_times_out():
+@pytest.mark.parametrize("movement", [1e-5, 1.001e-5, 5e-4])
+def test_motion_at_or_above_ten_micrometres_times_out(movement):
     point = np.zeros((1, 3))
 
     def step():
-        point[0, 0] += 0.001001
+        # Alternate to keep the exact boundary displacement free of accumulated error.
+        point[0, 0] = movement if point[0, 0] == 0 else 0
 
     with pytest.raises(RuntimeError, match="did not settle within 6s"):
         settle(step, lambda: point, 0.1, max_seconds=6)
