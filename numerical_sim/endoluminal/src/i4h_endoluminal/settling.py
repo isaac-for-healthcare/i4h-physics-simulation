@@ -11,7 +11,7 @@ import numpy as np
 
 
 def settle(step, positions, dt, *, max_seconds=30.0, report=None):
-    """Require two quiet one-second windows after at least five seconds.
+    """Require two windows below 1 mm per physics step after at least five seconds.
 
     ``positions`` returns all moving catheter/vessel points, in metres. Call
     before the first episode, with controls held at their reset values. A
@@ -37,7 +37,7 @@ def settle(step, positions, dt, *, max_seconds=30.0, report=None):
             history.append((seconds, peak))
             if report is not None:
                 report(seconds, peak)
-            quiet = quiet + 1 if seconds >= 5 and peak < 1e-6 else 0
+            quiet = quiet + 1 if seconds >= 5 and peak < 1e-3 else 0
             peak = 0.0
             if quiet == 2:
                 return history
