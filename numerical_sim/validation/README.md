@@ -18,6 +18,7 @@ To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 | [endoluminal-guidewire-bending](parity/endoluminal-guidewire-bending/REPORT.md) | parity | endoluminal | Three-point bend force of 15 shafts in i4h, SOFA and Newton VBD; i4h within 0.42% of SOFA. Data in the accuracy study's `repro/`. |
 | [endoluminal-repeatability](parity/endoluminal-repeatability/REPORT.md) | parity | endoluminal | Twenty independent vessel runs; variation in regional peak displacement and sampled node positions, scoped to GPU and execution mode. |
 | [coupled-probe-xpbd](parity/coupled-probe-xpbd/REPORT.md) | parity | coupling | Loaded XPBD probe timestep refinement with an unchanged 5% bound and a tissue/contact iteration study. |
+| [surgical-liver-softbody](parity/surgical-liver-softbody/REPORT.md) | parity | surgical | Calibrate default PBD distance/volume gains against separate Newton VBD, FEBio and SOFA references at a fixed mesh and solver schedule. |
 | [sofa-scaling](performance/sofa-scaling/REPORT.md) | performance | endoluminal, surgical | i4h against SOFA throughput and frame rate versus parallel environments, aorta and gallbladder tissue. Charts in `figures/`. |
 
 ## Elsewhere
