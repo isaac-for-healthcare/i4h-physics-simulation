@@ -373,6 +373,59 @@ def test_lumen_candidate_overflow_uses_exact_scan():
     assert overflowed[2].overflow.numpy()[0] == 1 and brute[2].overflow.numpy()[0] == 0
 
 
+def capsule_gap(p, a, b, r0, r1, source_radius=0.05):
+    """``linear_edge``'s gap in numpy: distance to the tapered capsule's tangent point minus the free radius."""
+    axis = b - a
+    length = np.linalg.norm(axis)
+    projected = np.clip(np.dot(p - a, axis / length) / length, 0.0, 1.0)
+    t, dr = projected, r1 - r0
+    if abs(dr) < length - 1e-8:
+        t = np.clip(projected + dr * np.linalg.norm(p - (a + axis * projected)) / (length * np.sqrt(length**2 - dr**2)), 0.0, 1.0)
+    return np.linalg.norm(p - (a + axis * t)) - (r0 * (1.0 - t) + r1 * t - source_radius)
+
+
+@pytest.mark.parametrize("candidates", [False, True])
+def test_lumen_lane_search_finds_the_nearest_edge(candidates):
+    """Far more edges than search lanes: the lane reduction must pick the edge a serial argmin picks."""
+    rng = np.random.default_rng(7)
+    steps = rng.normal(size=(80, 3))
+    chain = np.cumsum(0.1 * steps / np.linalg.norm(steps, axis=1, keepdims=True), axis=0)
+    radii = rng.uniform(0.05, 0.12, len(chain))
+    edges = tuple((i, i + 1) for i in range(len(chain) - 1))
+    checked = 0
+    for node in rng.choice(len(chain), 24, replace=False):
+        offset = rng.normal(size=3)
+        p = chain[node] + 0.2 * offset / np.linalg.norm(offset)
+        gaps = np.array([capsule_gap(p, chain[i], chain[j], radii[i], radii[j]) for i, j in edges])
+        best, second = np.partition(gaps, 1)[:2]
+        if best <= 0.0 or second - best < 1e-4:  # inside the lumen, or a float tie
+            continue
+        i, j = edges[int(np.argmin(gaps))]
+        full = project((p,), chain, edges, radii, max_distance=1.0, candidates=candidates, capacity=128)
+        alone = project((p,), (chain[i], chain[j]), ((0, 1),), (radii[i], radii[j]), max_distance=1.0)
+        assert not np.allclose(full[0], p, atol=1e-6)
+        np.testing.assert_allclose(full[0], alone[0], atol=1e-6)
+        assert full[2].overflow.numpy()[0] == 0
+        checked += 1
+    assert checked >= 12
+
+
+def test_lumen_spline_to_linear_follows_prepare():
+    """spline is structural: a spline lumen switched to linear and recaptured runs the lane search."""
+    catheter = ((0.45, 0.18, 0.0), (0.75, 0.22, 0.0))
+    centreline = ((0.0, 0.0, 0.0), (0.5, 0.0, 0.0), (1.0, 0.15, 0.0), (1.4, 0.45, 0.0))
+    radii = (0.24, 0.22, 0.18, 0.15)
+    expected = project(catheter, centreline, EDGES4, radii)
+    scene, cath, tree = lumen_scene(catheter, centreline, EDGES4, radii)
+    lc = GraphContainment(scene, body="c", centreline="v", iterations=1, spline=True, two_way=False, open_root=False, candidates=False,
+                          max_distance=0.2, target_response=0.5, skin=0.04, source_max_delta=10.0, target_max_delta=10.0)
+    lc.spline = False
+    lc.prepare(scene)
+    wp.copy(scene.q_prev, scene.q)
+    lc.iteration(scene, 1.0 / 60.0, 0, 1)
+    np.testing.assert_allclose(scene.view(scene.q, cath).numpy()[0], expected[0], atol=1e-7)
+
+
 def test_lumen_rebuild_trips_on_combined_motion():
     dev = "cuda:0"
     catheter = wp.array((((0.0, 0.0, 0.0),),), dtype=wp.vec3, device=dev)  # (E, Pc) views

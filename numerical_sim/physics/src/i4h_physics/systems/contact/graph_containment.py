@@ -23,7 +23,9 @@ read through the tree's view, candidate slots hold body-local edge ids; the
 catheter radius is the sampled node radius from ``scene.radius`` (omniendo's per-world ``collision_radius``; a
 uniform rod gives the same value), tree radii are the tree nodes' ``scene.radius``; ``collision_enabled`` is the
 system's ``enabled``; a sample on an inactive catheter node returns early; the spline Newton loop runs
-``newton_iterations + 1`` evaluations instead of a fixed nine with a predicate (same arithmetic); ``overflow`` is
+``newton_iterations + 1`` evaluations instead of a fixed nine with a predicate (same arithmetic); the linear edge
+search runs on ``SEARCH_LANES`` threads per sample (``nearest_linear_edge``) and ``project_linear`` reduces the lanes
+to the smallest gap, ties to the lowest search index, the serial scan's winner; ``overflow`` is
 zeroed once per step (omniendo: per substep) so the observation sees any overflow of the step. The substep-start
 reference of both clamps is ``scene.q_prev`` (written by ``particles.predict``), omniendo's ``*_step_start``.
 The cache also records the ``max_distance`` and ``skin`` it was built with and rebuilds when a live edit changes
@@ -105,7 +107,8 @@ class GraphContainment(System):
         Pc, Pt, S = b.count, t.count, tree.edges.shape[1]
         self.Pc, self.Pt, self.S = Pc, Pt, S
         self.samples = n = Pc + EDGE_SAMPLES * (Pc - 1)
-        scene.check_memory({"candidates": E * n * self.capacity * 4, "samples": E * n * 24, "tree": E * Pt * 40, "source": E * Pc * 16})
+        scene.check_memory({"candidates": E * n * self.capacity * 4, "samples": E * n * 24, "tree": E * Pt * 40, "source": E * Pc * 16,
+                            "search lanes": E * n * SEARCH_LANES * 8})
         self.freeze("capacity")  # iterations is a launch count: recapture-safe
 
         def part(name, body):  # the body's (E, count) view
@@ -131,6 +134,9 @@ class GraphContainment(System):
         self.contact_depth = wp.zeros(E, dtype=wp.float32, device=dev)  # deepest gap of the last substep
         self.contact_count = wp.zeros(E, dtype=wp.int32, device=dev)  # samples pushed in the last substep
         self.overflow = wp.zeros(E, dtype=wp.int32, device=dev)  # 1 when a sample fell back to the exact scan this step
+        # Per-lane winners of nearest_linear_edge. Allocated even for a spline lumen: spline is structural, not frozen.
+        self.lane_gap = wp.zeros(E * n * SEARCH_LANES, dtype=wp.float32, device=dev)
+        self.lane_index = wp.zeros(E * n * SEARCH_LANES, dtype=wp.int32, device=dev)
         for name in ("interior_deadband", "interior_stiffness"):
             value = np.asarray(getattr(self, name), dtype=float)
             if not np.isfinite(value).all() or np.any((value < 0.0) | (value > 1.0)):
@@ -201,6 +207,12 @@ class GraphContainment(System):
                 common += [self.interior_deadband, self.interior_stiffness]
             common += [int(self.two_way), self.target_response, int(self.candidates), self.capacity, self.cand_idx, self.cand_count,
                        self.cand_overflow]
+            if not self.spline:
+                wp.launch(nearest_linear_edge, dim=(E, n, SEARCH_LANES),
+                          inputs=[self.q_cath, self.radius_cath, self.flags_cath, Pc, n, self.q_tree, self.radius_tree, self.edges,
+                                  self.S, int(self.candidates), self.capacity, self.cand_idx, self.cand_count, self.cand_overflow],
+                          outputs=[self.lane_gap, self.lane_index], device=dev)
+                common += [self.lane_gap, self.lane_index]
             wp.launch(project_spline if self.spline else project_linear, dim=(E, n), inputs=common,
                       outputs=[self.cath_corr, self.cath_count, self.tree_corr, self.tree_count, self.contact_depth, self.contact_count,
                                self.overflow],
@@ -445,6 +457,98 @@ def upstream_of_open_root(q_tree: wp.array2d(dtype=wp.vec3), env: wp.int32, root
     return False
 
 
+SEARCH_LANES = wp.constant(32)  # threads splitting one sample's edge scan in nearest_linear_edge
+
+
+@wp.func
+def linear_edge(q_tree: wp.array2d(dtype=wp.vec3), radius_tree: wp.array2d(dtype=wp.float32), env: wp.int32, edge: wp.vec2i,
+                point: wp.vec3, source_radius: float):
+    """``(valid, gap, t, free_radius, gradient)`` of a sample against one tapered capsule (omniendo :356-418)."""
+    a = q_tree[env, edge[0]]
+    b = q_tree[env, edge[1]]
+    axis = b - a
+    length = wp.length(axis)
+    valid = int(0)
+    gap = float(1.0e30)
+    t = float(0.0)
+    free_radius = float(0.0)
+    gradient = wp.vec3(0.0)
+    if length > 1.0e-8:
+        valid = 1
+        tangent = axis / length
+        projected = wp.clamp(wp.dot(point - a, tangent) / length, 0.0, 1.0)
+        radial_at_projection = point - (a + axis * projected)
+        radial_length = wp.length(radial_at_projection)
+        r0 = radius_tree[env, edge[0]]
+        r1 = radius_tree[env, edge[1]]
+        dr = r1 - r0
+        t = projected
+        if wp.abs(dr) < length - 1.0e-8:
+            denominator = length * wp.sqrt(wp.max(length * length - dr * dr, 1.0e-12))
+            t = wp.clamp(projected + dr * radial_length / denominator, 0.0, 1.0)
+        closest = a + axis * t
+        delta = point - closest
+        distance = wp.length(delta)
+        radius = r0 * (1.0 - t) + r1 * t
+        gap = distance - (radius - source_radius)
+        radial = wp.vec3(1.0, 0.0, 0.0)
+        if distance > 1.0e-8:
+            radial = delta / distance
+        gradient = radial - tangent * (dr / length)
+        gradient_length = wp.length(gradient)
+        if gradient_length > 1.0e-8:
+            gradient = gradient / gradient_length
+        free_radius = wp.max(radius - source_radius, 0.0)
+    return valid, gap, t, free_radius, gradient
+
+
+@wp.kernel
+def nearest_linear_edge(
+    q_cath: wp.array2d(dtype=wp.vec3),
+    radius_cath: wp.array2d(dtype=wp.float32),
+    flags_cath: wp.array2d(dtype=wp.int32),
+    Pc: wp.int32,
+    samples: wp.int32,
+    q_tree: wp.array2d(dtype=wp.vec3),
+    radius_tree: wp.array2d(dtype=wp.float32),
+    edges: wp.array(dtype=wp.vec2i),
+    S: wp.int32,
+    use_candidates: wp.int32,
+    capacity: wp.int32,
+    cand_idx: wp.array(dtype=wp.int32),
+    cand_count: wp.array(dtype=wp.int32),
+    cand_overflow: wp.array(dtype=wp.int32),
+    lane_gap: wp.array(dtype=wp.float32),
+    lane_index: wp.array(dtype=wp.int32),
+):
+    """The search of project_linear split over SEARCH_LANES threads per sample: each lane keeps the first search
+    position of its smallest gap; project_linear takes the smallest gap over the lanes, ties to the lowest position,
+    which is the serial scan's ``gap < best_gap`` winner."""
+    env, local, lane = wp.tid()
+    sample = env * samples + local
+    slot = sample * SEARCH_LANES + lane
+    best_gap = float(1.0e30)
+    best_index = int(-1)
+    la, lb, source_t = sample_anchor(Pc, local)
+    if (flags_cath[env, la] & ACTIVE) != 0 and (flags_cath[env, lb] & ACTIVE) != 0:
+        point = q_cath[env, la] * (1.0 - source_t) + q_cath[env, lb] * source_t
+        source_radius = radius_cath[env, la] * (1.0 - source_t) + radius_cath[env, lb] * source_t
+        search_count = S
+        cached = use_candidates != 0 and cand_overflow[sample] == 0
+        if cached:
+            search_count = cand_count[sample]
+        for search_index in range(lane, search_count, SEARCH_LANES):
+            e = search_index
+            if cached:
+                e = cand_idx[sample * capacity + search_index]
+            valid, gap, t, free_radius, gradient = linear_edge(q_tree, radius_tree, env, edges[e], point, source_radius)
+            if valid != 0 and gap < best_gap:
+                best_gap = gap
+                best_index = search_index
+    lane_gap[slot] = best_gap
+    lane_index[slot] = best_index
+
+
 # Ported from omniendo kernels_xcath_centerline.py:299-480 (project_packed_linear_centerline_containment). Edits:
 # (env, sample) prologue on body slices; catheter radius sampled from the nodes; inactive catheter nodes skipped;
 # ``collision_enabled`` dropped; ``two_way`` a Python int.
@@ -474,6 +578,8 @@ def project_linear(
     cand_idx: wp.array(dtype=wp.int32),
     cand_count: wp.array(dtype=wp.int32),
     cand_overflow: wp.array(dtype=wp.int32),
+    lane_gap: wp.array(dtype=wp.float32),
+    lane_index: wp.array(dtype=wp.int32),
     cath_corr: wp.array(dtype=wp.vec3),
     cath_count: wp.array(dtype=wp.float32),
     tree_corr: wp.array(dtype=wp.vec3),
@@ -496,56 +602,25 @@ def project_linear(
     if upstream_of_open_root(q_tree, env, root, root_neighbor, point):
         return
 
-    best_free_radius = float(0.0)
+    if use_candidates != 0 and cand_overflow[sample] != 0:
+        wp.atomic_max(overflow, env, 1)  # this sample fell back to the exact scan
     best_gap = float(1.0e30)
-    best_edge = int(-1)
+    best_index = int(-1)
+    for lane in range(SEARCH_LANES):
+        slot = sample * SEARCH_LANES + lane
+        lane_best = lane_index[slot]
+        if lane_best >= 0 and (lane_gap[slot] < best_gap or (lane_gap[slot] == best_gap and lane_best < best_index)):
+            best_gap = lane_gap[slot]
+            best_index = lane_best
+    best_edge = best_index
+    if best_index >= 0 and use_candidates != 0 and cand_overflow[sample] == 0:
+        best_edge = cand_idx[sample * capacity + best_index]
+    best_free_radius = float(0.0)
     best_t = float(0.0)
     best_gradient = wp.vec3(0.0)
-    search_count = S
-    cached = use_candidates != 0 and cand_overflow[sample] == 0
-    if cached:
-        search_count = cand_count[sample]
-    elif use_candidates != 0:
-        wp.atomic_max(overflow, env, 1)  # this sample fell back to the exact scan
-    for search_index in range(search_count):
-        e = search_index
-        if cached:
-            e = cand_idx[sample * capacity + search_index]
-        edge = edges[e]
-        a = q_tree[env, edge[0]]
-        b = q_tree[env, edge[1]]
-        axis = b - a
-        length = wp.length(axis)
-        if length > 1.0e-8:
-            tangent = axis / length
-            projected = wp.clamp(wp.dot(point - a, tangent) / length, 0.0, 1.0)
-            radial_at_projection = point - (a + axis * projected)
-            radial_length = wp.length(radial_at_projection)
-            r0 = radius_tree[env, edge[0]]
-            r1 = radius_tree[env, edge[1]]
-            dr = r1 - r0
-            t = projected
-            if wp.abs(dr) < length - 1.0e-8:
-                denominator = length * wp.sqrt(wp.max(length * length - dr * dr, 1.0e-12))
-                t = wp.clamp(projected + dr * radial_length / denominator, 0.0, 1.0)
-            closest = a + axis * t
-            delta = point - closest
-            distance = wp.length(delta)
-            radius = r0 * (1.0 - t) + r1 * t
-            gap = distance - (radius - source_radius)
-            if gap < best_gap:
-                radial = wp.vec3(1.0, 0.0, 0.0)
-                if distance > 1.0e-8:
-                    radial = delta / distance
-                gradient = radial - tangent * (dr / length)
-                gradient_length = wp.length(gradient)
-                if gradient_length > 1.0e-8:
-                    gradient = gradient / gradient_length
-                best_free_radius = wp.max(radius - source_radius, 0.0)
-                best_gap = gap
-                best_edge = e
-                best_t = t
-                best_gradient = gradient
+    if best_edge >= 0:
+        valid, best_gap, best_t, best_free_radius, best_gradient = linear_edge(q_tree, radius_tree, env, edges[best_edge], point,
+                                                                              source_radius)
 
     if best_edge < 0 or best_gap > max_distance[env]:
         return

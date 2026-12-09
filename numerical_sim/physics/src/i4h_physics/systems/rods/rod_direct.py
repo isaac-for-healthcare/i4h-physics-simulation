@@ -10,9 +10,10 @@ positions are a ``Body`` in ``scene.q``: ``scene.q`` plays omniendo's ``predicte
 ``damping`` factor is omniendo's ``1 - linear_damping``), so ``_warp_predict_positions_batched``
 and ``_warp_integrate_positions_batched`` are not ported. This system owns the rotational state
 (``frame``, ``frame_pred``, ``omega``, one node frame per node) and the solver scratch. One
-constraint projection per ``iteration``, five launches: edge constraints + Jacobian + right-hand
-side, block assembly, Thomas sweep (one thread per env: 72% of the aorta step, a serial
-191-edge recurrence), corrections, self-clearing apply. omniendo ran exactly one projection per
+constraint projection per ``iteration``: edge constraints + Jacobian + right-hand side, block
+assembly, Thomas sweep (one thread per env: 72% of the aorta step, a serial 191-edge recurrence;
+``solve: cr`` replaces this one launch with block cyclic reduction from ``rod_cr_kernels``, one thread
+per row and about ``2 log2(edges)`` launches), corrections, self-clearing apply. omniendo ran exactly one projection per
 substep, so ``substeps: 8, iterations: 1`` reproduces its numerics. Compliance depends on the live
 stiffness and the substep dt, so it is recomputed on the first substep of every step, inside the
 graph (measured 0.004 ms, not worth moving). Inactive nodes (``scene.flags``) hold their position
@@ -38,6 +39,7 @@ import numpy as np
 import warp as wp
 from i4h_physics.scene import restore_variant_rows
 from i4h_physics.systems.base import System
+from i4h_physics.systems.rods.rod_cr_kernels import cr_solve
 from i4h_physics.systems.rods.rod_direct_kernels import (
     apply_corrections,
     assemble_jmjt,
@@ -60,8 +62,9 @@ class RodDirect(System):
     twist: float = 1.0  # live, per env: twist stiffness factor
     angular_damping: float = 0.01  # live, per env: omega *= (1 - d) per substep (omniendo angular_damping)
     inertia: str = "unit"  # structural: unit (omniendo: identity rotational inertia) or physical (each node's cylinder)
+    solve: str = "thomas"  # structural: thomas (one thread per env) or cr (block cyclic reduction, one thread per row)
 
-    structural = System.structural + ("inertia",)
+    structural = System.structural + ("inertia", "solve")
 
     @classmethod
     def declare_storage(cls, authoring, declarations, spec, records):
@@ -90,6 +93,7 @@ class RodDirect(System):
             "dofs": ne * 6 * 4 * 4,
             "blocks": ne * 36 * 4 * 4,
             "corrections": n * 12 * 2 + ne * 12,
+            "cyclic reduction": ne * (36 * 3 + 6 * 2) * 4 if self.solve == "cr" else 0,
         })
         self.variant = b.variant  # (E,) int32, shared by the body's systems
         from i4h_physics.rod_storage import DIRECT_LIVE, bind_rod
@@ -117,7 +121,11 @@ class RodDirect(System):
         if self.inertia not in ("unit", "physical"):
             raise ValueError(f"rod_direct.inertia must be 'unit' or 'physical', got {self.inertia!r}")
         self.inv_inertia = wp.zeros(n if self.inertia == "physical" else 1, dtype=wp.mat33, device=dev)  # world, per node
-        self.freeze("inertia", "id", "P", "Ed", "frame_count", "bend_count")
+        if self.solve not in ("thomas", "cr"):
+            raise ValueError(f"rod_direct.solve must be 'thomas' or 'cr', got {self.solve!r}")
+        if self.solve == "cr":  # (lower, diagonal, upper, right-hand side, scaled solution), reduced in place
+            self.cr_buffers = (f32(ne * 36), f32(ne * 36), f32(ne * 36), f32(ne * 6), f32(ne * 6))
+        self.freeze("inertia", "solve", "id", "P", "Ed", "frame_count", "bend_count")
 
     def prepare(self, scene):
         scene.storage.check()
@@ -163,9 +171,12 @@ class RodDirect(System):
                   inputs=[self.edge_w, self.jacobian_rot, self.compliance, self.inv_mass_q, self.variant, Ed, physical,
                           self.inv_inertia, P],
                   outputs=[self.diag_blocks, self.offdiag_blocks], device=dev)
-        wp.launch(thomas, dim=E,  # one thread per env: a serial sweep over the rod's edges
-                  inputs=[self.diag_blocks, self.offdiag_blocks, self.rhs, Ed],
-                  outputs=[self.c_blocks, self.delta_lambda], device=dev)
+        if self.solve == "cr":
+            cr_solve(self.diag_blocks, self.offdiag_blocks, self.rhs, E, Ed, self.cr_buffers, self.delta_lambda, dev)
+        else:
+            wp.launch(thomas, dim=E,  # one thread per env: a serial sweep over the rod's edges
+                      inputs=[self.diag_blocks, self.offdiag_blocks, self.rhs, Ed],
+                      outputs=[self.c_blocks, self.delta_lambda], device=dev)
         wp.launch(compute_corrections, dim=(E, Ed),
                   inputs=[self.edge_w, self.inv_mass_q, self.variant, self.jacobian_rot, self.delta_lambda, first, P, Ed,
                           physical, self.inv_inertia],
