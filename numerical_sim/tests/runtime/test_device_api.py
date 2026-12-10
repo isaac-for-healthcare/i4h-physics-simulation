@@ -85,9 +85,9 @@ def test_passive_tip_and_masked_reset(device, captured, record_property):
         cx, cy, c0 = np.linalg.lstsq(a, np.sum(tail[:,:2]**2, axis=1), rcond=None)[0]
         radius = math.sqrt(c0 + cx*cx + cy*cy)
         assert abs(radius / d.passive_tip.radius - 1) <= .05
-    runtime[c.name].command([[.1,.2,0],[0,0,0]])
-    runtime[w.name].command([[.2,.1],[0,0]])
-    for _ in range(10):
+    runtime[c.name].command([[.1,.8,0],[0,0,0]])
+    runtime[w.name].command([[.2,.8],[0,0]])
+    for _ in range(240):
         sim.step()
     runtime[c.name].command([[0,0,0],[0,0,0]])
     runtime[w.name].command([[0,0],[0,0]])
