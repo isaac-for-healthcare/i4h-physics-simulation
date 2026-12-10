@@ -129,7 +129,7 @@ class DeviceDefinition:
         control = dict(type="catheter_control", id=self.name + "_control", rod=rod["id"],
                        track_length=self.track_length, rates=(self.insertion_rate, self.rotation_rate, 0.0),
                        lower=(-1e9, -1e9, 0.0), upper=(1e9, 1e9, 0.0),
-                       distal_free_nodes=self.nodes - 1)
+                       guide_tip=True)
         return asset, rod, control
 
 

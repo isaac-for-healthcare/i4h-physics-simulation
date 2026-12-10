@@ -132,3 +132,17 @@ def test_passive_tip_and_masked_reset(device, captured, record_property):
         np.testing.assert_array_equal(runtime[d.name].q.numpy()[1], before[d.name][1])
     sim.prepare()
     sim.step()
+
+
+def test_typed_introducer_guides_tip_while_inside():
+    from dataclasses import replace
+
+    d = replace(definition(passive=True), track_length=.2)
+    runtime = DeviceAssembly((d,)).build(device="cpu", envs=2)
+    assert np.abs(runtime[d.name].q.numpy()[:,-1,1]).min() > .001
+    runtime.sim.prepare()
+    runtime.sim.step()
+    # The guide is an external load: material curvature persists but placement
+    # inside it must be straight, including the distal passive tip.
+    np.testing.assert_allclose(runtime[d.name].q.numpy()[:,:,1:],0,atol=2e-7)
+    assert np.linalg.norm(runtime[d.name].control.rod.rest_darboux.numpy()) > 0

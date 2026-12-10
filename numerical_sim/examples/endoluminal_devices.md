@@ -52,7 +52,9 @@ original midpoint constraint, scalar compliance and arithmetic by default.
 
 Passive tip angle and radius determine the distal material rest shape; `plane`
 is the initial world bend direction, perpendicular to the shaft. Zero active
-steering retains that rest shape. A guidewire exposes insertion/rotation only.
+steering retains that rest shape. An introducer can straighten its placement
+while it is inside the guide; the passive material curvature remains stored.
+A guidewire exposes insertion/rotation only.
 A catheter adds active steering over `steering_edges`. Commands are normalized
 rates in [-1,1], scaled by the definition's SI rate fields. Startup/reset frames
 and preferred curvature belong to the same device; normal stepping does not
