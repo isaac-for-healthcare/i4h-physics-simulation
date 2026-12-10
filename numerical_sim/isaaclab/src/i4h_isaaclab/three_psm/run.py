@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 
 
-def main(argv=None, *, view_loop=None):
+def main(argv=None, *, view_loop=None, input_factory=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, help='scene YAML (base anatomy case and catalog tool IDs)')
     parser.add_argument('--data', type=Path)
@@ -33,6 +33,8 @@ def main(argv=None, *, view_loop=None):
         parser.error('headless execution requires --steps > 0')
     if args.render in ('lab', 'kit') and args.headless:
         parser.error('--render lab/kit is interactive; use --render none for headless execution')
+    if input_factory is not None and (args.render == 'none' or args.headless or args.num_envs != 1):
+        parser.error('device input requires an interactive viewer and one environment')
     if args.data:
         os.environ['I4H_DATA'] = str(args.data.expanduser().resolve())
     if args.render == 'kit':
@@ -40,11 +42,11 @@ def main(argv=None, *, view_loop=None):
         # before any pip-installed USD package can enter the process.
         from isaaclab.app.sim_launcher import launch_simulation
         with launch_simulation({}, {'visualizer':['kit'], 'device':args.device}):
-            return execute(args, view_loop=view_loop)
-    return execute(args, view_loop=view_loop)
+            return execute(args, view_loop=view_loop, input_factory=input_factory)
+    return execute(args, view_loop=view_loop, input_factory=input_factory)
 
 
-def execute(args, *, view_loop=None):
+def execute(args, *, view_loop=None, input_factory=None):
     import torch
     import warp as wp
     from isaaclab.app.sim_launcher import launch_simulation
@@ -69,16 +71,22 @@ def execute(args, *, view_loop=None):
     with launch_simulation(cfg, {'visualizer':[visualizer],
                                  'device':args.device}):
         env = ThreePSMEnv(cfg)
+        controller = None
         try:
             env.reset()
+            if input_factory is not None:
+                controller = input_factory(env)
             if args.render == 'kit':
                 from .kit_viewer import view_loop as kit_view_loop
-                result = kit_view_loop(env, args)
+                result = kit_view_loop(env, args, controller=controller)
             elif args.render == 'lab':
                 from .lab_viewer import view_loop as lab_view_loop
-                result = lab_view_loop(env, args)
+                result = lab_view_loop(env, args, controller=controller)
             elif args.render == 'slang':
-                result = view_loop(env, args, case)
+                if controller is None:
+                    result = view_loop(env, args, case)
+                else:
+                    result = view_loop(env, args, case, controller=controller)
             else:
                 for _ in range(args.steps):
                     env.step(torch.zeros((env.num_envs, 24), device=env.device))
@@ -91,7 +99,11 @@ def execute(args, *, view_loop=None):
             print('THREE_PSM_RESULT', json.dumps(result), flush=True)
             return result
         finally:
-            env.close()
+            try:
+                if controller is not None:
+                    controller.close()
+            finally:
+                env.close()
 
 
 if __name__ == '__main__':

@@ -15,7 +15,7 @@ from isaaclab.utils import configclass
 from isaaclab.utils.math import matrix_from_quat, quat_apply, quat_from_angle_axis, quat_mul
 from isaaclab_newton.physics import NewtonCfg
 
-from .config import AXES, MOUNT_OFFSET, NAMES
+from .config import AXES, MOUNT_OFFSET, NAMES, TRANSLATION_SPEED
 
 
 class ToolAction(ActionTerm):
@@ -38,7 +38,7 @@ class ToolAction(ActionTerm):
         env.command_action[:] = actions.clamp(-1, 1)
         rows = env.command_action.reshape(env.num_envs, 3, 8)
         velocity = rows[..., :3]
-        env.target_tcp += velocity / velocity.norm(dim=-1, keepdim=True).clamp_min(1.) * (.04 * env.step_dt)
+        env.target_tcp += velocity / velocity.norm(dim=-1, keepdim=True).clamp_min(1.) * (TRANSLATION_SPEED * env.step_dt)
         env.target_tcp[:] = env.target_tcp.clamp(env.home_tcp - .20, env.home_tcp + .20)
         angular = rows[..., 3:6]
         speed = angular.norm(dim=-1)

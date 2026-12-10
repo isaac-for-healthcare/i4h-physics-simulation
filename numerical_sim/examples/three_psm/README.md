@@ -37,6 +37,37 @@ is hidden in this view; contact still uses its full shell.
 For Slang, install the standalone bridge with its Slang dependencies and run
 `python examples/three_psm/run.py --config examples/three_psm/scene.yaml`.
 
+## MiniMou control
+
+With the standalone bridge and Follou SDK installed in the Lab environment, use
+the bridge entry point with any viewer (`lab`, `kit` or `slang`):
+
+```bash
+python -m i4h_isaaclab_standalone.three_psm --input minimou --render lab \
+  --config examples/three_psm/scene.yaml
+```
+
+One MiniMou controls the selected arm. Select an arm in the viewer (Slang also
+accepts **1/2/3**); other arms hold position and grip. Device translation and
+rotation drive the robot, and squeezing closes the selected grasper. For the
+hook, release fully after selecting it, then squeeze to energise; release stops
+energy. **Pause device / recenter** in Lab/Kit, or **Space** in Slang, lets you
+reposition the device. Resuming, switching arms, resetting or recovering tracking
+re-anchors the pose without a jump.
+
+Use `--follou-device-index 1` for another device, `--motion-gain 0.5` for smaller
+movements, or `--no-device-rotation` to keep orientation fixed. `--axis-map x,-z,y`
+is the default mapping after the device adapter's X mirror.
+
+Force feedback is off by default. `--haptics` enables the existing servo,
+conditioning, stale-sample cutoff and shutdown zeroing, with a 0.5 N ceiling
+(`--max-force-n` can lower it) and `--force-gain 0.01` N per simulation force unit.
+It is independent of one-way robot coupling. This mapping is not calibrated for
+the three-arm anatomy; physical-device operation and force direction still need
+hardware verification. Device control requires one environment and a visible
+viewer. The native Lab/Kit commands above retain no standalone dependency unless
+you launch through this optional device bridge.
+
 The included [scene.yaml](scene.yaml) uses life-size medium anatomy. For the GTC
 ultra bundle, prepare a separate copy first:
 
