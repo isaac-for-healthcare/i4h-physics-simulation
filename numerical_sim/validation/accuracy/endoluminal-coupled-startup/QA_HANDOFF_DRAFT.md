@@ -9,7 +9,9 @@ scene units (0.5% of catheter radius); 1e-6 was a numerical test choice, not a
 demonstrated physical requirement. Clearance remains 1e-6 and edge error 1%.
 Full-speed corrected-startup CPU reruns still fail: 4 passes at frame 912 and
 8 passes at 988 on edge length; 16 passes at 989 on edge length and vessel;
-32 passes at 990 on vessel residual (7.161982e-4). The 64-pass rerun is pending.
+32 passes at 990 on vessel residual (7.161982e-4); 64 passes at frame 987 on
+vessel residual (5.594883e-4) with edge error 0.533867% and passing clearance.
+All five CPU budgets fail before reaching the full insertion limits.
 See results/vessel-1e-4/summary.json for completed rows. The stricter-tolerance
 results below remain historical evidence, not the current acceptance verdict.
 

@@ -23,9 +23,12 @@ preserved separately.
 | 8 | 988 | 8.233294 | 1.283038% | 1.630187e-5 | Edge length |
 | 16 | 989 | 8.241627 | 2.139121% | 6.462820e-4 | Edge length, vessel |
 | 32 | 990 | 8.249960 | 0.968552% | 7.161982e-4 | Vessel |
+| 64 | 987 | 8.224960 | 0.533867% | 5.594883e-4 | Vessel |
 
-The 64-pass CPU rerun is still in progress at this update; no pass or failure is
-claimed for it yet. All completed rows retain passing wire clearance. The
+All five CPU candidates fail before reaching their 9.55/10.55 insertion caps;
+all retain passing wire clearance through their failed frame. At 64 passes the
+vessel residual is 5.59 times the new limit, with edge error still below 1%.
+The
 4-pass CPU numerical measurements exactly match the earlier run over its first
 127 frames when gates are excluded: the change affects acceptance, not physics.
 The archived overlapping negative control still fails under 1e-4. CUDA was
@@ -35,7 +38,7 @@ acceptance is claimed at the new tolerance. The separate CPU budgets run
 concurrently for accuracy, without a timing claim.
 
 The larger tolerance removes the earlier small-residual failures but does not
-make the completed insertion candidates pass. The 41 existing focused
+make any tested CPU insertion candidate pass. The 41 existing focused
 regression tests below passed before this test-only tolerance update and were
 not repeated; the updated qualification script's lint checks pass.
 

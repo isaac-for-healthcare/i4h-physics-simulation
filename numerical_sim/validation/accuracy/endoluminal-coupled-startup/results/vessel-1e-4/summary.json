@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T14:40:56.005251+00:00",
+  "generated_at": "2026-12-10T14:43:13.844712+00:00",
   "base_commit": "8ac720397b143b0289a7ca67c94ac03c1b6266af",
   "local_changes_under_test": true,
   "case_sha256": {
@@ -17,6 +17,82 @@
   },
   "note": "Local retracted startup, not the unmodified remote PR head. Default insertion actions are [0.1, 0.4]; full keyboard speed is [1, 1]. Only completed rows are included. Historical overlap is selected by original_startup=true. No timing acceptance is inferred from these concurrent CPU/GPU accuracy runs.",
   "rows": [
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "original_startup": false,
+      "command": "both",
+      "passes": 64,
+      "insertion_actions": [
+        1.0,
+        1.0
+      ],
+      "final_targets": {
+        "catheter": [
+          [
+            8.224960327148438,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "guidewire": [
+          [
+            8.224960327148438,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "stretch_model": "director",
+      "requested_frames": 1500,
+      "completed_frames": 987,
+      "accepted": false,
+      "vessel_limit": 0.0001,
+      "raw_file": "cpu-full-insertion-64.json.gz",
+      "raw_sha256": "232cc5a108a896903f417228c73ac4c13a77a5e62daaa79a67fad7fe433c4b5e",
+      "maximum_edge_error": 0.0053386688232421875,
+      "maximum_clearance_excess": -0.006477278315211435,
+      "maximum_vessel_residual": 0.0005594883114099503,
+      "first_failed_frame": 987,
+      "last_frame": {
+        "frame": 987,
+        "maximum_clearance_distance": 0.00022821581907181957,
+        "clearance_excess": -0.006771783465672443,
+        "worst_clearance_location": [
+          0,
+          190
+        ],
+        "peak_edge_error": 0.0053386688232421875,
+        "vessel_residual": [
+          [
+            0.0005594883114099503,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gates": {
+          "clearance": true,
+          "strain": true,
+          "vessel": false
+        }
+      }
+    },
     {
       "case": "aorta_static_guidewire",
       "device": "cpu",
