@@ -1,0 +1,13 @@
+{
+  "base_commit": "5cc2dfea70230e367b42b3a37433dcb42a55475e",
+  "local_changes_under_test": true,
+  "sha256": {
+    "tests/packages/test_guidewire_containment.py": "a01ccca9017e10b0d54d2a06fa72c4236088a663f3f190cdfee96ad3b4bc54c8",
+    "validation/accuracy/endoluminal-coupled-startup/qualify.py": "9c4278effe76423e884230ac1ab4572638d1f9ff1526a0cff24509366a9b69de"
+  },
+  "command": "I4H_DATA=\"$PWD/data\" .venv/bin/python -m pytest tests/packages/test_guidewire_containment.py tests/runtime/test_guidewire_cases.py -q --junitxml=.tmp_tests/pr84-review/focused-regression.xml",
+  "passed": 43,
+  "failed": 0,
+  "skipped": 0,
+  "warnings": 80
+}
