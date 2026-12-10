@@ -13,7 +13,8 @@ and ``_warp_integrate_positions_batched`` are not ported. This system owns the r
 constraint projection per ``iteration``: edge constraints + Jacobian + right-hand side, block
 assembly, Thomas sweep (one thread per env: 72% of the aorta step, a serial 191-edge recurrence;
 ``solve: cr`` replaces this one launch with block cyclic reduction from ``rod_cr_kernels``, one thread
-per row and about ``2 log2(edges)`` launches), corrections, self-clearing apply. omniendo ran exactly one projection per
+per row and, on CUDA with two or more envs, one launch: a thread block per env, ``2 log2(edges)`` levels apart by a
+barrier), corrections, self-clearing apply. omniendo ran exactly one projection per
 substep, so ``substeps: 8, iterations: 1`` reproduces its numerics. Compliance depends on the live
 stiffness and the substep dt, so it is recomputed on the first substep of every step, inside the
 graph (measured 0.004 ms, not worth moving). Inactive nodes (``scene.flags``) hold their position
