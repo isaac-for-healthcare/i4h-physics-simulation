@@ -1,0 +1,50 @@
+[
+  {
+    "row": "probe: reaction == ToolForce (gain 1, uncapped)",
+    "value": "0.00e+00 N",
+    "pass": true,
+    "development": "<1e-6 N"
+  },
+  {
+    "row": "probe: sustained downward contact at dt and dt / 2",
+    "value": "[-5.656000137329102, -5.288000106811523] N",
+    "pass": true,
+    "development": "about -2.9, -1.6 N"
+  },
+  {
+    "row": "probe: holder gives way by |f_z| / ke (within 10%)",
+    "value": "[0.00570000009611249, 0.0052999998442828655] m",
+    "pass": true,
+    "development": "about 2.9e-3, 1.6e-3 m"
+  },
+  {
+    "row": "probe: sphere contact moment about the root < 0.2 r |f|",
+    "value": "[0.005100000184029341, 0.005200000014156103] N m",
+    "pass": true,
+    "development": "about 4e-3, 1e-3 N m"
+  },
+  {
+    "row": "probe: normal reaction (last-second mean) change at dt / 2 <= 5%",
+    "value": "[0.019999999552965164, 0.014000000432133675]",
+    "pass": true,
+    "development": "0.053, 0.045"
+  },
+  {
+    "row": "catheter: hold == weight of the free nodes (within 2%)",
+    "value": "[-1.8625999689102173, -1.8625999689102173] N",
+    "pass": true,
+    "development": "-1.8639 N"
+  },
+  {
+    "row": "catheter: holder gives way by weight / ke (within 10%)",
+    "value": "[0.0018599999602884054, 0.0018599999602884054] m",
+    "pass": true,
+    "development": "0.00186 m"
+  },
+  {
+    "row": "catheter: hold change at dt / 2 <= 5%",
+    "value": "[0.0031999999191612005, 0.003800000064074993]",
+    "pass": true,
+    "development": "0.0032, 0.0038"
+  }
+]

@@ -12,15 +12,14 @@ Scenarios, two worlds each (world 1 translated and turned 90 degrees about z):
   tissue, ``tet.model: xpbd``), 1 cm beside its centre of mass, one_way and two_way, at dt and at dt / 2.
 - ``catheter``: a holder on the same slide carries the driver of a horizontal 20-node rod_direct catheter under gravity.
 
-Printed per row: the value, the check and the development value (2026-10-06, RTX PRO 6000; not a qualification).
+Printed per row: the value, the check and a historical development value (2026-10-06; not an acceptance target).
 
-Known at development:
-- with two_worlds' default PBD tissue the probe's reaction changed by ~0.8 at dt / 2 (its per-iteration stiffness
-  factors depend on the time step), so the scene uses XPBD tissue (converged: its settled sag agrees within 0.3% over
-  dt, substeps and iterations) and frictionless contact (a frictional stick has no unique equilibrium);
-- the probe's normal reaction then changes by 5.3% and 4.5% at dt / 2 (env 0 marginally over the bound) and the full
-  vector by 13% and 8%: the lateral part comes from the PBD contact projection on the coarse 2 cm mesh (more contact
-  iterations or a finer block did not converge it further). The coupling itself is exact: reaction == ToolForce.
+NVBug 6952732: consistent-Jacobi XPBD removes the excess sag that the original probe placement relied on.
+The probe slide target is now 0.15 m (previously 0.14 m), maintaining loaded contact at both timesteps.
+Tissue and contact are solved together on all 128 iterations of each of four substeps; a 32/3 schedule is
+under-converged even after settling. The normal-force refinement bound remains 5%, and contact must persist
+throughout both averaging windows. These are qualification settings, not production scene defaults.
+See validation/parity/coupled-probe-xpbd/REPORT.md for the original failure and convergence study.
 """
 
 from __future__ import annotations
@@ -36,8 +35,9 @@ import warp as wp
 ENV_XFORMS = [((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0)),
               ((1.0, 0.5, 0.0), (0.0, 0.0, float(np.sin(np.pi / 4)), float(np.cos(np.pi / 4))))]
 KE = 1000.0
-SPRING, VOLUME = 1000.0, 1.0e10  # the XPBD block: N/m per edge, N/m^5 per tet; hanging, its bottom settles near z 0
-ITERATIONS = 32  # converged Jacobi XPBD: the settled sag agrees within 0.3% over dt, substeps and iterations
+SPRING, VOLUME = 1000.0, 1.0e10  # XPBD block: N/m per edge, N/m^5 per tet
+ITERATIONS = 128  # qualification budget: contact is interleaved with every tissue sweep
+PROBE_TARGET = 0.15  # 1 cm above the legacy target; loads the corrected, less-sagging XPBD block
 
 
 def build(cfg, holder_z, target, mounts_for, mode):
@@ -77,7 +77,7 @@ def build(cfg, holder_z, target, mounts_for, mode):
     return systems, model, state, control, CoupledSolver(model, newton.solvers.SolverMuJoCo(model), ours, mounts)
 
 
-def run(setup, dt, seconds, average=0.0):
+def run(setup, dt, seconds, average=0.0, contact_counts=None):
     """Step ``seconds``; the pending reaction (force, torque) averaged over the last ``average`` seconds is returned
     too (a settled contact still chatters frame to frame)."""
     systems, model, state, control, coupled = setup
@@ -90,6 +90,8 @@ def run(setup, dt, seconds, average=0.0):
             group = coupled.mounts.groups[0]
             sample = np.concatenate([group.force.numpy()[:, 0], group.torque.numpy()[:, 0]], axis=1)
             total = sample if total is None else total + sample
+            if contact_counts is not None:
+                contact_counts.append(by_type(systems, "ToolForce").count.numpy()[:, 0].copy())
     wp.synchronize()
     return systems, model, state, coupled, (None if total is None else total / tail)
 
@@ -103,12 +105,13 @@ def probe_case(dt):
 
     cfg = copy.deepcopy(read_case("two_worlds"))
     cfg["sim"].update(cuda_graph=False, dt=dt, iterations=ITERATIONS)
-    # XPBD tissue (tet.model: xpbd): its stiffness does not depend on dt, so the refinement row tests the coupling.
+    # Compliance-based tissue; finite-iteration tissue/contact error is still part of the refinement measurement.
     cfg["assets"] = {"block": dict(cfg["assets"]["block"], parts={"block": {"spring": SPRING, "volume": VOLUME}})}
     keep = ("particles", "tet", "surface", "instrument_control", "instrument_contact", "tool_force")
     # Frictionless contact: a frictional stick has no unique equilibrium (where it sticks depends on the path), so the
     # refinement row would measure stick-slip history rather than the coupling.
-    tweak = {"tet": {"model": "xpbd"}, "instrument_contact": {"static_friction": 0.0, "kinetic_friction": 0.0}}
+    tweak = {"tet": {"model": "xpbd"},
+             "instrument_contact": {"static_friction": 0.0, "kinetic_friction": 0.0, "iterations": ITERATIONS}}
     cfg["systems"] = [dict(s, **tweak.get(s["type"], {})) for s in cfg["systems"] if s["type"] in keep]
     return cfg
 
@@ -124,13 +127,28 @@ def catheter_case(dt):
 
 def probe(dt, mode):
     offset = ((0.01, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))
-    setup = build(probe_case(dt), -0.1, 0.14, lambda scene: {"probe": {"body": "holder", "offset": offset}}, mode)
-    systems, model, state, coupled, mean = run(setup, dt, 4.0, average=1.0)  # the block settles, the probe lifts into it
+    setup = build(probe_case(dt), -0.1, PROBE_TARGET, lambda scene: {"probe": {"body": "holder", "offset": offset}}, mode)
+    contact_counts = []
+    systems, model, state, coupled, mean = run(setup, dt, 4.0, average=1.0, contact_counts=contact_counts)
     group = coupled.mounts.groups[0]
     bodies = group.body.numpy()[:, 0]
     return {"z": state.body_q.numpy()[bodies, 2], "force": group.force.numpy()[:, 0].copy(),
             "torque": group.torque.numpy()[:, 0].copy(), "tool": by_type(systems, "ToolForce").force.numpy()[:, 0].copy(),
-            "mean_force": mean[:, :3]}
+            "mean_force": mean[:, :3], "contact_fraction": np.mean(np.asarray(contact_counts) > 0, axis=0)}
+
+
+def probe_refinement(two, half):
+    """An unloaded/non-finite probe cannot qualify a relative force comparison."""
+    mean, mean_half = two["mean_force"], half["mean_force"]
+    loaded = (np.isfinite(mean).all() and np.isfinite(mean_half).all()
+              and (mean[:, 2] < 0.0).all() and (mean_half[:, 2] < 0.0).all()
+              and (two["contact_fraction"] == 1.0).all() and (half["contact_fraction"] == 1.0).all())
+    normal = np.full(mean.shape[0], np.inf)
+    full = np.full(mean.shape[0], np.inf)
+    if loaded:
+        normal = np.abs(mean_half[:, 2] - mean[:, 2]) / np.abs(mean[:, 2])
+        full = np.linalg.norm(mean_half - mean, axis=1) / np.linalg.norm(mean, axis=1)
+    return normal, full, bool(loaded)
 
 
 def catheter(dt, mode):
@@ -156,20 +174,20 @@ def main(argv=None):
     dt = 1.0 / 60
     one, two, two_half = probe(dt, "one_way"), probe(dt, "two_way"), probe(dt / 2, "two_way")
     f = two["force"]
+    normal, full, loaded = probe_refinement(two, two_half)
     row("probe: reaction == ToolForce (gain 1, uncapped)", f"{np.abs(f - two['tool']).max():.2e} N",
         np.allclose(f, two["tool"], rtol=1e-5, atol=1e-6), "<1e-6 N")
-    row("probe: the block pushes the holder down (f_z < 0)", f"{f[:, 2].round(3).tolist()} N", (f[:, 2] < 0).all(), "about -2.9, -1.6 N")
+    row("probe: sustained downward contact at dt and dt / 2", f"{f[:, 2].round(3).tolist()} N",
+        loaded and (f[:, 2] < 0).all(), "about -2.9, -1.6 N")
+    print(f"info  probe: last-second contact fractions dt / dt/2  {two['contact_fraction'].tolist()} / {two_half['contact_fraction'].tolist()}")
     sag = one["z"] - two["z"]
     row("probe: holder gives way by |f_z| / ke (within 10%)", f"{sag.round(4).tolist()} m",
         np.allclose(sag, np.abs(f[:, 2]) / KE, rtol=0.1), "about 2.9e-3, 1.6e-3 m")
     row("probe: sphere contact moment about the root < 0.2 r |f|",
         f"{np.linalg.norm(two['torque'], axis=1).round(4).tolist()} N m",
         (np.linalg.norm(two["torque"], axis=1) < 0.2 * 0.015 * np.linalg.norm(f, axis=1)).all(), "about 4e-3, 1e-3 N m")
-    mean, mean_half = two["mean_force"], two_half["mean_force"]
-    normal = np.abs(mean_half[:, 2] - mean[:, 2]) / np.abs(mean[:, 2])
     row("probe: normal reaction (last-second mean) change at dt / 2 <= 5%", f"{normal.round(3).tolist()}",
-        (normal <= 0.05).all(), "0.053, 0.045")
-    full = np.linalg.norm(mean_half - mean, axis=1) / np.linalg.norm(mean, axis=1)
+        loaded and (normal <= 0.05).all(), "0.053, 0.045")
     print(f"info  probe: full reaction change at dt / 2 (lateral: contact on the 2 cm mesh)   {str(full.round(3).tolist()):<26} dev 0.13, 0.084")
 
     weight = 19 * 0.01 * 9.81
