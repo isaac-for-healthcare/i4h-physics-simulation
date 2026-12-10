@@ -185,3 +185,29 @@ def test_packaged_cases_declare_separate_solvers_and_controls(case_name):
     assert solvers[controls[sliding["wire_control"]]["rod"]]["body"] == "guidewire"
     assert solvers[controls[sliding["catheter_control"]]["rod"]]["body"] == "catheter"
     assert sliding["centerline"] is True and sliding["weight_ratio"] == .5
+
+
+@pytest.mark.parametrize("case_name", ["aorta_static_guidewire", "aorta_centreline_guidewire"])
+def test_packaged_dual_device_startup_geometry(case_name):
+    """Lock the retracted startup and shared entry without loading vessel assets."""
+    from i4h_host.composition import read_case
+
+    cfg = read_case(case_name)
+    solvers = {s["id"]: s for s in cfg["systems"] if s["type"] == "rod_direct"}
+    controls = {solvers[s["rod"]]["body"]: s for s in cfg["systems"]
+                if s["type"] in {"catheter_control", "rod_drive_control"}}
+    tips = {}
+    for name in ("catheter", "guidewire"):
+        rod = cfg["assets"][name]
+        start = np.asarray(rod["start"], dtype=np.float64)
+        direction = np.asarray(rod["direction"], dtype=np.float64)
+        direction /= np.linalg.norm(direction)
+        tips[name] = start + (rod["count"] - 1) * rod["segment_length"] * direction
+        control = controls[name]
+        exit_position = start + control["track_length"] * direction
+        np.testing.assert_allclose(exit_position, [6.35, 0, 1], atol=1e-12, rtol=0)
+        assert control["upper"][0] == control["track_length"]
+        assert control["guide_tip"] is True
+    np.testing.assert_allclose(tips["catheter"], [6.35, 0, 1], atol=1e-12, rtol=0)
+    np.testing.assert_allclose(tips["guidewire"], [5.35, 0, 1], atol=1e-12, rtol=0)
+    assert tips["guidewire"][0] < tips["catheter"][0]

@@ -39,7 +39,8 @@ Each has a `_reach` variant with a reach objective. See
 The additional `aorta_static_guidewire` and `aorta_centreline_guidewire` cases
 couple independently driven rods through a separate reference sliding system.
 See [catheter and guidewire](../examples/catheter_guidewire.md) for configuration,
-headless commands, control arrays and the preserved model limitations.
+the corrected retracted startup and guide travel limits, headless commands,
+control arrays and the preserved model limitations.
 
 ## Patient bundles
 

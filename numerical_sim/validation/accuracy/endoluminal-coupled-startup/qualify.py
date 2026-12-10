@@ -4,7 +4,8 @@
 
 This prototype is deliberately outside the runtime registry. It repeats rod
 elasticity as well as sliding/vessel projection, retains XPBD multipliers, and
-never advances time/commands inside a coupled pass. No shipping defaults change.
+never advances time/commands inside a coupled pass. The probe itself changes no
+shipping defaults.
 """
 
 import argparse
@@ -141,8 +142,8 @@ def main():
     parser.add_argument("--insertion-actions", type=float, nargs=2, default=(.1, .4),
                         metavar=("CATHETER", "WIRE"), help="normalized insertion rates for enabled commands")
     parser.add_argument("--stretch-model", choices=("midpoint", "director"), default="director")
-    parser.add_argument("--static-vessel-tolerance", type=float, default=1e-4,
-                        help="static-vessel residual limit in scene units (default: 1e-4)")
+    parser.add_argument("--static-vessel-tolerance", type=float, default=1e-6,
+                        help="static-vessel residual limit in scene units (default: 1e-6)")
     parser.add_argument("--passes", type=int, nargs="+", default=[4, 8, 16, 32, 64])
     parser.add_argument("--frames", type=int, default=300)
     parser.add_argument("--baseline", action="store_true", help="run the case without the experimental schedule")

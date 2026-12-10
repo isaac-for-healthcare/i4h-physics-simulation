@@ -1,15 +1,26 @@
 # NVBug7203807 coupled startup gate: failed
 
-## Current static-vessel tolerance: 1e-4 scene units
+## Default gate and provisional tolerance experiment
 
-At the user's request, the static-vessel test tolerance is now **1e-4** scene
-units, configurable with `--static-vessel-tolerance`. This is a provisional
-numerical acceptance choice, 0.5% of the authored catheter radius (0.02), not a
-clinical requirement or a solver setting. The earlier 1e-6 was a hardcoded test
-tolerance carried from the startup investigation, without a demonstrated
-physical requirement for that exact value. Catheter/wire clearance stays at
-1e-6 and peak edge-length error stays at 1%. Deformable-vessel tolerance stays
-at 0.01. No runtime solver arithmetic changes with this tolerance update.
+The default static-vessel residual gate remains **1e-6 scene units**. The
+**1e-4 scene-unit** experiment is selected explicitly with
+`--static-vessel-tolerance 1e-4`; it is a provisional value pending physics/QA
+owner sign-off, not an approved replacement default or a clinical requirement.
+It equals 0.5% of the authored catheter radius (0.02). The earlier 1e-6 value
+was a numerical test choice, without a demonstrated physical requirement for
+that exact value. Catheter/wire clearance stays at 1e-6, peak edge-length error
+at 1%, and deformable-vessel tolerance at 0.01. Changing an oracle tolerance
+does not change runtime solver arithmetic.
+
+The finite iteration budget permits residual elasticity/contact error, including
+small penetration. This trades convergence accuracy against runtime cost;
+compliant, gradual corrections can help robustness in stiff coupled contacts.
+More passes need not improve every measurement monotonically because the
+constraints interact and the active contact set can change. Zero residual is
+therefore not a general promise of this solver. Nevertheless, acceptable error
+must be justified for the scene scale and use, independently of whether a run
+passes. The provisional experiment below is sensitivity evidence; it does not
+establish an accepted penetration budget or waive the remaining failed gates.
 
 Reran the corrected static setup with two environments, full insertion actions
 [1,1] in env 0, env 1 holding, requesting 1500 frames. The test stops at its first
@@ -27,7 +38,7 @@ preserved separately.
 
 All five CPU candidates fail before reaching their 9.55/10.55 insertion caps;
 all retain passing wire clearance through their failed frame. At 64 passes the
-vessel residual is 5.59 times the new limit, with edge error still below 1%.
+vessel residual is 5.59 times the provisional limit, with edge error still below 1%.
 The
 4-pass CPU numerical measurements exactly match the earlier run over its first
 127 frames when gates are excluded: the change affects acceptance, not physics.
@@ -38,9 +49,9 @@ acceptance is claimed at the new tolerance. The separate CPU budgets run
 concurrently for accuracy, without a timing claim.
 
 The larger tolerance removes the earlier small-residual failures but does not
-make any tested CPU insertion candidate pass. The 41 existing focused
-regression tests below passed before this test-only tolerance update and were
-not repeated; the updated qualification script's lint checks pass.
+make any tested CPU insertion candidate pass. The historical 41-test run
+below predates the tolerance experiment; current revision regression results
+are recorded separately under review follow-up.
 
 ```bash
 export I4H_DATA="$PWD/data"
@@ -49,6 +60,32 @@ export I4H_DATA="$PWD/data"
   --command both --insertion-actions 1 1 --frames 1500 \
   --output .tmp_tests/7203807/vessel-1e-4/cpu-full-insertion.json
 ```
+
+## Review follow-up: 2026-12-10
+
+The default static-vessel gate is restored to 1e-6. All 1e-4 reproduction
+commands select that provisional value explicitly. The unpublished QA message
+is removed; no NVBug update is implied. The example and package README now
+document the corrected placement, guided tips and full guide travel limits.
+
+Two asset-free packaged-case checks lock both cases' catheter tip at [6.35, 0, 1],
+wire tip at [5.35, 0, 1], shared guide exit, full insertion bounds and guided tips.
+The focused regression suite was rerun after these code changes:
+**43 passed, 0 failed, 0 skipped**, with 80 existing Newton `add_particles`
+deprecation warnings, in 7.82 seconds. It covers CPU, CUDA eager/captured
+projection and ordinary production-vessel cases with masked reset. Repository
+hooks pass. No shared solver arithmetic changed, and the longer insertion
+qualification sweeps were not rerun or reclassified as passing.
+
+```bash
+I4H_DATA="$PWD/data" .venv/bin/python -m pytest \
+  tests/packages/test_guidewire_containment.py \
+  tests/runtime/test_guidewire_cases.py -q
+```
+
+[JUnit results](results/review-followup/focused-regression.xml.gz) and
+[source hashes and command](results/review-followup/source.json) identify the
+post-review code under test, based on `5cc2dfe` with local changes before commit.
 
 ## Startup placement correction and retest
 
