@@ -105,5 +105,6 @@ The package tests cover the reference projection expectations on CPU, CUDA eager
 and captured execution, independent environment settings, continuation and
 masked reset. The aorta integration tests need production vessel assets and CUDA.
 Neither passing finite-state checks nor copying this system closes NVBug 7203807:
-typed devices, physical EI/GJ inputs, passive curved-tip authoring and the full
+the [typed device and SI material API](endoluminal_devices.md), passive
+curved-tip qualification and the full
 PHYS-END-F11–F14 qualification remain separate deliveries.

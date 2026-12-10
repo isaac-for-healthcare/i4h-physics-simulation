@@ -64,7 +64,15 @@ class RodDirect(System):
     inertia: str = "unit"  # structural: unit (omniendo: identity rotational inertia) or physical (each node's cylinder)
     solve: str = "thomas"  # structural: thomas (one thread per env) or cr (block cyclic reduction, one thread per row)
 
-    structural = System.structural + ("inertia", "solve")
+    inner_radius: float = 0.0  # structural [m], annular physical inertia (solid by default)
+    stretch_model: str = "midpoint"  # midpoint (legacy) or director (unit averaged tangent)
+    stiffness_model: str = "legacy"  # opt-in SI section rigidities; legacy cases retain their exact path
+    axial_rigidity: float = 1.0  # EA [N]
+    shear_rigidity: float = 1.0  # GA [N], including any section correction
+    bending_rigidity: float = 1.0  # EI [N m²]
+    torsional_rigidity: float = 1.0  # GJ [N m²]
+
+    structural = System.structural + ("inertia", "solve", "stiffness_model", "inner_radius", "stretch_model")
 
     @classmethod
     def declare_storage(cls, authoring, declarations, spec, records):
@@ -74,6 +82,13 @@ class RodDirect(System):
 
     def __post_init__(self):
         scene = self.scene
+        if self.stretch_model not in ("midpoint", "director"):
+            raise ValueError("rod_direct.stretch_model must be 'midpoint' or 'director'")
+        if self.stiffness_model not in ("legacy", "si"):
+            raise ValueError("rod_direct.stiffness_model must be 'legacy' or 'si'")
+        if self.stiffness_model == "si":
+            from i4h_physics.rod_material import RodStiffness
+            RodStiffness(self.axial_rigidity, self.shear_rigidity, self.bending_rigidity, self.torsional_rigidity)
         self.body = b = scene.body(self.body)
         if b.rod is None:
             raise ValueError(f"rod_direct: body {b.name!r} has no rod record")
@@ -84,6 +99,9 @@ class RodDirect(System):
         P = b.count
         Ed = P - 1
         self.P, self.Ed = P, Ed
+        radius = scene.field("radius", b).numpy()
+        if not np.isfinite(self.inner_radius) or not 0 <= self.inner_radius < np.min(radius):
+            raise ValueError("rod_direct.inner_radius requires 0 <= inner < outer radius")
         self.frame_count = P  # node frames
         self.bend_count = Ed  # one Darboux constraint per edge
         n, ne = E * P, E * Ed
@@ -105,6 +123,11 @@ class RodDirect(System):
         bind_rod(self, "direct")
         self.frame_pred = wp.clone(self.frame)
         self.register_live(*DIRECT_LIVE)
+        if self.stiffness_model == "si":
+            from i4h_physics.rod_storage import SI_LIVE
+            if material is not None:
+                raise ValueError("SI rods require section rigidities; legacy regional multipliers are unsupported")
+            self.register_live(*SI_LIVE)
         self.regional = material is not None and material.active
         from i4h_physics.rod_storage import route_alias
         route_alias(scene, self, "preferred_rest", material.preferred_rest if self.regional else self.rest_darboux)
@@ -116,6 +139,7 @@ class RodDirect(System):
         self.compliance, self.lambda_sum, self.rhs, self.delta_lambda = f32(ne * 6), f32(ne * 6), f32(ne * 6), f32(ne * 6)
         self.jacobian_rot, self.diag_blocks, self.offdiag_blocks, self.c_blocks = f32(ne * 36), f32(ne * 36), f32(ne * 36), f32(ne * 36)
         self.edge_w = wp.zeros(ne, dtype=wp.vec3, device=dev)  # (inv_m0, inv_m1, live) per edge
+        self.translation_alpha = wp.zeros(ne if self.stiffness_model == "si" else 0, dtype=wp.mat33, device=dev)
         self.pos_corr = wp.zeros(n, dtype=wp.vec3, device=dev)
         self.rot_corr = wp.zeros(n, dtype=wp.vec3, device=dev)
         if self.inertia not in ("unit", "physical"):
@@ -125,13 +149,21 @@ class RodDirect(System):
             raise ValueError(f"rod_direct.solve must be 'thomas' or 'cr', got {self.solve!r}")
         if self.solve == "cr":  # (lower, diagonal, upper, right-hand side, scaled solution), reduced in place
             self.cr_buffers = (f32(ne * 36), f32(ne * 36), f32(ne * 36), f32(ne * 6), f32(ne * 6))
-        self.freeze("inertia", "solve", "id", "P", "Ed", "frame_count", "bend_count")
+        self.freeze("inertia", "solve", "stiffness_model", "inner_radius", "stretch_model", "id", "P", "Ed", "frame_count", "bend_count")
 
     def prepare(self, scene):
         scene.storage.check()
         super().prepare(scene)
         if self.inertia == "physical":  # per-env masses may have changed since construction (in place: graphs keep it)
-            self.inertia_local.assign(cylinder_inv_inertia(scene, self.body, self.rest_len.numpy()[0]).reshape(-1, 3))
+            self.inertia_local.assign(cylinder_inv_inertia(scene, self.body, self.rest_len.numpy()[0], self.inner_radius).reshape(-1, 3))
+        if self.stiffness_model == "si":
+            from i4h_physics.rod_storage import SI_LIVE
+            for name in SI_LIVE:
+                value = getattr(self, name).numpy()
+                if not np.isfinite(value).all() or np.any(value <= 0):
+                    raise ValueError(f"rod_direct.{name} must be finite and positive")
+            if self.body.rod_material is not None:
+                raise ValueError("SI rods do not support legacy regional multipliers")
         material = self.body.rod_material
         self.regional = material is not None and material.active
         from i4h_physics.rod_storage import route_alias
@@ -143,7 +175,12 @@ class RodDirect(System):
         wp.launch(predict_rot, dim=(E, P),
                   inputs=[self.frame, self.inv_mass_q, self.variant, scene.field("flags", self.body), self.angular_damping, P, dt],
                   outputs=[self.omega, self.frame_pred], device=dev)
-        if s == 0 and self.regional:
+        if s == 0 and self.stiffness_model == "si":
+            from i4h_physics.systems.rods.rod_si_kernels import prepare_si_compliance
+            wp.launch(prepare_si_compliance, dim=(E, Ed),
+                      inputs=[self.rest_len, self.variant, self.bending_rigidity,
+                              self.torsional_rigidity, Ed, dt], outputs=[self.compliance], device=dev)
+        elif s == 0 and self.regional:
             from i4h_physics.systems.rods.rod_direct_kernels import prepare_regional_compliance
             material = self.body.rod_material
             wp.launch(prepare_regional_compliance, dim=(E, Ed),
@@ -163,6 +200,17 @@ class RodDirect(System):
                   inputs=[scene.field("q", b), self.frame_pred, scene.field("inv_mass", b), scene.field("flags", b), self.rest_len,
                           self.rest_darboux, self.preferred_rest, int(self.regional), self.bend_offset, self.variant, self.compliance, self.lambda_sum, first, P, Ed],
                   outputs=[self.edge_w, self.jacobian_rot, self.rhs], device=dev)
+        if self.stretch_model == "director":
+            from i4h_physics.systems.rods.rod_si_kernels import director_stretch
+            wp.launch(director_stretch, dim=(E, Ed),
+                      inputs=[self.frame_pred, self.rest_len, self.variant, self.edge_w, P, Ed],
+                      outputs=[self.jacobian_rot, self.rhs], device=dev)
+        if self.stiffness_model == "si":
+            from i4h_physics.systems.rods.rod_si_kernels import si_translation_rhs
+            wp.launch(si_translation_rhs, dim=(E, Ed),
+                      inputs=[self.frame_pred, self.rest_len, self.variant, self.axial_rigidity,
+                              self.shear_rigidity, self.lambda_sum, self.edge_w, first, P, Ed, dt],
+                      outputs=[self.translation_alpha, self.rhs], device=dev)
         physical = int(self.inertia == "physical")
         if physical:
             wp.launch(world_inv_inertia, dim=(E, P), inputs=[self.frame_pred, self.inv_mass_q, self.variant, self.inertia_local, P],
@@ -171,6 +219,10 @@ class RodDirect(System):
                   inputs=[self.edge_w, self.jacobian_rot, self.compliance, self.inv_mass_q, self.variant, Ed, physical,
                           self.inv_inertia, P],
                   outputs=[self.diag_blocks, self.offdiag_blocks], device=dev)
+        if self.stiffness_model == "si":
+            from i4h_physics.systems.rods.rod_si_kernels import si_translation_matrix
+            wp.launch(si_translation_matrix, dim=(E, Ed), inputs=[self.translation_alpha, Ed],
+                      outputs=[self.diag_blocks], device=dev)
         if self.solve == "cr":
             cr_solve(self.diag_blocks, self.offdiag_blocks, self.rhs, E, Ed, self.cr_buffers, self.delta_lambda, dev)
         else:
@@ -201,7 +253,7 @@ class RodDirect(System):
         self.clear(mask, (self.bend_offset, wp.vec3(0.0, 0.0, 0.0)))
 
 
-def cylinder_inv_inertia(scene, body, rest_len) -> np.ndarray:
+def cylinder_inv_inertia(scene, body, rest_len, inner_radius=0.0) -> np.ndarray:
     """``(E, P, 3)`` float32 local inverse inertia per env and node for ``inertia: physical``: a cylinder of the node's
     mass, radius and segment length, ``12 / (m (3 r² + L²))`` about the transverse axes and ``2 / (m r²)`` about the
     tangent (z), as the workflow's catheter sets it (newton_catheter_physics._apply_physical_rotational_inertia). Each
@@ -214,6 +266,6 @@ def cylinder_inv_inertia(scene, body, rest_len) -> np.ndarray:
     out = np.zeros(inv_mass.shape + (3,), np.float32)
     free = inv_mass > 0.0
     m = 1.0 / np.where(free, inv_mass, 1.0)
-    out[free, 0] = out[free, 1] = (12.0 / (m * (3.0 * radius**2 + seg**2)))[free]
-    out[free, 2] = (2.0 / (m * radius**2))[free]
+    out[free, 0] = out[free, 1] = (12.0 / (m * (3.0 * (radius**2 + inner_radius**2) + seg**2)))[free]
+    out[free, 2] = (2.0 / (m * (radius**2 + inner_radius**2)))[free]
     return out
