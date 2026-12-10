@@ -1,0 +1,212 @@
+{
+  "source_commit": "dc2d9e1c224a124c629d155658c6f9dedba697df",
+  "warp": "1.19.0",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "rows": [
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "command": "zero",
+      "passes": 4,
+      "stretch_model": "director",
+      "requested_frames": 300,
+      "completed_frames": 1,
+      "accepted": false,
+      "vessel_limit": 1e-06,
+      "frames": [
+        {
+          "frame": 1,
+          "maximum_clearance_distance": 0.012704112046828541,
+          "clearance_excess": 0.005704112762084278,
+          "worst_clearance_location": [
+            0,
+            175
+          ],
+          "peak_edge_error": 1.5457937717437744,
+          "vessel_residual": [
+            [
+              0.002296876162290573,
+              0.002296876162290573
+            ],
+            [
+              0.0006557740271091461,
+              0.0006557740271091461
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        }
+      ]
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "command": "zero",
+      "passes": 8,
+      "stretch_model": "director",
+      "requested_frames": 300,
+      "completed_frames": 1,
+      "accepted": false,
+      "vessel_limit": 1e-06,
+      "frames": [
+        {
+          "frame": 1,
+          "maximum_clearance_distance": 0.012576444478173306,
+          "clearance_excess": 0.005576445193429043,
+          "worst_clearance_location": [
+            0,
+            162
+          ],
+          "peak_edge_error": 1.4316895008087158,
+          "vessel_residual": [
+            [
+              0.0016938131302595139,
+              0.0016938131302595139
+            ],
+            [
+              0.0008253045380115509,
+              0.0008253045380115509
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        }
+      ]
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "command": "zero",
+      "passes": 16,
+      "stretch_model": "director",
+      "requested_frames": 300,
+      "completed_frames": 1,
+      "accepted": false,
+      "vessel_limit": 1e-06,
+      "frames": [
+        {
+          "frame": 1,
+          "maximum_clearance_distance": 0.01465774754809323,
+          "clearance_excess": 0.007657748263348967,
+          "worst_clearance_location": [
+            0,
+            154
+          ],
+          "peak_edge_error": 0.15568101406097412,
+          "vessel_residual": [
+            [
+              0.0006901267915964127,
+              0.0006901267915964127
+            ],
+            [
+              6.612390279769897e-08,
+              6.612390279769897e-08
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        }
+      ]
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "command": "zero",
+      "passes": 32,
+      "stretch_model": "director",
+      "requested_frames": 300,
+      "completed_frames": 1,
+      "accepted": false,
+      "vessel_limit": 1e-06,
+      "frames": [
+        {
+          "frame": 1,
+          "maximum_clearance_distance": 0.012349059850539383,
+          "clearance_excess": 0.00534906056579512,
+          "worst_clearance_location": [
+            0,
+            158
+          ],
+          "peak_edge_error": 0.03719902038574219,
+          "vessel_residual": [
+            [
+              0.0007164254784584045,
+              0.0007164254784584045
+            ],
+            [
+              1.5832483768463135e-08,
+              1.5832483768463135e-08
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        }
+      ]
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "command": "zero",
+      "passes": 64,
+      "stretch_model": "director",
+      "requested_frames": 300,
+      "completed_frames": 1,
+      "accepted": false,
+      "vessel_limit": 1e-06,
+      "frames": [
+        {
+          "frame": 1,
+          "maximum_clearance_distance": 0.011539497828994834,
+          "clearance_excess": 0.004539498544250571,
+          "worst_clearance_location": [
+            0,
+            160
+          ],
+          "peak_edge_error": 0.031693220138549805,
+          "vessel_residual": [
+            [
+              0.0006486605852842331,
+              0.0006486605852842331
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        }
+      ]
+    }
+  ]
+}
