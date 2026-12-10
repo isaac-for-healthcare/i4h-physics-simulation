@@ -1,0 +1,401 @@
+{
+  "generated_at": "2026-12-10T14:40:56.005251+00:00",
+  "base_commit": "8ac720397b143b0289a7ca67c94ac03c1b6266af",
+  "local_changes_under_test": true,
+  "case_sha256": {
+    "aorta_static_guidewire": "82f4b5319a35418b45ba06a4d06c37ded02dd34345c6a07efafc624360efcbb8",
+    "aorta_centreline_guidewire": "f28875ac19cbdd3fefd43524a29603adf53a3a7bddf0370e81720872253c91aa"
+  },
+  "versions": {
+    "warp-lang": "1.19.0",
+    "newton": "1.9.0rc1"
+  },
+  "limits": {
+    "edge_error": 0.01,
+    "clearance_excess": 1e-06,
+    "static_vessel_residual": 0.0001
+  },
+  "note": "Local retracted startup, not the unmodified remote PR head. Default insertion actions are [0.1, 0.4]; full keyboard speed is [1, 1]. Only completed rows are included. Historical overlap is selected by original_startup=true. No timing acceptance is inferred from these concurrent CPU/GPU accuracy runs.",
+  "rows": [
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "original_startup": false,
+      "command": "both",
+      "passes": 4,
+      "insertion_actions": [
+        1.0,
+        1.0
+      ],
+      "final_targets": {
+        "catheter": [
+          [
+            7.599969863891602,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "guidewire": [
+          [
+            7.599969863891602,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "stretch_model": "director",
+      "requested_frames": 1500,
+      "completed_frames": 912,
+      "accepted": false,
+      "vessel_limit": 0.0001,
+      "raw_file": "cpu-full-insertion.json.gz",
+      "raw_sha256": "30459f4bf08d5000a4d7bfcf415cc3ec95d918a07fbb268242aa30216b872dbe",
+      "maximum_edge_error": 0.01017749309539795,
+      "maximum_clearance_excess": -0.005832412780675607,
+      "maximum_vessel_residual": 3.236345946788788e-05,
+      "first_failed_frame": 912,
+      "last_frame": {
+        "frame": 912,
+        "maximum_clearance_distance": 0.0005469264458396365,
+        "clearance_excess": -0.006453072838904626,
+        "worst_clearance_location": [
+          0,
+          189
+        ],
+        "peak_edge_error": 0.01017749309539795,
+        "vessel_residual": [
+          [
+            1.8998980522155762e-07,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gates": {
+          "clearance": true,
+          "strain": false,
+          "vessel": true
+        }
+      }
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "original_startup": false,
+      "command": "both",
+      "passes": 8,
+      "insertion_actions": [
+        1.0,
+        1.0
+      ],
+      "final_targets": {
+        "catheter": [
+          [
+            8.233293533325195,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "guidewire": [
+          [
+            8.233293533325195,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "stretch_model": "director",
+      "requested_frames": 1500,
+      "completed_frames": 988,
+      "accepted": false,
+      "vessel_limit": 0.0001,
+      "raw_file": "cpu-full-insertion.json.gz",
+      "raw_sha256": "30459f4bf08d5000a4d7bfcf415cc3ec95d918a07fbb268242aa30216b872dbe",
+      "maximum_edge_error": 0.012830376625061035,
+      "maximum_clearance_excess": -0.006053113551235986,
+      "maximum_vessel_residual": 3.945641219615936e-05,
+      "first_failed_frame": 988,
+      "last_frame": {
+        "frame": 988,
+        "maximum_clearance_distance": 0.0007756561928935168,
+        "clearance_excess": -0.006224343091850746,
+        "worst_clearance_location": [
+          0,
+          191
+        ],
+        "peak_edge_error": 0.012830376625061035,
+        "vessel_residual": [
+          [
+            1.6301870346069336e-05,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gates": {
+          "clearance": true,
+          "strain": false,
+          "vessel": true
+        }
+      }
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "original_startup": false,
+      "command": "both",
+      "passes": 16,
+      "insertion_actions": [
+        1.0,
+        1.0
+      ],
+      "final_targets": {
+        "catheter": [
+          [
+            8.241626739501953,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "guidewire": [
+          [
+            8.241626739501953,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "stretch_model": "director",
+      "requested_frames": 1500,
+      "completed_frames": 989,
+      "accepted": false,
+      "vessel_limit": 0.0001,
+      "raw_file": "cpu-full-insertion.json.gz",
+      "raw_sha256": "30459f4bf08d5000a4d7bfcf415cc3ec95d918a07fbb268242aa30216b872dbe",
+      "maximum_edge_error": 0.021391212940216064,
+      "maximum_clearance_excess": -0.006258271450209544,
+      "maximum_vessel_residual": 0.0006462819874286652,
+      "first_failed_frame": 989,
+      "last_frame": {
+        "frame": 989,
+        "maximum_clearance_distance": 0.0003986608630244696,
+        "clearance_excess": -0.006601338421719793,
+        "worst_clearance_location": [
+          0,
+          191
+        ],
+        "peak_edge_error": 0.021391212940216064,
+        "vessel_residual": [
+          [
+            0.0006462819874286652,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gates": {
+          "clearance": true,
+          "strain": false,
+          "vessel": false
+        }
+      }
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": false,
+      "original_startup": false,
+      "command": "both",
+      "passes": 32,
+      "insertion_actions": [
+        1.0,
+        1.0
+      ],
+      "final_targets": {
+        "catheter": [
+          [
+            8.249959945678711,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "guidewire": [
+          [
+            8.249959945678711,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "stretch_model": "director",
+      "requested_frames": 1500,
+      "completed_frames": 990,
+      "accepted": false,
+      "vessel_limit": 0.0001,
+      "raw_file": "cpu-full-insertion.json.gz",
+      "raw_sha256": "30459f4bf08d5000a4d7bfcf415cc3ec95d918a07fbb268242aa30216b872dbe",
+      "maximum_edge_error": 0.009685516357421875,
+      "maximum_clearance_excess": -0.006412703924145568,
+      "maximum_vessel_residual": 0.0007161982357501984,
+      "first_failed_frame": 990,
+      "last_frame": {
+        "frame": 990,
+        "maximum_clearance_distance": 0.00043974231044456385,
+        "clearance_excess": -0.006560256974299699,
+        "worst_clearance_location": [
+          0,
+          191
+        ],
+        "peak_edge_error": 0.009685516357421875,
+        "vessel_residual": [
+          [
+            0.0007161982357501984,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gates": {
+          "clearance": true,
+          "strain": true,
+          "vessel": false
+        }
+      }
+    },
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": true,
+      "original_startup": true,
+      "command": "zero",
+      "passes": 0,
+      "insertion_actions": [
+        0.1,
+        0.4
+      ],
+      "final_targets": {
+        "catheter": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "guidewire": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "stretch_model": "original",
+      "requested_frames": 20,
+      "completed_frames": 20,
+      "accepted": false,
+      "vessel_limit": 0.0001,
+      "raw_file": "original-negative-control.json.gz",
+      "raw_sha256": "b78292d5500b1f54791024bee7fc4efc700b6f34bcc9d588f6b8c2d05c94e861",
+      "maximum_edge_error": 1.5735647678375244,
+      "maximum_clearance_excess": 0.024558262976389855,
+      "maximum_vessel_residual": 0.018825648352503777,
+      "first_failed_frame": 1,
+      "last_frame": {
+        "frame": 20,
+        "maximum_clearance_distance": 0.007139398041054954,
+        "clearance_excess": 0.00013939875631069094,
+        "worst_clearance_location": [
+          0,
+          151
+        ],
+        "peak_edge_error": 0.008764922618865967,
+        "vessel_residual": [
+          [
+            0.0001446995884180069,
+            0.0001446995884180069
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "gates": {
+          "clearance": false,
+          "strain": true,
+          "vessel": false
+        }
+      }
+    }
+  ]
+}

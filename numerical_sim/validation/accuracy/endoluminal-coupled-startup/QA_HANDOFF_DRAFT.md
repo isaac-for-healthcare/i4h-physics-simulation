@@ -4,11 +4,33 @@ Keep the bug open. The typed catheter/guidewire and SI section-stiffness API is
 implemented separately, with small-load analytic and passive-tip qualification.
 This does not establish full DLV-010-38 / PHYS-END-F11–F14 completion.
 
-F14 remains blocked: an elasticity-aware contact schedule fails from frame 1
-at every tested coupled budget {4,8,16,32,64}. At 64 passes it retains 3.169%
-peak edge error, 4.539 mm excess catheter/guidewire clearance and 0.649 mm static
-vessel residual. The original negative control still reproduces 31.558 mm
-centerline distance at frame 3 against 7 mm available clearance.
+Latest update: the user selected a provisional static-vessel tolerance of 1e-4
+scene units (0.5% of catheter radius); 1e-6 was a numerical test choice, not a
+demonstrated physical requirement. Clearance remains 1e-6 and edge error 1%.
+Full-speed corrected-startup CPU reruns still fail: 4 passes at frame 912 and
+8 passes at 988 on edge length; 16 passes at 989 on edge length and vessel;
+32 passes at 990 on vessel residual (7.161982e-4). The 64-pass rerun is pending.
+See results/vessel-1e-4/summary.json for completed rows. The stricter-tolerance
+results below remain historical evidence, not the current acceptance verdict.
+
+F14 remains blocked, but the corrected startup changes the failure substantially.
+The previous straight instruments extended into the vessel before insertion.
+Their roots are now retracted so the catheter tip starts at entry and the wire
+tip starts one scene unit behind; both guides end at entry and guide the tips.
+Travel limits match the full track lengths. With that placement all CPU budgets
+{4,8,16,32,64} pass 300 zero-command frames, and 300 low-rate insertion frames
+pass both the ordinary CPU schedule and the 4-pass CUDA eager candidate.
+
+At full keyboard insertion speed, every CPU candidate still fails the unchanged
+vessel-residual gate before reaching its travel limit. Budget 64 first fails at
+frame 665, insertion 5.541668, residual 1.428463e-5 scene units against 1e-6.
+Peak edge error through that frame is 0.075591% (limit 1%); wire clearance passes.
+CUDA graphs also fail deeper insertion for completed budgets 4,8,16; remaining
+CUDA budgets were stopped after all CPU budgets failed. No full-depth pass is
+claimed. The archived original negative control still reproduces 0.031558262
+scene-unit centerline distance at frame 3 against 0.007 available clearance.
+See REPORT.md and results/retracted-startup/summary.json for exact local source,
+case snapshots, actual frame counts and raw per-frame data.
 
 For API QA, use the public `Catheter`, `Guidewire`, `CurvedTip`, `DeviceAssembly`
 and distinct runtime handles in `examples/endoluminal_devices.md`. A guidewire's

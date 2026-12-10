@@ -23,7 +23,7 @@ assets:
     visual: {color: [0.1, 0.35, 0.9]}
   guidewire:
     type: rod
-    start: [-1.0, 0.0, 1.0]        # begins 1 m behind catheter; its tip starts inside
+    start: [-1.0, 0.0, 1.0]        # tip x 5.35; catheter tip/entry x 6.35
     direction: [1.0, 0.0, 0.0]
     count: 128
     segment_length: 0.05
@@ -65,12 +65,14 @@ systems:
     rod: rod
     track_length: 6.35
     tip_edges: 16
+    guide_tip: true               # same guided-tip startup as aorta_centreline
     upper: [6.35, 1.0e9, 1.5]
   - type: rod_drive_control
     id: guidewire_control
     rod: guidewire_rod
     track_length: 7.35             # same global track exit as the catheter
     tip_edges: 12
+    guide_tip: true
     upper: [7.35, 1.0e9, 1.5]
   - type: rod_pbd_material        # required by the public regional vessel sidecar
     id: vessel_material

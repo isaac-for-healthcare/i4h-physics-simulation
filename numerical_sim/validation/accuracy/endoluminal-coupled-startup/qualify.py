@@ -80,7 +80,9 @@ class CoupledContactProbe(System):
 
 
 def run(args, passes):
-    cfg = read_case(args.case)
+    case = (Path(__file__).parent / "repro" / "aorta_static_guidewire_overlapping.yaml"
+            if args.original_startup else args.case)
+    cfg = read_case(case)
     cfg["sim"].update(device=args.device, envs=2, cuda_graph=args.capture)
     if not args.baseline:
         for entry in cfg["systems"]:
@@ -94,7 +96,7 @@ def run(args, passes):
     sim = load_case(cfg, loaders=LOADERS, systems={**SYSTEMS, "coupled_contact_probe": CoupledContactProbe})
     for system in sim.systems:
         if isinstance(system, CatheterControl):
-            amount = (.1 if system.body.name == "catheter" else .4)
+            amount = args.insertion_actions[0 if system.body.name == "catheter" else 1]
             enabled = args.command == "both" or args.command == system.body.name
             system.actions.assign(np.float32([[amount if enabled else 0, 0, 0], [0, 0, 0]]))
     sim.prepare()
@@ -102,7 +104,7 @@ def run(args, passes):
     contacts = [s for s in sim.systems if s.id in ("catheter_vessel", "guidewire_vessel")]
     oracles = [VesselResidual(sim, s) for s in contacts]
     frames = []
-    vessel_limit = 1e-6 if args.case == "aorta_static_guidewire" else .01
+    vessel_limit = args.static_vessel_tolerance if args.case == "aorta_static_guidewire" else .01
     for frame in range(1, args.frames + 1):
         sim.step()
         distance, excess, location = clearance(sim)
@@ -113,10 +115,16 @@ def run(args, passes):
         frames.append(dict(frame=frame, maximum_clearance_distance=distance, clearance_excess=excess,
                            worst_clearance_location=location, peak_edge_error=strain,
                            vessel_residual=vessel, gates=gates))
+        if frame % 100 == 0:
+            print(json.dumps(dict(progress_frame=frame, passes=passes, command=args.command,
+                                  gates=gates, peak_edge_error=strain,
+                                  vessel_residual=max(max(row) for row in vessel))), flush=True)
         if not args.baseline and not all(gates.values()):
             break
     return dict(case=args.case, device=args.device, captured=args.capture, envs=2,
-                baseline=args.baseline, command=args.command, passes=passes,
+                baseline=args.baseline, original_startup=args.original_startup, command=args.command, passes=passes,
+                insertion_actions=list(args.insertion_actions),
+                final_targets={s.body.name: s.targets.numpy().tolist() for s in sim.systems if isinstance(s, CatheterControl)},
                 stretch_model="original" if args.baseline else args.stretch_model,
                 requested_frames=args.frames, completed_frames=len(frames),
                 accepted=all(all(f["gates"].values()) for f in frames) and len(frames) == args.frames,
@@ -130,16 +138,28 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--capture", action="store_true")
     parser.add_argument("--command", choices=("zero", "catheter", "guidewire", "both"), default="zero")
+    parser.add_argument("--insertion-actions", type=float, nargs=2, default=(.1, .4),
+                        metavar=("CATHETER", "WIRE"), help="normalized insertion rates for enabled commands")
     parser.add_argument("--stretch-model", choices=("midpoint", "director"), default="director")
+    parser.add_argument("--static-vessel-tolerance", type=float, default=1e-4,
+                        help="static-vessel residual limit in scene units (default: 1e-4)")
     parser.add_argument("--passes", type=int, nargs="+", default=[4, 8, 16, 32, 64])
     parser.add_argument("--frames", type=int, default=300)
-    parser.add_argument("--baseline", action="store_true")
+    parser.add_argument("--baseline", action="store_true", help="run the case without the experimental schedule")
+    parser.add_argument("--original-startup", action="store_true",
+                        help="reproduce the archived overlapping static startup used by the recorded results")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.frames < 1:
         parser.error("frames must be positive")
+    if not np.isfinite(args.static_vessel_tolerance) or args.static_vessel_tolerance <= 0:
+        parser.error("static vessel tolerance must be finite and positive")
+    if not all(np.isfinite(x) and abs(x) <= 1 for x in args.insertion_actions):
+        parser.error("insertion actions must be finite values in [-1, 1]")
     if args.capture and args.device == "cpu":
         parser.error("capture requires a CUDA device")
+    if args.original_startup and args.case != "aorta_static_guidewire":
+        parser.error("original-startup is archived only for aorta_static_guidewire")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     repo = Path(__file__).resolve().parents[4]
     result = dict(source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
@@ -150,7 +170,9 @@ def main():
         result["rows"].append(row)
         args.output.write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps({key: value for key, value in row.items() if key != "frames"}), flush=True)
-    expected = all(not row["accepted"] for row in result["rows"]) if args.baseline else all(row["accepted"] for row in result["rows"])
+    negative_control = args.baseline and args.original_startup
+    expected = (all(not row["accepted"] for row in result["rows"]) if negative_control
+                else all(row["accepted"] for row in result["rows"]))
     raise SystemExit(0 if expected else 1)
 
 
