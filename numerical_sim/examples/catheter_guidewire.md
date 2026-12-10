@@ -105,6 +105,7 @@ The package tests cover the reference projection expectations on CPU, CUDA eager
 and captured execution, independent environment settings, continuation and
 masked reset. The aorta integration tests need production vessel assets and CUDA.
 Neither passing finite-state checks nor copying this system closes NVBug 7203807:
-the [typed device and SI material API](endoluminal_devices.md), passive
-curved-tip qualification and the full
-PHYS-END-F11–F14 qualification remain separate deliveries.
+the [typed device and SI material API](endoluminal_devices.md) now has
+[bounded local qualification](../validation/accuracy/endoluminal-device-api/REPORT.md),
+but full PHYS-END-F11–F14 acceptance still requires the coupled-contact and
+workflow gates.
