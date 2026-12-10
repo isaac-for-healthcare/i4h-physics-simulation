@@ -116,7 +116,8 @@ class DeviceDefinition:
             rest[i] = relative[:3] * (1 if relative[3] >= 0 else -1)
         return positions, frames, np.full(self.nodes - 1, step), rest
 
-    def _compile(self):
+    def compile(self):
+        """Lower to the existing asset, elasticity and controller specifications."""
         positions, frames, lengths, curvature = self.rest_geometry()
         asset = dict(type="rod", start=self.start, direction=self.direction, count=self.nodes,
                      segment_length=self.length / (self.nodes - 1), radius=self.section.outer_radius,
@@ -149,8 +150,8 @@ class Catheter(DeviceDefinition):
         if not all(math.isfinite(x) and x >= 0 for x in (self.steering_rate, self.steering_limit)):
             raise ValueError("steering rate and limit must be finite and nonnegative")
 
-    def _compile(self):
-        asset, rod, control = super()._compile()
+    def compile(self):
+        asset, rod, control = super().compile()
         control.update(tip_edges=self.steering_edges, tip_mapping="polyline",
                        rates=(self.insertion_rate, self.rotation_rate, self.steering_rate),
                        lower=(-1e9, -1e9, -self.steering_limit), upper=(1e9, 1e9, self.steering_limit))
@@ -225,7 +226,7 @@ class DeviceAssembly:
         assets, systems = cfg.setdefault("assets", {}), cfg.setdefault("systems", [])
         names = {s.get("id", s["type"]) for s in systems}
         for device in self.devices:
-            asset, rod, control = device._compile()
+            asset, rod, control = device.compile()
             if device.name in assets or names.intersection((rod["id"], control["id"])):
                 raise ValueError("device conflicts with an existing asset/system")
             assets[device.name] = asset
