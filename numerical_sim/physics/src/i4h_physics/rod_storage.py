@@ -11,6 +11,7 @@ import warp as wp
 from i4h_physics.storage import Domain, Field, Owner, defer_declaration, scene_record
 
 DIRECT_LIVE = ("young", "torsion", "bend", "twist", "angular_damping")
+SI_LIVE = ("axial_rigidity", "shear_rigidity", "bending_rigidity", "torsional_rigidity")
 PBD_LIVE = ("stretch", "bend", "twist", "angular_damping", "max_delta")
 DIRECT_REGIONS = dict(
     young_multiplier=1.0,
@@ -274,10 +275,14 @@ def publish_rod(scene, declarations, system_id, *, body, backend, settings, expe
     r.shared = shared
     r.backend = backend
     r.signature = body_signature(body, backend)
+    r.stretch_model = settings.get("stretch_model", "midpoint")
+    r.stiffness_model = settings.get("stiffness_model", "legacy")
+    r.inner_radius = settings.get("inner_radius", 0.0)
     r.inertia = settings.get("inertia", "unit")
     if r.inertia not in ("unit", "physical"):
         raise ValueError("rod_direct.inertia must be 'unit' or 'physical'")
-    for key in DIRECT_LIVE if backend == "direct" else PBD_LIVE:
+    for key in (DIRECT_LIVE + SI_LIVE if backend == "direct" and settings.get("stiffness_model", "legacy") == "si"
+                else DIRECT_LIVE if backend == "direct" else PBD_LIVE):
         r.live(key, settings.get(key, getattr(cls, key)))
     E, F = scene.envs, shared.F
     frames = geometry(body, backend)["frames0"][1]
@@ -337,7 +342,7 @@ def initialize_inertia(model, *, scene_ref, record):
     )
     fields = model_fields(model, record)
     fields.inertia_local.assign(
-        cylinder_inv_inertia(proxy, body, model_fields(model, record.shared).rest_len.numpy()[0]).reshape(-1, 3)
+        cylinder_inv_inertia(proxy, body, model_fields(model, record.shared).rest_len.numpy()[0], record.inner_radius).reshape(-1, 3)
     )
 
 
@@ -367,6 +372,9 @@ def bind_rod(system, backend):
     if r.body_name != system.body.name or r.backend != backend:
         raise ValueError("incompatible rod declaration")
     validate_rod(scene, r)
+    if backend == "direct" and (system.stiffness_model != r.stiffness_model or system.inner_radius != r.inner_radius
+                                or system.stretch_model != r.stretch_model):
+        raise ValueError("rod_direct stiffness model/section changed; reconstruct the model")
     if backend == "direct" and system.inertia != r.inertia:
         raise ValueError("rod_direct.inertia changed; reconstruct the model")
     bind_record(system, r)

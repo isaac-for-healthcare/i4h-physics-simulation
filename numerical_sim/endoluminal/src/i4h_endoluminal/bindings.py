@@ -26,6 +26,9 @@ class CatheterBinding:
 
         self.material_backend = "pbd" if isinstance(control.rod, RodPbd) else "direct"
         names = ("stretch", "bend", "twist") if self.material_backend == "pbd" else ("young", "torsion", "bend", "twist")
+        if getattr(control.rod, "stiffness_model", "legacy") == "si":
+            from i4h_physics.rod_storage import SI_LIVE
+            names = SI_LIVE
         self.materials = {name: getattr(control.rod, name) for name in names}
 
     @property

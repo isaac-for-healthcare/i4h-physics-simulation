@@ -1,0 +1,941 @@
+{
+  "full_run_source": "ac52ed7731104496363bde85df7478e5a77f6287",
+  "final_source": "20dceaf033394a8cb54c1b132dd581348217487d",
+  "full": {
+    "tests": "1535",
+    "failures": "1",
+    "errors": "0",
+    "skipped": "22",
+    "time": "1332.629",
+    "failed": [
+      "test_private_names_of_other_objects_are_listed"
+    ],
+    "skips": [
+      {
+        "name": "tests.runtime.test_component",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_direct_acceptance",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_endoluminal_isaaclab",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_isaaclab_env",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_lab_adapters",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_manager_env",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_recording",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_sequence_isaaclab",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "tests.runtime.test_teleop",
+        "reason": "collection skipped"
+      },
+      {
+        "name": "test_distinct_grids_keep_captured_neighbor_sets[False-float16-vec3h]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_distinct_grids_keep_captured_neighbor_sets[False-float32-vec3f]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_distinct_grids_keep_captured_neighbor_sets[False-float64-vec3d]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_distinct_grids_keep_captured_neighbor_sets[True-float16-vec3h]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_distinct_grids_keep_captured_neighbor_sets[True-float32-vec3f]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_distinct_grids_keep_captured_neighbor_sets[True-float64-vec3d]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_one_grid_keeps_each_builds_captured_metadata[False]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_one_grid_keeps_each_builds_captured_metadata[True]",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_captured_empty_grid_restores_empty_descriptor",
+        "reason": "upstream Warp HashGrid capture regression; set I4H_WARP_HASHGRID_TESTS=1 to check your Warp build"
+      },
+      {
+        "name": "test_shipped_territory_templates_copy_the_digital_twin",
+        "reason": "set I4H_DIGITAL_TWIN or install the twin"
+      },
+      {
+        "name": "test_tiled_sequence_has_no_target_markers",
+        "reason": "set I4H_RENDER_TESTS=1 with slangpy installed"
+      },
+      {
+        "name": "test_catheter_recording_replay_and_host_named_view_lifetime",
+        "reason": "could not import 'isaaclab.envs': No module named 'isaaclab.envs'"
+      },
+      {
+        "name": "test_catheter_host_named_view_lifetime_without_optional_recording",
+        "reason": "could not import 'isaaclab.envs': No module named 'isaaclab.envs'"
+      }
+    ],
+    "metrics": [
+      {
+        "test": "test_si_analytic[axial-0.016666666666666666-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.016666666666666666,
+          "load": "axial",
+          "observed": [
+            0.0001272931694984436,
+            6.362795829772949e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.00127410888671875,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.016666666666666666-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.016666666666666666,
+          "load": "axial",
+          "observed": [
+            0.00012725591659545898,
+            6.359070539474487e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.016666666666666666-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.016666666666666666,
+          "load": "axial",
+          "observed": [
+            0.0001272335648536682,
+            6.357580423355103e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.008333333333333333-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.008333333333333333,
+          "load": "axial",
+          "observed": [
+            0.0001272931694984436,
+            6.362795829772949e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012748241424560547,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.008333333333333333-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.008333333333333333,
+          "load": "axial",
+          "observed": [
+            0.00012725591659545898,
+            6.359070539474487e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.008333333333333333-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.008333333333333333,
+          "load": "axial",
+          "observed": [
+            0.00012724101543426514,
+            6.357580423355103e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.016666666666666666-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.016666666666666666,
+          "load": "bending",
+          "observed": [
+            0.0013570525916293263,
+            0.000678752432577312
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 2.5033950805664062e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.016666666666666666-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.016666666666666666,
+          "load": "bending",
+          "observed": [
+            0.0013580028899013996,
+            0.0006790223415009677
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 7.271766662597656e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.016666666666666666-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.016666666666666666,
+          "load": "bending",
+          "observed": [
+            0.0013576672645285726,
+            0.0006791904452256858
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 1.0609626770019531e-05,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.008333333333333333-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.008333333333333333,
+          "load": "bending",
+          "observed": [
+            0.0013560713268816471,
+            0.0006786586600355804
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 3.159046173095703e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.008333333333333333-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.008333333333333333,
+          "load": "bending",
+          "observed": [
+            0.0013568749418482184,
+            0.0006787796737626195
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 4.827976226806641e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.008333333333333333-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.008333333333333333,
+          "load": "bending",
+          "observed": [
+            0.0013567314017564058,
+            0.0006788733298890293
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 1.4126300811767578e-05,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.016666666666666666-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.016666666666666666,
+          "load": "torsion",
+          "observed": [
+            0.0017655964926837882,
+            0.0008827982716612076
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 1.4901161193847656e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.016666666666666666-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.016666666666666666,
+          "load": "torsion",
+          "observed": [
+            0.0017656980068076584,
+            0.0008828491451529982
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 2.9802322387695312e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.016666666666666666-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.016666666666666666,
+          "load": "torsion",
+          "observed": [
+            0.0017660926546056454,
+            0.0008830467019391854
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 1.1920928955078125e-05,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.008333333333333333-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.008333333333333333,
+          "load": "torsion",
+          "observed": [
+            0.0017655605203623686,
+            0.000882780460118315
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 2.9802322387695312e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.008333333333333333-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.008333333333333333,
+          "load": "torsion",
+          "observed": [
+            0.0017655680873555476,
+            0.0008827837779547362
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 2.9802322387695312e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.008333333333333333-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.008333333333333333,
+          "load": "torsion",
+          "observed": [
+            0.0017655913704114825,
+            0.0008827962926008863
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 5.9604644775390625e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cpu-False]",
+        "metrics": [
+          {
+            "device": "catheter",
+            "angle": 0.5999996710518413,
+            "radius": 0.030008635450832176
+          },
+          {
+            "device": "guidewire",
+            "angle": 0.5999958708166404,
+            "radius": 0.030008688881584804
+          }
+        ]
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cuda:0-False]",
+        "metrics": [
+          {
+            "device": "catheter",
+            "angle": 0.5999998821754001,
+            "radius": 0.0300086381569221
+          },
+          {
+            "device": "guidewire",
+            "angle": 0.5999949207545417,
+            "radius": 0.03000873428459778
+          }
+        ]
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cuda:0-True]",
+        "metrics": [
+          {
+            "device": "catheter",
+            "angle": 0.5999998821754001,
+            "radius": 0.0300086381569221
+          },
+          {
+            "device": "guidewire",
+            "angle": 0.5999949207545417,
+            "radius": 0.03000873428459778
+          }
+        ]
+      }
+    ]
+  },
+  "final": {
+    "tests": "57",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "203.419",
+    "failed": [],
+    "skips": [],
+    "metrics": [
+      {
+        "test": "test_si_analytic[axial-0.016666666666666666-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.016666666666666666,
+          "load": "axial",
+          "observed": [
+            0.0001272931694984436,
+            6.362795829772949e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.00127410888671875,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.016666666666666666-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.016666666666666666,
+          "load": "axial",
+          "observed": [
+            0.00012725591659545898,
+            6.359070539474487e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.016666666666666666-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.016666666666666666,
+          "load": "axial",
+          "observed": [
+            0.0001272335648536682,
+            6.357580423355103e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.008333333333333333-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.008333333333333333,
+          "load": "axial",
+          "observed": [
+            0.0001272931694984436,
+            6.362795829772949e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012748241424560547,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.008333333333333333-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.008333333333333333,
+          "load": "axial",
+          "observed": [
+            0.00012725591659545898,
+            6.359070539474487e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[axial-0.008333333333333333-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.008333333333333333,
+          "load": "axial",
+          "observed": [
+            0.00012724101543426514,
+            6.357580423355103e-05
+          ],
+          "predicted": [
+            0.0001273239544735163,
+            6.366197723675815e-05
+          ],
+          "peak_edge_error": 0.0012755393981933594,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.016666666666666666-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.016666666666666666,
+          "load": "bending",
+          "observed": [
+            0.0013570525916293263,
+            0.000678752432577312
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 2.5033950805664062e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.016666666666666666-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.016666666666666666,
+          "load": "bending",
+          "observed": [
+            0.0013580028899013996,
+            0.0006790223415009677
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 7.271766662597656e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.016666666666666666-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.016666666666666666,
+          "load": "bending",
+          "observed": [
+            0.0013576672645285726,
+            0.0006791904452256858
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 1.0609626770019531e-05,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.008333333333333333-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.008333333333333333,
+          "load": "bending",
+          "observed": [
+            0.0013560713268816471,
+            0.0006786586600355804
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 3.159046173095703e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.008333333333333333-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.008333333333333333,
+          "load": "bending",
+          "observed": [
+            0.0013568749418482184,
+            0.0006787796737626195
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 4.827976226806641e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[bending-0.008333333333333333-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.008333333333333333,
+          "load": "bending",
+          "observed": [
+            0.0013567314017564058,
+            0.0006788733298890293
+          ],
+          "predicted": [
+            0.0013584532233324714,
+            0.0006792266116662357
+          ],
+          "peak_edge_error": 1.4126300811767578e-05,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.016666666666666666-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.016666666666666666,
+          "load": "torsion",
+          "observed": [
+            0.0017655964926837882,
+            0.0008827982716612076
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 1.4901161193847656e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.016666666666666666-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.016666666666666666,
+          "load": "torsion",
+          "observed": [
+            0.0017656980068076584,
+            0.0008828491451529982
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 2.9802322387695312e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.016666666666666666-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.016666666666666666,
+          "load": "torsion",
+          "observed": [
+            0.0017660926546056454,
+            0.0008830467019391854
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 1.1920928955078125e-05,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.008333333333333333-21]",
+        "metrics": {
+          "nodes": 21,
+          "dt": 0.008333333333333333,
+          "load": "torsion",
+          "observed": [
+            0.0017655605203623686,
+            0.000882780460118315
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 2.9802322387695312e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.008333333333333333-41]",
+        "metrics": {
+          "nodes": 41,
+          "dt": 0.008333333333333333,
+          "load": "torsion",
+          "observed": [
+            0.0017655680873555476,
+            0.0008827837779547362
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 2.9802322387695312e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_si_analytic[torsion-0.008333333333333333-81]",
+        "metrics": {
+          "nodes": 81,
+          "dt": 0.008333333333333333,
+          "load": "torsion",
+          "observed": [
+            0.0017655913704114825,
+            0.0008827962926008863
+          ],
+          "predicted": [
+            0.001765558835366092,
+            0.000882779417683046
+          ],
+          "peak_edge_error": 5.9604644775390625e-06,
+          "substeps": 16,
+          "iterations": 16,
+          "frames": 120
+        }
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cpu-False]",
+        "metrics": [
+          {
+            "device": "catheter",
+            "angle": 0.5999972431262314,
+            "radius": 0.030008662476992094
+          },
+          {
+            "device": "guidewire",
+            "angle": 0.5999963986283473,
+            "radius": 0.03000861333789432
+          }
+        ]
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cuda:0-False]",
+        "metrics": [
+          {
+            "device": "catheter",
+            "angle": 0.599999248804528,
+            "radius": 0.030008655177838094
+          },
+          {
+            "device": "guidewire",
+            "angle": 0.5999941818164418,
+            "radius": 0.030008720854479483
+          }
+        ]
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cuda:0-True]",
+        "metrics": [
+          {
+            "device": "catheter",
+            "angle": 0.599999248804528,
+            "radius": 0.030008655177838094
+          },
+          {
+            "device": "guidewire",
+            "angle": 0.5999941818164418,
+            "radius": 0.030008720854479483
+          }
+        ]
+      }
+    ],
+    "completed_frame_edge_checks": [
+      {
+        "test": "test_passive_tip_and_masked_reset[cpu-False]",
+        "peak_edge_error": 5.0067901611328125e-06
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cuda:0-False]",
+        "peak_edge_error": 5.125999450683594e-06
+      },
+      {
+        "test": "test_passive_tip_and_masked_reset[cuda:0-True]",
+        "peak_edge_error": 5.125999450683594e-06
+      }
+    ]
+  }
+}
