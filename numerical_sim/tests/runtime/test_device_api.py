@@ -73,9 +73,20 @@ def test_passive_tip_and_masked_reset(device, captured, record_property):
     sim = runtime.sim
     sim.cuda_graph = captured
     sim.prepare()
+    peak = 0.
+
+    def step(count):
+        nonlocal peak
+        for _ in range(count):
+            sim.step()
+            for d in (c,w):
+                q = runtime[d.name].q.numpy()
+                length = np.linalg.norm(np.diff(q,axis=1),axis=-1)
+                rest = runtime[d.name].control.rod.rest_len.numpy()[0]
+                peak = max(peak,float(np.max(np.abs(length/rest-1))))
+
     start = {d.name: runtime[d.name].q.numpy().copy() for d in (c, w)}
-    for _ in range(30):
-        sim.step()
+    step(30)
     for d in (c, w):
         np.testing.assert_allclose(runtime[d.name].q.numpy(), start[d.name], atol=2e-6)
         q = runtime[d.name].q.numpy()[0]
@@ -87,12 +98,10 @@ def test_passive_tip_and_masked_reset(device, captured, record_property):
         assert abs(radius / d.passive_tip.radius - 1) <= .05
     runtime[c.name].command([[.1,.8,0],[0,0,0]])
     runtime[w.name].command([[.2,.8],[0,0]])
-    for _ in range(240):
-        sim.step()
+    step(240)
     runtime[c.name].command([[0,0,0],[0,0,0]])
     runtime[w.name].command([[0,0],[0,0]])
-    for _ in range(100):
-        sim.step()
+    step(100)
     metrics = []
     from i4h_physics.quat import quat_mul
     for d in (c,w):
@@ -116,13 +125,11 @@ def test_passive_tip_and_masked_reset(device, captured, record_property):
     # Save the shared owner's complete state/control, then replay through recapture.
     saved = sim.model.state(), sim.model.control()
     sim.physics.save(*saved)
-    for _ in range(5):
-        sim.step()
+    step(5)
     continued = {d.name: runtime[d.name].q.numpy().copy() for d in (c,w)}
     sim.physics.restore(*saved)
     sim.prepare()
-    for _ in range(5):
-        sim.step()
+    step(5)
     for d in (c,w):
         np.testing.assert_allclose(runtime[d.name].q.numpy(),continued[d.name],atol=2e-6)
     before = {d.name: runtime[d.name].q.numpy().copy() for d in (c,w)}
@@ -131,7 +138,9 @@ def test_passive_tip_and_masked_reset(device, captured, record_property):
         np.testing.assert_array_equal(runtime[d.name].q.numpy()[0], start[d.name][0])
         np.testing.assert_array_equal(runtime[d.name].q.numpy()[1], before[d.name][1])
     sim.prepare()
-    sim.step()
+    step(1)
+    record_property("peak_edge_error",str(peak))
+    assert peak <= .01, peak
 
 
 def test_typed_introducer_guides_tip_while_inside():
