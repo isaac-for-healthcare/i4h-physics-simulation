@@ -93,7 +93,7 @@ class RodDirectMaterial(System):
             return
         m, p = self.body.rod_material, self.body.region_properties
         wp.launch(direct_regions, dim=(scene.envs, m.Ed),
-                  inputs=[p.edge, m.rest_len, m.rest_darboux,
+                  inputs=[p.edge, m.rest_len, m.rest_darboux, self.body.variant,
                           *[p.tables[n] for n in ('young_multiplier', 'torsion_multiplier', 'bend_multiplier',
                                                  'twist_multiplier', 'curvature_x', 'curvature_y')]],
                   outputs=[m.young_multiplier, m.torsion_multiplier, m.bend_multiplier, m.twist_multiplier, m.preferred_rest],
@@ -129,15 +129,16 @@ def validate_material_systems(scene, systems):
         b, rod = provider.body, solvers[name]
         m, c, p = b.rod_material, b.rod_controls, b.region_properties
         S, K = (rod.S, rod.K) if isinstance(rod, RodPbd) else (rod.Ed, rod.Ed)
+        V = b.variants
         arrays = [(c.stretch_scale, (scene.envs, S)), (c.bend_scale, (scene.envs, K)),
                   (c.bend_offset, (scene.envs, K)), (p.edge, (S,))]
         arrays += [(a, (scene.envs, len(p.membership.names))) for a in p.tables.values()]
         if isinstance(rod, RodPbd):
             arrays += [(m.stretch, (scene.envs, S)), (m.bend, (scene.envs, K)), (m.twist, (scene.envs, K)),
-                       (m.pair, (1, K)), (m.radius_baseline, (S,))]
+                       (m.pair, (V, K)), (m.radius_baseline, (S,))]
         else:
             arrays += [(getattr(m, n), (scene.envs, S)) for n in
                        ('young_multiplier', 'torsion_multiplier', 'bend_multiplier', 'twist_multiplier', 'preferred_rest')]
-            arrays += [(m.rest_len, (1, S)), (m.rest_darboux, (1, S))]
+            arrays += [(m.rest_len, (V, S)), (m.rest_darboux, (V, S))]
         if any(a.shape != shape or a.device != scene.device for a, shape in arrays):
             raise ValueError('rod material: invalid array dimensions or device')

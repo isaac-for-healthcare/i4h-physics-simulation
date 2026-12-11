@@ -124,8 +124,8 @@ class RodMesh:
     ``frames`` are the node material frames (local z along the centreline tangent, x/y parallel
     transported); the direct backend uses all ``P``, the PBD backend the first ``P - 1`` as segment
     frames. ``rest_darboux`` is ``Im(conj(q_i) q_{i+1})`` per edge. ``inv_mass_q`` is 0 at a locked root.
-    ``start`` / ``direction`` define the insertion track (``catheter_control``). The rod systems accept a
-    single variant (``V == 1``): a shorter padded variant would need live node counts in the sweep."""
+    ``start`` / ``direction`` define the insertion track (``catheter_control``). Variants share ``P`` and
+    ``rest_len`` (one device placed per patient); a shorter padded variant would need live node counts in the sweep."""
 
     frames: np.ndarray  # (V, P, 4) float32 xyzw
     rest_len: np.ndarray  # (V, P-1) float32
@@ -142,7 +142,12 @@ class RodGraph:
     (pbd_cosserat.py ``derive_bend_pairs``; a graph with cycles keeps its extra segments as stretch constraints),
     node radii for the lumen, the cardinal-spline topology of the render paths, and the root (the catheter's
     entry). Pinned nodes and segments have zero inverse mass in the ``ParticleRest`` and ``inv_mass_q``.
-    Consumed by ``rod_pbd`` (dynamics), ``lumen_containment``, the skinning and the control layouts. One variant."""
+    Consumed by ``rod_pbd`` (dynamics), ``graph_containment``, the skinning and the control layouts.
+
+    Variants (one anatomy per env) are padded to common capacities: a variant smaller than the largest gets inactive
+    spare nodes (flags 0, inverse mass 0) at its root, spare segments ``(spare, spare)`` with zero inverse rotational
+    mass and spare bend pairs on a spare segment, so every kernel skips them. ``rod_pbd``, ``graph_containment`` and
+    drag take several variants; the skinning, the control layouts and the PBD material take one."""
 
     positions: np.ndarray  # (V, P, 3) float32 rest positions, scene coordinates
     edges: np.ndarray  # (V, S, 2) int32 node pairs
@@ -155,9 +160,9 @@ class RodGraph:
     spline_controls: np.ndarray  # (V, S, 4) int32 (prev, start, end, next) nodes of each segment's render path
     spline_neighbors: np.ndarray  # (V, S, 2) int32 previous / next segment on the path, -1 at a path end
     root_arc: np.ndarray  # (V, P) float32 geodesic arc length from the root
-    root: int  # node nearest the catheter's entry
-    root_neighbor: int  # the root's single neighbour when the root is open (degree 1), else -1
-    render_paths: list  # node index lists between non-degree-2 nodes
+    root: np.ndarray  # (V,) int32 node nearest the catheter's entry
+    root_neighbor: np.ndarray  # (V,) int32 the root's single neighbour when the root is open (degree 1), else -1
+    render_paths: list  # per variant: node index lists between non-degree-2 nodes
     material_radius: np.ndarray | None = None  # node radii before collision-radius scaling
 
 

@@ -32,9 +32,9 @@ def geometry(body, backend):
 
     if body.rod is not None:
         m = body.rod
-        if m.frames.shape[0] != 1:
-            raise ValueError("rod systems support a single mesh variant")
         seg, pair = chain_topology(body.count)
+        V = m.frames.shape[0]
+        seg, pair = np.repeat(seg[None], V, axis=0), np.repeat(pair[None], V, axis=0)
         frames, inv_mass = m.frames, m.inv_mass_q
         if backend == "pbd":
             frames, inv_mass = frames[:, :-1].copy(), inv_mass[:, :-1].copy()
@@ -42,18 +42,16 @@ def geometry(body, backend):
         if backend == "pbd":
             # Chain Darboux stores the vector part of the short relative quaternion.
             # Startup frames are placement only; material curvature is independent.
-            vectors = m.rest_darboux[:, :len(pair)]
+            vectors = m.rest_darboux[:, :pair.shape[1]]
             norm2 = np.sum(vectors.astype(np.float64) ** 2, axis=-1)
             if not np.isfinite(norm2).all() or np.any(norm2 > 1.0):
                 raise ValueError("rod rest_curvature must have vector norm <= 1")
             rd = np.concatenate((vectors, np.sqrt(np.maximum(0.0, 1.0 - norm2))[..., None]), axis=-1).astype(np.float32)
     elif body.tree is not None and backend == "pbd":
         m = body.tree
-        if m.frames.shape[0] != 1:
-            raise ValueError("rod systems support a single mesh variant")
-        seg, pair = m.edges[0], m.bend_pairs[0]
+        seg, pair = m.edges, m.bend_pairs
         frames, inv_mass = m.frames, m.inv_mass_q
-        rd = np.stack([rest_darboux_quats(f, pair) for f in frames])
+        rd = np.stack([rest_darboux_quats(f, p) for f, p in zip(frames, pair)])
     else:
         raise ValueError(f"rod_{backend}: body needs a compatible rod or centreline tree")
     return dict(
@@ -61,8 +59,16 @@ def geometry(body, backend):
         inv_mass_q=(wp.float32, inv_mass),
         rest_len=(wp.float32, m.rest_len),
         rest_darboux=(wp.vec3 if backend == "direct" else wp.quat, rd),
-        **(dict(seg=(wp.vec2i, seg[None]), pair=(wp.vec2i, pair[None])) if backend == "pbd" else {}),
+        **(dict(seg=(wp.vec2i, seg), pair=(wp.vec2i, pair)) if backend == "pbd" else {}),
     )
+
+
+def segment_nodes(seg, pair=None):
+    """``(V, S)`` first node of each segment, or with ``pair`` ``(V, K)`` the first node of each pair's first segment:
+    the particle rows a per-variant segment or pair row belongs to."""
+    if pair is None:
+        return seg[..., 0]
+    return np.take_along_axis(seg[..., 0], pair[..., 0], axis=1)
 
 
 def body_signature(body, backend):
@@ -202,19 +208,18 @@ def shared_rod(scene, declarations, body, backend):
     r.S = body.count - 1 if backend == "direct" else values["seg"][1].shape[1]
     r.K = r.S if backend == "direct" else values["pair"][1].shape[1]
     r.F = values["frames0"][1].shape[1]
+    if backend == "pbd":
+        seg, pair = values["seg"][1], values["pair"][1]
+        segment_rows, pair_rows = segment_nodes(seg), segment_nodes(seg, pair)
     for key, (dtype, data) in values.items():
         count = data.shape[1]
         nodes = (
             np.arange(count)
             if backend == "direct"
-            else (
-                values["seg"][1][0, :, 0]
-                if key not in ("pair", "rest_darboux")
-                else values["seg"][1][0, values["pair"][1][0, :, 0], 0]
-            )
+            else segment_rows if key not in ("pair", "rest_darboux") else pair_rows
         )
         r.add(key, Owner.MODEL, dtype, data, nodes=nodes)
-    E = scene.envs
+    E, v = scene.envs, body.variant_of_env
     for key, count, dtype, data in (
         ("stretch_scale", r.S, wp.float32, np.ones((E, r.S), np.float32)),
         ("bend_scale", r.K, wp.float32, np.ones((E, r.K), np.float32)),
@@ -229,9 +234,9 @@ def shared_rod(scene, declarations, body, backend):
             nodes=(
                 np.arange(count)
                 if backend == "direct"
-                else values["seg"][1][0, :, 0]
+                else segment_rows[v]
                 if key == "stretch_scale"
-                else values["seg"][1][0, values["pair"][1][0, :, 0], 0]
+                else pair_rows[v]
             ),
             group="segments_runtime" if key == "stretch_scale" else "pairs_runtime",
         )
@@ -284,14 +289,15 @@ def publish_rod(scene, declarations, system_id, *, body, backend, settings, expe
     for key in (DIRECT_LIVE + SI_LIVE if backend == "direct" and settings.get("stiffness_model", "legacy") == "si"
                 else DIRECT_LIVE if backend == "direct" else PBD_LIVE):
         r.live(key, settings.get(key, getattr(cls, key)))
-    E, F = scene.envs, shared.F
-    frames = geometry(body, backend)["frames0"][1]
-    nodes = np.arange(F) if backend == "direct" else geometry(body, backend)["seg"][1][0, :, 0]
+    E, F, v = scene.envs, shared.F, body.variant_of_env
+    geo = geometry(body, backend)
+    frames = geo["frames0"][1]
+    nodes = np.arange(F) if backend == "direct" else segment_nodes(geo["seg"][1])[v]
     r.add(
         "frame",
         Owner.STATE,
         wp.quat,
-        np.tile(frames[0], (E, 1)).reshape(E, F, 4),
+        frames[v].reshape(E, F, 4),
         runtime=True,
         nodes=nodes,
         group="frames_runtime",
@@ -314,11 +320,11 @@ def publish_rod(scene, declarations, system_id, *, body, backend, settings, expe
         declarations.initializer(partial(initialize_inertia, scene_ref=ref(scene), record=r))
     else:
         r.add("unit_twist", Owner.MODEL, wp.float32, np.ones((E, shared.K), np.float32), runtime=True)
-        from i4h_physics.systems.rods.rod_pbd import greedy_colors
-        geo = geometry(body, backend)
-        segments, pairs = geo["seg"][1][0], geo["pair"][1][0]
-        r.add("stretch_colors", Owner.MODEL, wp.int32, greedy_colors(segments), nodes=nodes)
-        r.add("bend_colors", Owner.MODEL, wp.int32, greedy_colors(pairs), nodes=segments[pairs[:, 0], 0], group="bend_colors")
+        from i4h_physics.systems.rods.rod_pbd import variant_colors
+        segments, pairs = geo["seg"][1], geo["pair"][1]
+        r.add("stretch_colors", Owner.MODEL, wp.int32, variant_colors(segments), nodes=segment_nodes(segments))
+        r.add("bend_colors", Owner.MODEL, wp.int32, variant_colors(pairs), nodes=segment_nodes(segments, pairs),
+              group="bend_colors")
     shared.solver = system_id
     declarations.register_package(records=((scene, "rod_domains", {system_id: r}),))
     return r
@@ -453,6 +459,8 @@ def publish_material(scene, declarations, system_id, *, body, backend, settings,
             group="regions_runtime",
         )
     if backend == "pbd":
+        if body.variants != 1:
+            raise ValueError("rod_pbd_material: regional PBD bodies take a single anatomy variant")
         seg = geometry(body, backend)["seg"][1][0]
         baseline = body.tree.material_radius if body.tree is not None else None
         if baseline is None:
@@ -485,7 +493,7 @@ def bind_material(system, backend):
         {key: getattr(system, "region_" + key) for key in r.defaults},
         r.defaults,
         body.rod.rest_len[0] if backend == "direct" else None,
-        body.rod.rest_darboux[0] if backend == "direct" else None,
+        body.rod.rest_darboux if backend == "direct" else None,
     )
     alias(scene, props, "edge", system.edge)
     expected = dict(props.tables)

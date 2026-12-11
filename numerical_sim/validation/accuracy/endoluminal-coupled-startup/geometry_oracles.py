@@ -79,8 +79,9 @@ class VesselResidual:
         if isinstance(contact, RodContainment):
             self.depth = wp.zeros(sim.scene.envs, dtype=float, device=sim.scene.device)
         else:
-            self.controls = contact.controls.numpy()
-            self.neighbors = contact.neighbors.numpy()
+            self.controls = contact.controls.numpy()[0]  # this case loads a single anatomy variant
+            self.neighbors = contact.neighbors.numpy()[0]
+            self.root, self.root_neighbor = contact.roots.numpy()[0]
             self.u = np.linspace(0, 1, 65)
 
     def measure(self):
@@ -104,9 +105,9 @@ class VesselResidual:
                                        + radius[:, 1:, None] * sample_t).reshape(scene.envs, -1), radius[:, -1:]], axis=1)
         active = np.concatenate([np.repeat(((flags[:, :-1] & flags[:, 1:]) & 1) != 0, 4, axis=1),
                                  (flags[:, -1:] & 1) != 0], axis=1)
-        if s.root >= 0:
-            inward = tree[:, s.root_neighbor] - tree[:, s.root]
-            active &= np.sum((points - tree[:, s.root, None]) * inward[:, None], axis=-1) >= 0
+        if self.root >= 0:
+            inward = tree[:, self.root_neighbor] - tree[:, self.root]
+            active &= np.sum((points - tree[:, self.root, None]) * inward[:, None], axis=-1) >= 0
         if not active.any():
             return np.zeros(scene.envs)
         p0, p1, p2, p3 = (tree[:, self.controls[:, i]].copy() for i in range(4))

@@ -37,6 +37,7 @@ def pbd_regions(
 @wp.kernel
 def direct_regions(
     edge: wp.array(dtype=int), rest_len: wp.array2d(dtype=float), rest: wp.array2d(dtype=wp.vec3),
+    variant: wp.array(dtype=wp.int32),
     ry: wp.array2d(dtype=float), rt: wp.array2d(dtype=float), rb: wp.array2d(dtype=float), rw: wp.array2d(dtype=float),
     cx: wp.array2d(dtype=float), cy: wp.array2d(dtype=float),
     out_young: wp.array2d(dtype=float), out_torsion: wp.array2d(dtype=float),
@@ -44,14 +45,14 @@ def direct_regions(
 ):
     env, e = wp.tid()
     r = edge[e]
-    L = rest_len[0, e]
+    L = rest_len[0, e]  # shared by every variant (add_rod)
     out_young[env, e] = ry[env, r]
     out_torsion[env, e] = rt[env, r]
     out_bend[env, e] = rb[env, r]
     out_twist[env, e] = rw[env, r]
     v = wp.vec3(cx[env, r] * L, cy[env, r] * L, 0.0)
     angle = wp.length(v)
-    rd = rest[0, e]
+    rd = rest[variant[env], e]
     if angle == 0.0:
         preferred[env, e] = rd
     else:

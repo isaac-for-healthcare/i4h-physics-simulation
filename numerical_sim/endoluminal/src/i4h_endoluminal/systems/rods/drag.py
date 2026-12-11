@@ -95,7 +95,6 @@ class Drag(System):
         bind_endoluminal(self, 'drag')
         self.ref = wp.zeros(E * P, dtype=wp.vec3, device=dev)  # the body's substep-start positions, frozen before the drag writes
         self.register_live("max_delta")
-        self._rest_inv_mass = b.rest.inv_mass[0]
         self.freeze("id", "P")
 
     # host API: run between steps on the physics thread (the app's worker.edit) ------------------------------------
@@ -105,8 +104,8 @@ class Drag(System):
         scene, E, P = self.scene, self.scene.envs, self.P
         if not 0 <= int(env) < E or not 0 <= int(node) < P:
             raise ValueError(f"drag.begin: env {env} or node {node} out of range")
-        t = self.body.tree
-        w = geodesic_weights(t.positions[0], t.edges[0], self._rest_inv_mass, int(node))
+        t, v = self.body.tree, int(self.body.variant_of_env[int(env)])
+        w = geodesic_weights(t.positions[v], t.edges[v], self.body.rest.inv_mass[int(env)], int(node))
         self.weights.reshape((E, P))[int(env)].assign(w)
         wp.copy(self.baseline.reshape((E, P))[int(env)], scene.field("q", self.body)[int(env)])  # one env's row: contiguous
         self.node.reshape((E, 1))[int(env)].assign(np.asarray([int(node)], np.int32))

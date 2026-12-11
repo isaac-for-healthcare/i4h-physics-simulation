@@ -18,8 +18,9 @@ then per iteration candidates, project, apply, clamp for both bodies); resets fr
 
 Edits: launches ``dim=(E, n)`` on the two bodies' ``(E, count)`` views of the scene arrays, indexed ``[env, local]``
 (the project kernels read both views and write only the system's accumulators; the applies write the positions); the
-system's own accumulators and caches are indexed ``env * n + local``; tree topology is body-local (one variant) and
-read through the tree's view, candidate slots hold body-local edge ids; the
+system's own accumulators and caches are indexed ``env * n + local``; tree topology and the open root are body-local
+and per variant (``[variant[env], ...]``, one anatomy per env), read through the tree's view, candidate slots hold
+body-local edge ids, and a padded variant's spare edges ``(spare, spare)`` are never candidates (zero length); the
 catheter radius is the sampled node radius from ``scene.radius`` (omniendo's per-world ``collision_radius``; a
 uniform rod gives the same value), tree radii are the tree nodes' ``scene.radius``; ``collision_enabled`` is the
 system's ``enabled``; a sample on an inactive catheter node returns early; the spline Newton loop runs
@@ -119,9 +120,10 @@ class GraphContainment(System):
         self.inv_mass_cath, self.inv_mass_tree = part("inv_mass", b), part("inv_mass", t)
         self.radius_cath, self.radius_tree = part("radius", b), part("radius", t)
         self.flags_cath, self.flags_tree = part("flags", b), part("flags", t)
-        self.edges = wp.array(tree.edges[0], dtype=wp.vec2i, device=dev)  # body-local, one variant
-        self.controls = wp.array(tree.spline_controls[0], dtype=wp.vec4i, device=dev)
-        self.neighbors = wp.array(tree.spline_neighbors[0], dtype=wp.vec2i, device=dev)
+        self.variant = t.variant  # (E,) the anatomy of each env
+        self.edges = wp.array(tree.edges, dtype=wp.vec2i, device=dev)  # (V, S) body-local
+        self.controls = wp.array(tree.spline_controls, dtype=wp.vec4i, device=dev)
+        self.neighbors = wp.array(tree.spline_neighbors, dtype=wp.vec2i, device=dev)
         # Newton State, the candidate cache and its validity: cand_idx (E * n * capacity,), cand_count, cand_overflow,
         # ref_samples (E * n,), ref_tree (E * Pt,), rebuild (E,), built (E,): (max_distance, skin) of the last build.
         from i4h_physics.history_storage import bind_history
@@ -147,14 +149,19 @@ class GraphContainment(System):
                    "interior_deadband", "interior_stiffness")
 
     def _roots(self):
-        """The open root's node and neighbour (``-1`` when closed); validated against the tree record."""
+        """Each variant's open root node and neighbour (``-1`` when closed); validated against the tree record. Written
+        in place, so a recaptured graph reads the new values."""
         self.open_root = check_bool("graph_containment.open_root", self.open_root)
         tree = self.centreline.tree
-        self.root, self.root_neighbor = -1, -1
+        roots = np.full((len(tree.root), 2), -1, np.int32)
         if self.open_root:
-            if tree.root_neighbor < 0:
+            if np.any(tree.root_neighbor < 0):
                 raise ValueError("graph_containment.open_root needs a tree built with open_root (a degree-one root)")
-            self.root, self.root_neighbor = int(tree.root), int(tree.root_neighbor)
+            roots[:] = np.stack([tree.root, tree.root_neighbor], axis=1)
+        if getattr(self, "roots", None) is None:
+            self.roots = wp.array(roots, dtype=wp.vec2i, device=self.scene.device)  # (V,) (root, root neighbour)
+        else:
+            self.roots.assign(roots)
 
 
     def readouts(self):
@@ -183,8 +190,9 @@ class GraphContainment(System):
                   inputs=[self.skin, 1.0 + 0.5 * self.tangent_scale if self.spline else 1.0, self.max_distance, self.built],
                   outputs=[self.max_disp, self.rebuild], device=dev)
         wp.launch(build_candidates, dim=(E, n),
-                  inputs=[self.q_cath, self.Pc, n, self.q_tree, self.radius_tree, self.edges, self.controls, self.neighbors,
-                          self.S, int(self.spline), self.tangent_scale, self.max_distance, self.skin, self.capacity, self.rebuild],
+                  inputs=[self.q_cath, self.Pc, n, self.q_tree, self.radius_tree, self.variant, self.edges, self.controls,
+                          self.neighbors, self.S, int(self.spline), self.tangent_scale, self.max_distance, self.skin,
+                          self.capacity, self.rebuild],
                   outputs=[self.cand_idx, self.cand_count, self.cand_overflow, self.ref_samples], device=dev)
         wp.launch(update_tree_reference, dim=(E, Pt), inputs=[self.q_tree, Pt, self.rebuild], outputs=[self.ref_tree], device=dev)
         wp.launch(finish_rebuild, dim=E, inputs=[self.max_distance, self.skin], outputs=[self.built, self.rebuild], device=dev)
@@ -197,10 +205,10 @@ class GraphContainment(System):
             if self.candidates:
                 self._refresh_candidates(scene)
             common = [self.q_cath, self.inv_mass_cath, self.radius_cath, self.flags_cath, Pc, n,
-                      self.q_tree, self.inv_mass_tree, self.radius_tree, Pt, self.edges]
+                      self.q_tree, self.inv_mass_tree, self.radius_tree, Pt, self.variant, self.edges]
             if self.spline:
                 common += [self.controls, self.neighbors]
-            common += [self.S, self.root, self.root_neighbor, self.max_distance]
+            common += [self.S, self.roots, self.max_distance]
             if self.spline:
                 common += [self.tangent_scale, self.newton_iterations]
             else:
@@ -209,8 +217,9 @@ class GraphContainment(System):
                        self.cand_overflow]
             if not self.spline:
                 wp.launch(nearest_linear_edge, dim=(E, n, SEARCH_LANES),
-                          inputs=[self.q_cath, self.radius_cath, self.flags_cath, Pc, n, self.q_tree, self.radius_tree, self.edges,
-                                  self.S, int(self.candidates), self.capacity, self.cand_idx, self.cand_count, self.cand_overflow],
+                          inputs=[self.q_cath, self.radius_cath, self.flags_cath, Pc, n, self.q_tree, self.radius_tree, self.variant,
+                                  self.edges, self.S, int(self.candidates), self.capacity, self.cand_idx, self.cand_count,
+                                  self.cand_overflow],
                           outputs=[self.lane_gap, self.lane_index], device=dev)
                 common += [self.lane_gap, self.lane_index]
             wp.launch(project_spline if self.spline else project_linear, dim=(E, n), inputs=common,
@@ -363,9 +372,10 @@ def build_candidates(
     samples: wp.int32,
     q_tree: wp.array2d(dtype=wp.vec3),
     radius_tree: wp.array2d(dtype=wp.float32),
-    edges: wp.array(dtype=wp.vec2i),
-    controls: wp.array(dtype=wp.vec4i),
-    neighbors: wp.array(dtype=wp.vec2i),
+    variant: wp.array(dtype=wp.int32),
+    edges: wp.array2d(dtype=wp.vec2i),
+    controls: wp.array2d(dtype=wp.vec4i),
+    neighbors: wp.array2d(dtype=wp.vec2i),
     S: wp.int32,
     spline_enabled: wp.int32,
     tangent_scale: float,
@@ -381,12 +391,15 @@ def build_candidates(
     env, local = wp.tid()
     if rebuild[env] == 0:
         return
+    v = variant[env]
     sample = env * samples + local
     ca, cb, t = sample_anchor(Pc, local)
     point = sample_point(q_cath, env, ca, cb, t)
     count = int(0)
     for e in range(S):
-        edge = edges[e]
+        edge = edges[v, e]
+        if edge[0] == edge[1]:  # a padded variant's spare edge
+            continue
         a = q_tree[env, edge[0]]
         b = q_tree[env, edge[1]]
         axis = b - a
@@ -397,8 +410,8 @@ def build_candidates(
         distance = wp.length(point - (a + axis * tt))
         curve_margin = float(0.0)
         if spline_enabled != 0:
-            control = controls[e]
-            adjacent = neighbors[e]
+            control = controls[v, e]
+            adjacent = neighbors[v, e]
             p1 = q_tree[env, control[1]]
             p2 = q_tree[env, control[2]]
             p0 = q_tree[env, control[0]]
@@ -447,11 +460,12 @@ def finish_rebuild(
 
 
 @wp.func
-def upstream_of_open_root(q_tree: wp.array2d(dtype=wp.vec3), env: wp.int32, root: wp.int32, root_neighbor: wp.int32, point: wp.vec3) -> bool:
-    """kernels_xcath_centerline.py:349-355: a sample behind the root's entry plane is outside the lumen's remit."""
-    if root >= 0 and root_neighbor >= 0:
-        r = q_tree[env, root]
-        inward = q_tree[env, root_neighbor] - r
+def upstream_of_open_root(q_tree: wp.array2d(dtype=wp.vec3), env: wp.int32, root: wp.vec2i, point: wp.vec3) -> bool:
+    """kernels_xcath_centerline.py:349-355: a sample behind the root's entry plane is outside the lumen's remit.
+    ``root`` is the env's variant's (root, root neighbour), -1 when the root is closed."""
+    if root[0] >= 0 and root[1] >= 0:
+        r = q_tree[env, root[0]]
+        inward = q_tree[env, root[1]] - r
         if wp.dot(point - r, inward) < 0.0:
             return True
     return False
@@ -511,7 +525,8 @@ def nearest_linear_edge(
     samples: wp.int32,
     q_tree: wp.array2d(dtype=wp.vec3),
     radius_tree: wp.array2d(dtype=wp.float32),
-    edges: wp.array(dtype=wp.vec2i),
+    variant: wp.array(dtype=wp.int32),
+    edges: wp.array2d(dtype=wp.vec2i),
     S: wp.int32,
     use_candidates: wp.int32,
     capacity: wp.int32,
@@ -525,6 +540,7 @@ def nearest_linear_edge(
     position of its smallest gap; project_linear takes the smallest gap over the lanes, ties to the lowest position,
     which is the serial scan's ``gap < best_gap`` winner."""
     env, local, lane = wp.tid()
+    v = variant[env]
     sample = env * samples + local
     slot = sample * SEARCH_LANES + lane
     best_gap = float(1.0e30)
@@ -541,7 +557,7 @@ def nearest_linear_edge(
             e = search_index
             if cached:
                 e = cand_idx[sample * capacity + search_index]
-            valid, gap, t, free_radius, gradient = linear_edge(q_tree, radius_tree, env, edges[e], point, source_radius)
+            valid, gap, t, free_radius, gradient = linear_edge(q_tree, radius_tree, env, edges[v, e], point, source_radius)
             if valid != 0 and gap < best_gap:
                 best_gap = gap
                 best_index = search_index
@@ -564,10 +580,10 @@ def project_linear(
     inv_mass_tree: wp.array2d(dtype=wp.float32),
     radius_tree: wp.array2d(dtype=wp.float32),
     Pt: wp.int32,
-    edges: wp.array(dtype=wp.vec2i),
+    variant: wp.array(dtype=wp.int32),
+    edges: wp.array2d(dtype=wp.vec2i),
     S: wp.int32,
-    root: wp.int32,
-    root_neighbor: wp.int32,
+    roots: wp.array(dtype=wp.vec2i),
     max_distance: wp.array(dtype=wp.float32),
     interior_deadband: wp.array(dtype=wp.float32),
     interior_stiffness: wp.array(dtype=wp.float32),
@@ -599,7 +615,8 @@ def project_linear(
     point = q_cath[env, la] * (1.0 - source_t) + q_cath[env, lb] * source_t
     source_radius = radius_cath[env, la] * (1.0 - source_t) + radius_cath[env, lb] * source_t
     base = env * Pt
-    if upstream_of_open_root(q_tree, env, root, root_neighbor, point):
+    v = variant[env]
+    if upstream_of_open_root(q_tree, env, roots[v], point):
         return
 
     if use_candidates != 0 and cand_overflow[sample] != 0:
@@ -619,8 +636,8 @@ def project_linear(
     best_t = float(0.0)
     best_gradient = wp.vec3(0.0)
     if best_edge >= 0:
-        valid, best_gap, best_t, best_free_radius, best_gradient = linear_edge(q_tree, radius_tree, env, edges[best_edge], point,
-                                                                              source_radius)
+        valid, best_gap, best_t, best_free_radius, best_gradient = linear_edge(q_tree, radius_tree, env, edges[v, best_edge],
+                                                                              point, source_radius)
 
     if best_edge < 0 or best_gap > max_distance[env]:
         return
@@ -630,7 +647,7 @@ def project_linear(
         pull = wp.max(0.0, best_gap + (1.0 - interior_deadband[env]) * best_free_radius) * interior_stiffness[env]
     if pull <= 0.0:
         return
-    target_edge = edges[best_edge]
+    target_edge = edges[v, best_edge]
     v0 = base + target_edge[0]  # tree accumulator slots; the views take vessel_edge[.]
     v1 = base + target_edge[1]
     source_a_weight = 1.0 - source_t
@@ -685,12 +702,12 @@ def project_spline(
     inv_mass_tree: wp.array2d(dtype=wp.float32),
     radius_tree: wp.array2d(dtype=wp.float32),
     Pt: wp.int32,
-    edges: wp.array(dtype=wp.vec2i),
-    controls: wp.array(dtype=wp.vec4i),
-    neighbors: wp.array(dtype=wp.vec2i),
+    variant: wp.array(dtype=wp.int32),
+    edges: wp.array2d(dtype=wp.vec2i),
+    controls: wp.array2d(dtype=wp.vec4i),
+    neighbors: wp.array2d(dtype=wp.vec2i),
     S: wp.int32,
-    root: wp.int32,
-    root_neighbor: wp.int32,
+    roots: wp.array(dtype=wp.vec2i),
     max_distance: wp.array(dtype=wp.float32),
     tangent_scale: float,
     newton_iterations: wp.int32,
@@ -720,7 +737,8 @@ def project_spline(
     point = q_cath[env, la] * (1.0 - source_t) + q_cath[env, lb] * source_t
     source_radius = radius_cath[env, la] * (1.0 - source_t) + radius_cath[env, lb] * source_t
     base = env * Pt
-    if upstream_of_open_root(q_tree, env, root, root_neighbor, point):
+    v = variant[env]
+    if upstream_of_open_root(q_tree, env, roots[v], point):
         return
 
     linear_gap = float(1.0e30)
@@ -736,7 +754,7 @@ def project_spline(
         e = search_index
         if cached:
             e = cand_idx[sample * capacity + search_index]
-        edge = edges[e]
+        edge = edges[v, e]
         a = q_tree[env, edge[0]]
         b = q_tree[env, edge[1]]
         axis = b - a
@@ -766,7 +784,7 @@ def project_spline(
     best_edge = int(-1)
     best_u = float(0.0)
     best_gradient = wp.vec3(0.0)
-    seed_neighbors = neighbors[linear_edge]
+    seed_neighbors = neighbors[v, linear_edge]
     for candidate_slot in range(3):
         candidate_edge = linear_edge
         if candidate_slot == 1:
@@ -774,8 +792,8 @@ def project_spline(
         elif candidate_slot == 2:
             candidate_edge = seed_neighbors[1]
         if candidate_edge >= 0:
-            control = controls[candidate_edge]
-            adjacent = neighbors[candidate_edge]
+            control = controls[v, candidate_edge]
+            adjacent = neighbors[v, candidate_edge]
             p1 = q_tree[env, control[1]]
             p2 = q_tree[env, control[2]]
             p0 = q_tree[env, control[0]]
@@ -789,7 +807,7 @@ def project_spline(
             dr = r2 - r1
             candidate_seed = linear_t
             if candidate_slot == 0:
-                linear_nodes = edges[linear_edge]
+                linear_nodes = edges[v, linear_edge]
                 if linear_nodes[0] != control[1]:
                     candidate_seed = 1.0 - linear_t
             elif candidate_slot == 1:
@@ -834,8 +852,8 @@ def project_spline(
     if best_edge < 0 or best_gap <= 0.0 or best_gap > max_distance[env]:
         return
 
-    control = controls[best_edge]
-    adjacent = neighbors[best_edge]
+    control = controls[v, best_edge]
+    adjacent = neighbors[v, best_edge]
     u = best_u
     u2 = u * u
     u3 = u2 * u

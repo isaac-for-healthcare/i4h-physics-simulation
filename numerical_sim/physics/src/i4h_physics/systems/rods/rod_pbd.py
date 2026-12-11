@@ -18,7 +18,8 @@ uses fixed-capacity color tables and (env, item) launches to preserve the legacy
 ``sweeps`` repeats the solve within one runner iteration; ``pre_sweeps`` runs it after prediction.
 
 Inactive nodes (``scene.flags``) hold their position and frame; a segment or pair touching one is skipped (and
-its angular velocity is zeroed at finalize, as for a locked segment). One mesh variant only. Products read by
+its angular velocity is zeroed at finalize, as for a locked segment). Topology, rest data and the colored scheme's
+color tables are per mesh variant (a padded tree's spare items are uncolored, see ``RodGraph``). Products read by
 ``catheter_control``, the renderers and the snapshot: ``frame`` / ``frame_pred`` (the frames of env ``e`` start
 at index ``e * S``; for a chain segment k is node k's frame), ``frame_count`` (= S), ``bend_count`` (= K) and the
 live input ``bend_offset (E, K) vec3`` folded into the imaginary part of each pair's rest Darboux quaternion
@@ -84,6 +85,16 @@ def greedy_colors(pairs):
     return colors
 
 
+def variant_colors(items):
+    """``(V, n)`` greedy colors of each variant's ``(V, n, 2)`` items in authored order; a padding item ``(a, a)`` gets
+    -1, which no color launch matches, so a padded variant keeps its own colors and color count."""
+    colors = np.full(items.shape[:2], -1, np.int32)
+    for v, rows in enumerate(items):
+        real = rows[:, 0] != rows[:, 1]
+        colors[v, real] = greedy_colors(rows[real])
+    return colors
+
+
 @dataclass(eq=False)
 class RodPbd(System):
     body: str  # rod or centreline-tree asset id in YAML; the Body instance after construction
@@ -117,27 +128,23 @@ class RodPbd(System):
             raise ValueError("rod_pbd.scheme must be jacobi or colored")
         if b.rod is not None:
             m = b.rod
-            if m.frames.shape[0] != 1:
-                raise ValueError("rod_pbd: rod systems support a single mesh variant")
             seg, pair = chain_topology(P)  # the loader guarantees P >= 3
+            seg, pair = np.repeat(seg[None], b.variants, axis=0), np.repeat(pair[None], b.variants, axis=0)
             frames = np.ascontiguousarray(m.frames[:, : P - 1])  # segment k's frame is node k's (the tangent of edge k)
             rest_len, inv_mass_q = m.rest_len, np.ascontiguousarray(m.inv_mass_q[:, : P - 1])
         elif b.tree is not None:
             t = b.tree
-            if t.frames.shape[0] != 1:
-                raise ValueError("rod_pbd: rod systems support a single mesh variant")
-            seg, pair = t.edges[0], t.bend_pairs[0]
+            seg, pair = t.edges, t.bend_pairs
             frames, rest_len, inv_mass_q = t.frames, t.rest_len, t.inv_mass_q
         else:
             raise ValueError(f"rod_pbd: body {b.name!r} has neither a rod nor a centreline tree record")
-        S, K = len(seg), len(pair)
+        S, K = seg.shape[1], pair.shape[1]
         self.P, self.S, self.K = P, S, K
         self.frame_count = S  # segment frames
         self.bend_count = K  # bend pairs
         n, ns = E * P, E * S
-        rd = np.stack([rest_darboux_quats(f, pair) for f in frames])
         scene.check_memory({
-            "variants": frames.nbytes + rd.nbytes + rest_len.nbytes + inv_mass_q.nbytes + (S + K) * 8,
+            "variants": frames.nbytes + b.variants * K * 16 + rest_len.nbytes + inv_mass_q.nbytes + (seg.size + pair.size) * 4,
             "frames": ns * (16 * 2 + 12) + E * K * 12,
             "scales": E * (S + K) * 4,
             "accumulators": n * 16 + ns * 20,
@@ -152,8 +159,8 @@ class RodPbd(System):
         bind_rod(self, "pbd")
         self.frame_pred = wp.clone(self.frame)
         self.register_live(*PBD_LIVE)
-        self.stretch_color_count = int(greedy_colors(seg).max(initial=-1)) + 1
-        self.bend_color_count = int(greedy_colors(pair).max(initial=-1)) + 1
+        self.stretch_color_count = int(variant_colors(seg).max(initial=-1)) + 1
+        self.bend_color_count = int(variant_colors(pair).max(initial=-1)) + 1
         self.effective_stretch, self.effective_bend = self.stretch_scale, self.bend_scale
         self.effective_twist = self.unit_twist
         for key in ("effective_stretch", "effective_bend", "effective_twist"):
@@ -558,7 +565,7 @@ def finalize_orientations(
 # Each color has disjoint nodes/segments. Launches keep (env, capacity) indexing.
 @wp.kernel
 def colored_stretch(
-    colors: wp.array(dtype=wp.int32),
+    colors: wp.array2d(dtype=wp.int32),
     color: wp.int32,
     inv_mass: wp.array2d(dtype=wp.float32),
     flags: wp.array2d(dtype=wp.int32),
@@ -573,9 +580,9 @@ def colored_stretch(
     u: wp.array(dtype=wp.quat),
 ):
     env, e = wp.tid()
-    if colors[e] != color:
-        return
     v = variant[env]
+    if colors[v, e] != color:
+        return
     ends = seg[v, e]
     if not segment_active(flags, env, ends):
         return
@@ -604,7 +611,7 @@ def colored_stretch(
 
 @wp.kernel
 def colored_bend(
-    colors: wp.array(dtype=wp.int32),
+    colors: wp.array2d(dtype=wp.int32),
     color: wp.int32,
     inv_mass_q: wp.array2d(dtype=wp.float32),
     flags: wp.array2d(dtype=wp.int32),
@@ -621,9 +628,9 @@ def colored_bend(
     u: wp.array(dtype=wp.quat),
 ):
     env, k = wp.tid()
-    if colors[k] != color:
-        return
     v = variant[env]
+    if colors[v, k] != color:
+        return
     ends = pair[v, k]
     a, b = ends[0], ends[1]
     if not segment_active(flags, env, seg[v, a]) or not segment_active(flags, env, seg[v, b]):

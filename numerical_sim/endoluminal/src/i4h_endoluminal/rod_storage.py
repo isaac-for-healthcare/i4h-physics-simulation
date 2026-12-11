@@ -42,36 +42,38 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
     r.root_mode = settings.get("root_mode", "track")
     if r.root_mode not in ("track", "external_pose"):
         raise ValueError("catheter_control.root_mode must be track or external_pose")
-    path = np.empty((0, 3), np.float32)
-    if settings.get("track_path") is not None:
-        path = np.asarray(settings["track_path"], np.float32)
-        if path.ndim != 2 or path.shape[1] != 3 or len(path) < 2 or not np.isfinite(path).all():
-            raise ValueError("catheter_control.track_path must have finite shape (N>=2, 3)")
-        if np.any(np.linalg.norm(np.diff(path, axis=0), axis=1) <= 1.0e-9):
-            raise ValueError("catheter_control.track_path has coincident consecutive points")
-    arc = np.zeros(1, np.float32)
-    frames = np.asarray([[0, 0, 0, 1]], np.float32)
-    if len(path):
-        if len(body.rod.start) != 1:
-            raise ValueError("shared track_path does not support multiple geometry variants")
-        from i4h_endoluminal.route_geometry import route_geometry
-        arc, frames = route_geometry(path, body.rod.start[0], body.rod.direction[0], body.rod.frames[0, 0])
+    from i4h_endoluminal.route_geometry import route_geometry, variant_paths
+    m, V = body.rod, body.variants
+    paths = variant_paths(settings.get("track_path"), V)
+    # (V, N) per-variant routes, each padded with its last point; guide_count holds each route's own length.
+    N = max([1] + [len(p) for p in paths])
+    guide = np.zeros((V, N, 3), np.float32)
+    arc = np.zeros((V, N), np.float32)
+    frames = np.tile(np.float32([0, 0, 0, 1]), (V, N, 1))
+    counts = np.zeros(V, np.int32)
+    for v, path in enumerate(paths):
+        a, f = route_geometry(path, m.start[v], m.direction[v], m.frames[v, 0])
+        n = len(path)
+        guide[v, :n], guide[v, n:] = path, path[-1]
+        arc[v, :n], arc[v, n:] = a, a[-1]
+        frames[v, :n], frames[v, n:] = f, f[-1]
+        counts[v] = n
         if r.root_mode == "track":
             lower = np.asarray(settings.get("lower", CatheterControl.lower))
             upper = np.asarray(settings.get("upper", CatheterControl.upper))
-            if max(0, lower[0]) > min(float(arc[-1]), upper[0]):
+            if max(0, lower[0]) > min(float(a[-1]), upper[0]):
                 raise ValueError("insertion limits do not intersect track_path")
     speed = settings.get("max_angular_speed", CatheterControl.max_angular_speed)
     if not np.isfinite(speed) or speed <= 0:
         raise ValueError("max_angular_speed must be finite and positive")
     r.add("guide_arc", Owner.MODEL, wp.float32, arc)
     r.add("guide_frames", Owner.MODEL, wp.quat, frames)
-    r.path_signature = path.shape, path.tobytes()
+    r.add("guide_count", Owner.MODEL, wp.int32, counts)
+    r.path_signature = path_signature(paths)
     configured = {entry[0] for entry in (scene_record(scene).mounts or ((), False))[0]}
     if r.root_mode == "external_pose" and body.name in configured:
         raise ValueError("external_pose root and rigid mount cannot both own a catheter")
-    r.add("guide_path", Owner.MODEL, wp.vec3, path if len(path) else np.zeros((1, 3), np.float32))
-    m = body.rod
+    r.add("guide_path", Owner.MODEL, wp.vec3, guide)
     for key, dtype, data in (
         ("track_start", wp.vec3, m.start),
         ("track_direction", wp.vec3, m.direction),
@@ -105,6 +107,10 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
     r.fields.update(mounted=mountable.mounted, mount_pose=mountable.mount_pose)
     declarations.register_package(records=((scene, "endoluminal_domains", {system_id: r}),))
     return r
+
+
+def path_signature(paths):
+    return tuple((p.shape, p.tobytes()) for p in paths)
 
 
 def declare_control_layout(scene, centreline, *, system_id="control_layout", rod=None):
@@ -193,8 +199,9 @@ def bind_endoluminal(system, kind):
     if kind == "catheter_control" and r.rod != system.rod.id:
         raise ValueError("catheter rod declaration changed")
     if kind == "catheter_control":
-        path = np.empty((0, 3), np.float32) if system.track_path is None else np.asarray(system.track_path, np.float32)
-        if system.root_mode != r.root_mode or (path.shape, path.tobytes()) != r.path_signature:
+        from i4h_endoluminal.route_geometry import variant_paths
+        paths = variant_paths(system.track_path, body.variants)
+        if system.root_mode != r.root_mode or path_signature(paths) != r.path_signature:
             raise ValueError("catheter root mode or guide changed; reconstruct the model")
     validate_layout(scene, r)
     bind_record(system, r)
