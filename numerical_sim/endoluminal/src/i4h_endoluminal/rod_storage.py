@@ -56,7 +56,7 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         n = len(path)
         guide[v, :n], guide[v, n:] = path, path[-1]
         arc[v, :n], arc[v, n:] = a, a[-1]
-        frames[v, :n], frames[v, n:] = f, f[-1]
+        frames[v, :len(f)], frames[v, len(f):] = f, f[-1]
         counts[v] = n
         if r.root_mode == "track":
             lower = np.asarray(settings.get("lower", CatheterControl.lower))
