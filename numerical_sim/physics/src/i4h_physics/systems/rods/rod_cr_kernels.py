@@ -14,7 +14,7 @@ from the coarser level, one thread per active row. ``ceil(log2(Ed))`` levels eac
 The rows are Jacobi-scaled to a unit diagonal first: the stretch rows sit about six orders above the bend rows.
 
 ``cr_fused`` runs ``cr_init`` and every level for one env in one thread block. Each level launch costs a full round
-trip through global memory for a handful of rows, so at 16 to 64 envs the fused solve is about twice as fast.
+trip through global memory for a handful of rows; on a GB300 the fused solve is 1.2x as fast at one env and 2.6x at 64.
 """
 
 import warp as wp
@@ -359,13 +359,12 @@ def cr_block_dim(Ed: int) -> int:
 def cr_solve(diag_blocks, offdiag_blocks, rhs, E, Ed, buffers, delta_lambda, device, fused=None):
     """Launch the CR solve; ``buffers`` is ``(lower, main, upper, vec, y)`` scratch sized like the blocks and rhs.
 
-    With ``fused=None`` two or more envs on CUDA take one ``cr_fused`` block per env; otherwise one launch per level.
-    A lone env runs its levels on one SM, where the per-level launches, spread over several, are about 5% faster.
-    Both run the same row functions in the same order per row, so they agree bit for bit.
+    With ``fused=None`` CUDA takes one ``cr_fused`` block per env and other devices one launch per level. Both run the
+    same row functions in the same order per row, so they agree bit for bit.
     """
     lower, main, upper, vec, y = buffers
     if fused is None:
-        fused = wp.get_device(device).is_cuda and E > 1
+        fused = wp.get_device(device).is_cuda
     if fused:
         wp.launch_tiled(cr_fused, dim=[E], inputs=[diag_blocks, offdiag_blocks, rhs, Ed],
                         outputs=[lower, main, upper, vec, y, delta_lambda], block_dim=cr_block_dim(Ed), device=device)
