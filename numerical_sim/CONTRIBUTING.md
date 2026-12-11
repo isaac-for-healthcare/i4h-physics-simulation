@@ -46,6 +46,23 @@ failures, skips and unavailable dependencies when they are run;
 CPU tests and fake devices do not establish GPU or physical-device readiness.
 Do not weaken assertions or tolerances to obtain a pass.
 
+## Cross-run comparisons
+
+There is no supported universal cross-run tolerance. Floating-point reduction
+order and nonlinear contact or topology changes can produce trajectory-dependent
+differences. Choose a criterion for the particular case, output, units, duration,
+device and execution mode, using repeated independent runs and retained results.
+Check that the criterion still detects the regression it is intended to catch;
+report failures rather than raising a tolerance solely to pass. Exact checks for
+discrete state and same-run reset remain separate from cross-run float comparisons.
+
+See the [regional vessel repeatability study](validation/parity/endoluminal-repeatability/REPORT.md)
+for the approved **absolute tolerance of 0.001 scene units (`rtol=0`)** between
+corresponding regional peak displacements over 600 steps in two environments.
+It applies to the documented source/software/platform, separately for eager and
+captured execution. Other cases or platforms require qualification. This does
+not define a node-position or trajectory tolerance.
+
 ## Code conventions
 
 - Keep systems explicit and ordered. Preserve case keys, task IDs and asset geometry.

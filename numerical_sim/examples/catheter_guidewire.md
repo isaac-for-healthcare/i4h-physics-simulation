@@ -62,14 +62,40 @@ nodes. These limitations are preserved, not treated as physical qualification.
 
 ## Aorta cases
 
-`aorta_static_guidewire` and `aorta_centreline_guidewire` copy the reference's
-geometry, material settings and four coupled iterations per substep. Their
+`aorta_static_guidewire` and `aorta_centreline_guidewire` retain the reference's
+rod geometry, material settings and four coupled iterations per substep, with
+corrected startup placement and guide settings described below. Their
 `sliding` entry defaults to **centreline attraction**, as in the reference demo.
 Both rods have independent existing block-Thomas solvers; the reference's paired
 batch optimization is not required or included. The centreline variant uses the
-public patient-twin arrays and regional vessel material. Original cases are
-unchanged. These aorta cases retain their existing enlarged scene scale and
+public patient-twin arrays and regional vessel material. Original single-device
+cases are unchanged. These aorta cases retain their existing enlarged scene scale and
 legacy stiffness settings; they do not establish SI material calibration.
+
+Both dual-device cases start the catheter tip at the vessel entry [6.35, 0, 1]
+and the wire tip at [5.35, 0, 1]. In the static case the 192-node, 9.55-unit rods
+now start at x=-3.2 and x=-4.2, replacing the overlapping startup. The catheter
+and wire tracks are 9.55 and 10.55 units long, respectively, and their insertion
+limits match those lengths. Both tracks end at the entry. The centreline case
+retains its 128-node placement and 6.35/7.35-unit tracks. Both cases enable
+`guide_tip` so distal nodes remain guided while inside the track.
+
+### Iteration budget and contact accuracy
+
+The iterative solver uses a finite number of elasticity and contact corrections.
+It can leave small residual constraint errors, including penetration, after a
+completed step. A bounded iteration budget trades convergence accuracy for
+runtime cost; compliant, gradual corrections also help avoid abrupt responses
+in stiff coupled contacts. More iterations cost time and do not guarantee
+monotonic improvement when the active contacts change. This is a practical
+performance/robustness tradeoff, not an exact nonpenetration guarantee.
+
+Acceptable residuals must still be defined and checked for the particular scene,
+scale, timestep and use. Expected numerical error does not justify arbitrary
+penetration or silently relaxing a failed gate. The startup correction passes
+the documented quiet-start checks, but deeper full-speed insertion remains
+unqualified. The [coupled-contact report](../validation/accuracy/endoluminal-coupled-startup/REPORT.md)
+retains both strict-gate results and an explicit provisional-tolerance experiment.
 
 To drive the independent controls from a host:
 
@@ -105,5 +131,7 @@ The package tests cover the reference projection expectations on CPU, CUDA eager
 and captured execution, independent environment settings, continuation and
 masked reset. The aorta integration tests need production vessel assets and CUDA.
 Neither passing finite-state checks nor copying this system closes NVBug 7203807:
-typed devices, physical EI/GJ inputs, passive curved-tip authoring and the full
-PHYS-END-F11–F14 qualification remain separate deliveries.
+the [typed device and SI material API](endoluminal_devices.md) now has
+[bounded local qualification](../validation/accuracy/endoluminal-device-api/REPORT.md),
+but full PHYS-END-F11–F14 acceptance still requires the coupled-contact and
+workflow gates.

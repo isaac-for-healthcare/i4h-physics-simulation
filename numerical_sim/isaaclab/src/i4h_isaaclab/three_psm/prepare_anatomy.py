@@ -92,7 +92,8 @@ def prepare(source, output, *, scene=None):
         authored = {**DEFAULTS, 'tissue':str(output), 'centrelines_at_root':True,
                     'connector_parts': {'gallbladder-fat.connector': ['fat', 'gallbladder']},
                     'materials': {part: {'spring': 1., 'volume': 1.} for part in ('fat', 'gallbladder')},
-                    'solver': {'substeps': 16, 'iterations': 16}, 'attachment_stiffness': 1.}
+                    'solver': {'substeps': 8, 'iterations': 8}, 'attachment_stiffness': 1.,
+                    'fluids': False, 'cavity_contact': False}
         scene.parent.mkdir(parents=True, exist_ok=True)
         scene.write_text(yaml.safe_dump(authored, sort_keys=False))
     return report

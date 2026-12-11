@@ -1,0 +1,145 @@
+{
+  "source": "liver reference experiments, October-November 2026",
+  "references": {
+    "febio": "FEBio 4.12 neo-Hookean tet4",
+    "sofa": "SOFA v25.12 neo-Hookean tet4",
+    "vbd": "Newton 1.6.1 SolverVBD, 20 substeps x 40 iterations"
+  },
+  "files": {
+    "results/febio_neohookean_h12/test_0.npz": {
+      "source_file": "results/febio_neohookean_h12/test_0.npz",
+      "source_sha256": "69abbfdcda0c93d34b8848fd2967d931291875f1127fa53a402fcec0823d36b5",
+      "sha256": "a04de90356addf0e1c29e853a899a77f29dfa4b01b4c2b919eec26914c0ff717"
+    },
+    "results/febio_neohookean_h12/test_1.npz": {
+      "source_file": "results/febio_neohookean_h12/test_1.npz",
+      "source_sha256": "44514915ff6c6512cca67791d1bd1ef6e92543ffb7a9242337ba1ed11b74cc12",
+      "sha256": "9c5ae1d39ae9e8b702a736a7e0fa586ff1059658bdb720c056e50d4287fbd233"
+    },
+    "results/febio_neohookean_h12/test_2.npz": {
+      "source_file": "results/febio_neohookean_h12/test_2.npz",
+      "source_sha256": "76957c839cde5f0be10d51782540c4c8e56d809ee3ee1fdcdcc8545fab020c1e",
+      "sha256": "c8e6efc8f4042055497ebfc161c741c2a8ceb3606f8f110c4bd1ba6f6e9ce1f3"
+    },
+    "results/febio_neohookean_h12/test_3.npz": {
+      "source_file": "results/febio_neohookean_h12/test_3.npz",
+      "source_sha256": "93f0794aa37bac596632cd5a2b2ebecb8770ea40de7e306b042cf6b4a43f12d8",
+      "sha256": "71441780d9338a8f35d7774be11ee07c1a6424271abe493a36895756d01d57e5"
+    },
+    "results/febio_neohookean_h12/test_4.npz": {
+      "source_file": "results/febio_neohookean_h12/test_4.npz",
+      "source_sha256": "8eaff6ae0bd241237dc07f487c879abeaf9b5c98c89215e578bdd49e8c496764",
+      "sha256": "f16c44b5933f42bc24967b4271e3cc4ab9b507cb252edc8bd11a18ef0d7601c2"
+    },
+    "results/febio_neohookean_h12/test_5.npz": {
+      "source_file": "results/febio_neohookean_h12/test_5.npz",
+      "source_sha256": "2669bd916e8017afd2abcd2c75ebb37feae31437beb719d3eec2df55491e976a",
+      "sha256": "06cece7de6c3df9e0df6e2e97f4266c9cdb890fc6d5f2210796e989097c20f92"
+    },
+    "results/febio_neohookean_h12/test_6.npz": {
+      "source_file": "results/febio_neohookean_h12/test_6.npz",
+      "source_sha256": "5a9bae64f545ece97bfee8ffe4f64fb48406baebb7a6b38b3b573adf07c97729",
+      "sha256": "ecb4052cfd59f3b14eb6c5e87814be26bc24d3ed686a7071db8d98cd7f63edda"
+    },
+    "results/febio_neohookean_h12/test_7.npz": {
+      "source_file": "results/febio_neohookean_h12/test_7.npz",
+      "source_sha256": "19ba468a86d49292b7f0414a103c036f579987e2c76ce18d8265d15893b211f3",
+      "sha256": "28749ab98dbd7caddf7af4c2fece79ac9259f32cc4df45a374c0c3069930c3bb"
+    },
+    "results/febio_neohookean_h12/test_8.npz": {
+      "source_file": "results/febio_neohookean_h12/test_8.npz",
+      "source_sha256": "278268fdaa8f387b70e543d1fe0e1f5577c6730b4ecbd0cddea0896df2145c93",
+      "sha256": "46326e4bc40f9147544e4d142d888e124471d683a5931b46aece364a6735acaa"
+    },
+    "results/sofa_neohookean_h12/test_0.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_0.npz",
+      "source_sha256": "2b869db09bc89a5f96c9a66b03724efb852eb50a205af32b529d3734f1c663bc",
+      "sha256": "ff9e8de4721e9442cdada4bc44cc59a4663ad0e1fd8a751d15b95529e50a1cd9"
+    },
+    "results/sofa_neohookean_h12/test_1.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_1.npz",
+      "source_sha256": "d032b028de5f56c477257ff5f8cb400eca37ed9545d8e14249b36b23b7ae904c",
+      "sha256": "edfc89a9655f123dffbd687d2c40cc332224f0ff8e95d10cddefac6fe034995a"
+    },
+    "results/sofa_neohookean_h12/test_2.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_2.npz",
+      "source_sha256": "bbec6570b74ede658fda97b257511db2424ba687b948436c7dbf4dd7e9086572",
+      "sha256": "18200c8793ca24733e4d37d825698ea721c1f4cf67542c39e59d8983207afa8e"
+    },
+    "results/sofa_neohookean_h12/test_3.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_3.npz",
+      "source_sha256": "9b766875f02e969a348bd80093580d8e7bfe6f721c8f40bab48f49224e83d84a",
+      "sha256": "5c61166f15f7488cadab1866109eb6ad7ac6bee1b190e4e33ba283a8db320195"
+    },
+    "results/sofa_neohookean_h12/test_4.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_4.npz",
+      "source_sha256": "720c239f74d818bf0345cc06fbd3366c75edc652f6dd8dbcfcf43bf7bcc6a642",
+      "sha256": "872decb76a6389c055a7171f2180416f951fae4550342934bfca6f856d659942"
+    },
+    "results/sofa_neohookean_h12/test_5.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_5.npz",
+      "source_sha256": "29a0b214d587e07b0f60e14d0e5d8e6a740ccf2cf63aaff6cd4d2502c1e337dd",
+      "sha256": "f696d344bc713f9460e2aa88314f9e05294fcb27d72835b4059059418645fae7"
+    },
+    "results/sofa_neohookean_h12/test_6.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_6.npz",
+      "source_sha256": "3362c25b99bc663f81a013096c2f2e6b471d7484d59c289c6d9d7d50915825fb",
+      "sha256": "b109d81c57cf4856623f0af5b92008c65fa47c1de59476958bf645da8cc5e96e"
+    },
+    "results/sofa_neohookean_h12/test_7.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_7.npz",
+      "source_sha256": "c02c4d19dce6b66e3a6372e047c99f5511fb1afc7514fe61a6b55b028ed1aec5",
+      "sha256": "84df688012521f7107583a68a3fc6b40309e59ec1e8a9d6b8197fa95c4110dc6"
+    },
+    "results/sofa_neohookean_h12/test_8.npz": {
+      "source_file": "results/sofa_neohookean_h12/test_8.npz",
+      "source_sha256": "2d12b4526f1f30bc468b90744ddea6a2edc541da7ae65b7e8beccbca3d319371",
+      "sha256": "361d2b69d91667d0013cfd624c12abfb5ad81d1fef778df11f9afad1f586b818"
+    },
+    "results/newton_vbd_s20i40_h12/test_0.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_0.npz",
+      "source_sha256": "e147a863c132eb85ba226f90a1ad4bec8daea92f00413ed381ae6c281ab98711",
+      "sha256": "7122fa68b3008fd680e366cf086f87988b3e824d08631e67b12290438e4a9570"
+    },
+    "results/newton_vbd_s20i40_h12/test_1.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_1.npz",
+      "source_sha256": "772cdbc07a9fb765c8c1980511542c0893c43fb36c1ea739ef998c925e121bcd",
+      "sha256": "8e8621bbc44c84f8a5a4113e59b4a8f6194cbe4e8cf17e232ad8fff08cc7b320"
+    },
+    "results/newton_vbd_s20i40_h12/test_2.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_2.npz",
+      "source_sha256": "1085b511751e1363791c035e91c280a33b2f409696b094f531105b614e6e2774",
+      "sha256": "06450487132726ed12713212cc787024fd61c561fdf61d5d5619c19a3987b58b"
+    },
+    "results/newton_vbd_s20i40_h12/test_3.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_3.npz",
+      "source_sha256": "c4d48a2d9368f7b31e636b8eec1b2ae2bcf92fd8b1a00d8ef502f3b7f276a97c",
+      "sha256": "cd4c3dc45c64aae67bde74fed538940d0e4ce573521a38c187148e6a418aff87"
+    },
+    "results/newton_vbd_s20i40_h12/test_4.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_4.npz",
+      "source_sha256": "4464c1cb99de125c207c52593b23298fdf3c68c241db9c86975d938a51e4fa3a",
+      "sha256": "6e334c8c5f7410b9ec88d212f5c557c707dedcc7a7d5d42866bca54c2150898d"
+    },
+    "results/newton_vbd_s20i40_h12/test_5.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_5.npz",
+      "source_sha256": "074c2dde262a09042495e57f3321cae3d624255d2f2fdd4061b05f8cdd02d06b",
+      "sha256": "d2fd7d12333a3766fe7bc76af2d355a9cc18166a80877ac5997d3f3f6cdc8c2c"
+    },
+    "results/newton_vbd_s20i40_h12/test_6.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_6.npz",
+      "source_sha256": "7031a618923fbcebf388481dda312d6b3ad02b1454cade2a477823fc6a5a6d94",
+      "sha256": "0d3a16d64f4019ea191407cdf0c25d9dad8b3764f0cb791670c13aa22788b8ae"
+    },
+    "results/newton_vbd_s20i40_h12/test_7.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_7.npz",
+      "source_sha256": "48c59950df48f1840c2a129c74d1a508c1556b0dcf9e86591d1824643aeced14",
+      "sha256": "fdb7a7071553d35968ddeaefbfa469a1d9ffad5d87c41236e186b76bf2c80dee"
+    },
+    "results/newton_vbd_s20i40_h12/test_8.npz": {
+      "source_file": "results/newton_vbd_s20i40_h12/test_8.npz",
+      "source_sha256": "76b342464b50d46320361eb014156fd4578b42955149593bbc92f46e41d4e13a",
+      "sha256": "749604c65f2ed42db85cb5eed1777c60cef464fe1a861b0e86bcf4c38f7a69a0"
+    }
+  }
+}

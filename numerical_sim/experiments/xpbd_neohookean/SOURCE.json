@@ -1,0 +1,10 @@
+{
+  "source": "Newton 1.6.1 SolverXPBD copy and local tet-kernel experiment, November 2026",
+  "newton_commit": "713fecdc41caf0c9d726f5c016939f36e66e3dff",
+  "source_files": {
+    "__init__.py": "8aa4395395566c321f0031bf899347af9f724d1d7fa7e4f228f4441bcc51beaf",
+    "kernels.py": "76783f25ff13c4a086e4e72ef2ffd9f0410f4f9e5d45a959780cb0aebda2c8b5",
+    "solver_xpbd.py": "d21d8ba4f70b1f8a052ce0192b73a36e7419b083c8697eb91839a5a647ec28fc",
+    "restitution_kernels.py": "88dcb1a63d927fc2cd05a50280f490eaf8014ad5324e5703bd2300492aa0d31a"
+  }
+}

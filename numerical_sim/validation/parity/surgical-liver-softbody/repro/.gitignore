@@ -1,0 +1,5 @@
+__pycache__/
+results/*/test_*/
+results/febio_rerun*/
+results/sofa_rerun*/
+results/newton_vbd_rerun*/

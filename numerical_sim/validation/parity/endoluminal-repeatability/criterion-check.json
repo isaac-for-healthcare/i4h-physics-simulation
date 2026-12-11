@@ -1,0 +1,90 @@
+{
+  "units": "scene_units",
+  "modes": {
+    "captured": {
+      "independent_trials": 10,
+      "pair_comparisons": 45,
+      "largest_peak_difference": {
+        "trials": [
+          2,
+          4
+        ],
+        "difference": 0.0004653437063097954,
+        "region": "unassigned",
+        "env": 1
+      },
+      "median_pair_peak_difference": 0.0001289593055844307,
+      "largest_sampled_node_separation": {
+        "trials": [
+          2,
+          4
+        ],
+        "distance": 0.008045678145492454,
+        "frame": 600,
+        "env": 1,
+        "node": 47
+      },
+      "checkpoint_frames": [
+        0,
+        60,
+        120,
+        180,
+        240,
+        300,
+        360,
+        420,
+        480,
+        540,
+        600
+      ],
+      "peak_criterion_pass": true
+    },
+    "eager": {
+      "independent_trials": 10,
+      "pair_comparisons": 45,
+      "largest_peak_difference": {
+        "trials": [
+          1,
+          6
+        ],
+        "difference": 0.00014252355322241783,
+        "region": "unassigned",
+        "env": 1
+      },
+      "median_pair_peak_difference": 0.00011230167001485825,
+      "largest_sampled_node_separation": {
+        "trials": [
+          6,
+          10
+        ],
+        "distance": 0.00791806631769166,
+        "frame": 600,
+        "env": 1,
+        "node": 47
+      },
+      "checkpoint_frames": [
+        0,
+        60,
+        120,
+        180,
+        240,
+        300,
+        360,
+        420,
+        480,
+        540,
+        600
+      ],
+      "peak_criterion_pass": true
+    }
+  },
+  "largest_cross_mode_peak_difference": 0.0004725353792309761,
+  "peak_criterion": {
+    "atol": 0.001,
+    "rtol": 0.0,
+    "approved": "2026-12-09",
+    "scope": "same-mode regional peaks; see REPORT.md for qualified source/platform"
+  },
+  "pass": true,
+  "readback": "all trial traces, checkpoints, inputs, initial states, modes and metadata verified"
+}

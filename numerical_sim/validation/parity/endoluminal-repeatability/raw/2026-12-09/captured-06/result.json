@@ -1,0 +1,55 @@
+{
+  "mode": "captured",
+  "trial": 6,
+  "steps": 600,
+  "envs": 2,
+  "dt": 0.016666667,
+  "substeps": 8,
+  "iterations": 1,
+  "graph_prepared": true,
+  "units": "scene_units",
+  "finite_all_frames": true,
+  "elapsed_seconds_including_load": 4.1106165340024745,
+  "region_peak": {
+    "unassigned": [
+      0.0037641769740730524,
+      0.006036217790096998
+    ],
+    "branch_0": [
+      0.180058553814888,
+      0.1718287318944931
+    ],
+    "branch_1": [
+      0.17896057665348053,
+      0.16794134676456451
+    ],
+    "branch_2": [
+      0.17832781374454498,
+      0.16739696264266968
+    ]
+  },
+  "node_counts": {
+    "unassigned": 80,
+    "branch_0": 47,
+    "branch_1": 82,
+    "branch_2": 49
+  },
+  "initial_q_sha256": "0613d9e3172b4a844df97f41c24f9ff1a58d608c5994f17a9ecad0035defb616",
+  "packages": {
+    "numpy": "2.4.6",
+    "warp-lang": "1.19.0",
+    "newton": "1.9.0rc1",
+    "usd-core": "26.5"
+  },
+  "newton_origin": {
+    "url": "https://github.com/newton-physics/newton.git",
+    "vcs_info": {
+      "vcs": "git",
+      "commit_id": "8cb799e785406b25c800de2a55a0599695e5d3a0",
+      "requested_revision": "8cb799e785406b25c800de2a55a0599695e5d3a0"
+    }
+  },
+  "python": "3.12.12 (main, Feb 12 2026, 00:42:14) [Clang 21.1.4 ]",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09",
+  "physics_source": "/home/pkorzeniowsk/Projects/i4h/i4h-physics-simulation-worktrees/fix-7048561-repeatability/numerical_sim/physics/src/i4h_physics/__init__.py"
+}

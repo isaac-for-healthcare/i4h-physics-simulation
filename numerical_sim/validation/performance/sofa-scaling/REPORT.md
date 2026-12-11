@@ -24,22 +24,22 @@ measurement can be repeated with the commands under [Reproduce the measurements]
 
 | Scene | Simulator | Environments at 60 frames/s or more (real time) | Environments at 30 frames/s or more | Most simulation per second (environment frames/s) |
 | --- | --- | ---: | ---: | ---: |
-| Catheter in the aorta | i4h | 64 (98 frames/s each) | 1,024 (33 frames/s each) | 97,458, at 4,096 environments |
-| Catheter in the aorta | SOFA | none: 14 frames/s with a single environment | none | 201, at 1,024 environments |
-| Gallbladder tissue and instruments | i4h | 16 (106 frames/s each) | 64 (31 frames/s each) | 1,952, at 64 environments |
+| Catheter in the aorta | i4h | 64 (96 frames/s each) | 1,024 (31 frames/s each) | 93,758, at 4,096 environments |
+| Catheter in the aorta | SOFA | none: 14 frames/s with a single environment | none | 199, at 1,024 environments |
+| Gallbladder tissue and instruments | i4h | 16 (105 frames/s each) | 64 (30 frames/s each) | 1,944, at 64 environments |
 | Gallbladder tissue and instruments | SOFA | none: 2.4 frames/s with a single environment | none | 21, at 256 environments |
 
 The environment counts are the largest measured counts (1, 4, 16, 64, 256, 1,024, 4,096) that meet the frame rate.
 
-- **i4h is 10 to 168 times faster than SOFA on the catheter scene, and 86 to 195 times faster on the soft-tissue
+- **i4h is 10 to 162 times faster than SOFA on the catheter scene, and 85 to 193 times faster on the soft-tissue
   scene**, for the same number of parallel environments on the same workstation.
 - **The catheter gap grows with scale.** SOFA's throughput stops growing once every CPU core is busy (from about
   24 environments), while the GPU keeps absorbing more environments. From 1 to 4,096 environments i4h's throughput
-  grows 717 times, while the time to advance all of them by one frame grows only from 7 ms to 42 ms.
-- **In simulated time:** one second of computing produces 27 minutes of simulated catheter navigation with i4h
-  (4,096 environments) and 3.3 seconds with SOFA. For the tissue scene it is 33 seconds against 0.35 seconds.
+  grows 695 times, while the time to advance all of them by one frame grows only from 7 ms to 44 ms.
+- **In simulated time:** one second of computing produces 26 minutes of simulated catheter navigation with i4h
+  (4,096 environments) and 3.3 seconds with SOFA. For the tissue scene it is 32 seconds against 0.36 seconds.
 - **Neither SOFA scene runs in real time on this machine, even with a single environment.** i4h runs a single
-  catheter at 136 frames/s and a single tissue scene at 470 frames/s.
+  catheter at 135 frames/s and a single tissue scene at 470 frames/s.
 
 Both SOFA replicas simulate slightly less than i4h does, so these speedups are conservative; see
 [Is the comparison fair?](#is-the-comparison-fair).
@@ -67,17 +67,17 @@ Both SOFA replicas simulate slightly less than i4h does, so these speedups are c
 | Part | Details |
 | --- | --- |
 | GPU | NVIDIA RTX PRO 6000 Blackwell Workstation Edition: 188 streaming multiprocessors, 96 GB (97,887 MiB) GDDR7, 600 W power limit, PCIe 5.0 x16, compute capability 12.0 |
-| GPU driver | 595.99.02 (CUDA 13.2) |
+| GPU driver | 595.112.07 (CUDA 13.2) |
 | CPU | AMD Ryzen Threadripper PRO 7965WX: 24 cores / 48 threads, up to 5.36 GHz, 128 MiB L3 cache |
 | Memory | 64 GB (62 GiB usable) |
 | Operating system | Ubuntu 24.04.5 LTS, Linux 7.0.0 |
-| i4h | this branch on `sync/internal-2026-11-23` (`b1c41f9`); Python 3.12.12, Warp 1.17.0, Newton 1.9.0.dev0 (`7f0c13af`), NumPy 2.4.6, Torch 2.14.0+cu130 from the locked numerical environment |
-| Isaac Lab | `4cfdfcfa` (the revision i4h is qualified against), its own locked environment: Newton `7f0c13af`, Warp 1.17.0, Torch 2.11.0+cu130 |
+| i4h | `main` at `7840fd8`; Python 3.12.12, Warp 1.19.0, Newton 1.9.0rc1 (`8cb799e`), NumPy 2.4.6, Torch 2.14.0+cu130 from the locked numerical environment |
+| Isaac Lab | `release/3.0.0` at `39394453` with the Newton 1.9 patches from i4h-workflows, in its own environment: Newton `8cb799e`, Warp 1.19.0, MuJoCo Core/Warp 4.1.0, Torch 2.11.0+cu130, Isaac Sim 6.2.0.0 |
 | SOFA | v26.06.00 binary release for Python 3.12 (`7c18e95`), SofaPython3 and BeamAdapter from the release, NumPy 2.5.5 |
 
-The measurements ran one at a time with no other benchmark or GPU work on the machine (CPU load average 1.3 of
+The measurements ran one at a time with no other benchmark or GPU work on the machine (CPU load average 1.1 of
 48 threads before the SOFA runs). The GPU reported no clock-throttle reason in any sample (every 2 s); it peaked
-at 390 W of its 600 W limit and 71 °C.
+at 372 W of its 600 W limit and 69 °C.
 
 ## Experiment 1: catheter navigation in the aorta
 
@@ -122,28 +122,28 @@ it was ported from; both simulators use the same geometry.
 
 | Environments | i4h: environment frames/s | i4h: frame time (ms) | i4h: frames/s per environment | SOFA: environment frames/s | SOFA: frame time (ms) | SOFA: frames/s per environment | i4h speedup |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 136 | 7.4 | 135.5 | 14.1 | 71 | 14.07 | 10x |
-| 4 | 504 | 7.9 | 125.9 | 49.2 | 82 | 12.14 | 10x |
-| 16 | 1,931 | 8.3 | 120.7 | 165.4 | 102 | 9.78 | 12x |
-| 64 | 6,261 | 10.2 | 97.8 | 191.6 | 355 | 2.81 | 33x |
-| 256 | 11,939 | 21.4 | 46.6 | 200.2 | 1,335 | 0.75 | 60x |
-| 1,024 | 33,641 | 30.4 | 32.9 | 200.7 | 5,261 | 0.19 | 168x |
-| 4,096 | 97,458 | 42.0 | 23.8 | not run | not run | not run | n/a |
+| 1 | 135 | 7.4 | 134.8 | 13.7 | 73 | 13.69 | 10x |
+| 4 | 498 | 8.0 | 124.6 | 50.0 | 81 | 12.49 | 10x |
+| 16 | 1,909 | 8.4 | 119.3 | 164.4 | 103 | 10.27 | 12x |
+| 64 | 6,136 | 10.4 | 95.9 | 191.4 | 358 | 2.99 | 32x |
+| 256 | 11,857 | 21.6 | 46.3 | 198.9 | 1,345 | 0.78 | 60x |
+| 1,024 | 32,216 | 31.8 | 31.5 | 198.9 | 5,304 | 0.19 | 162x |
+| 4,096 | 93,758 | 43.7 | 22.9 | not run | not run | not run | n/a |
 
 What the charts show:
 
-- **i4h.** Up to 64 environments, adding environments is almost free: every environment still gets 98 frames per
+- **i4h.** Up to 64 environments, adding environments is almost free: every environment still gets 96 frames per
   second or more, and throughput grows almost in proportion to the number of environments. Beyond that the GPU is
   busy and each frame takes longer, but much less than the number of environments grows: going from 1,024 to 4,096
   environments (4 times more) makes a frame only 1.4 times slower, so throughput keeps rising.
-- **SOFA.** One catheter takes 71 ms per frame (14 frames/s). Up to 16 environments, each running on its own CPU core,
+- **SOFA.** One catheter takes 73 ms per frame (14 frames/s). Up to 16 environments, each running on its own CPU core,
   throughput grows almost in proportion. Once the 24 cores are full, further environments wait for a free core:
   throughput stays at about 200 environment frames per second and each environment slows down in proportion
-  (0.19 frames/s at 1,024 environments). Single-environment frames also slow from 71 ms to 102 ms when 16 run at
+  (0.19 frames/s at 1,024 environments). Single-environment frames also slow from 73 ms to 103 ms when 16 run at
   once, probably because the cores share the memory system.
-- **Memory.** At 1,024 environments the SOFA processes used 53 GB of the machine's 64 GB, so this is about the
+- **Memory.** At 1,024 environments the SOFA processes used 52 GB of the machine's 64 GB, so this is about the
   largest SOFA run this workstation can hold. i4h's simulation used 0.2 GB of GPU memory at 1,024 environments and
-  0.9 GB at 4,096 (2.5 GB in use on the whole GPU, of 96 GB).
+  0.9 GB at 4,096 (1.8 GB in use on the whole GPU, of 96 GB).
 
 ### Isaac Lab reinforcement-learning task: ReachTarget
 
@@ -154,18 +154,18 @@ Lab's observation, reward and reset work, which the standalone measurements abov
 
 | Environments | Median / p95 ms per policy step | Policy steps per second (all environments) | Frames per second, each environment |
 | ---: | ---: | ---: | ---: |
-| 1 | 15.5 / 16.3 | 64 | 129.0 |
-| 4 | 17.0 / 17.7 | 236 | 117.9 |
-| 16 | 17.8 / 18.5 | 896 | 112.1 |
-| 64 | 21.7 / 22.4 | 2,956 | 92.4 |
-| 256 | 44.6 / 45.5 | 5,737 | 44.8 |
-| 1,024 | 62.9 / 63.6 | 16,274 | 31.8 |
+| 1 | 15.6 / 16.3 | 64 | 128.5 |
+| 4 | 17.1 / 17.8 | 234 | 117.1 |
+| 16 | 18.0 / 18.6 | 888 | 111.0 |
+| 64 | 21.9 / 22.7 | 2,918 | 91.2 |
+| 256 | 44.6 / 45.6 | 5,734 | 44.8 |
+| 1,024 | 65.7 / 66.5 | 15,577 | 30.4 |
 
-The manager-based variant `I4h-ReachTarget-Manager` at 64 environments: 22.0 / 23.4 ms (+1.8% against `-Direct`).
+The manager-based variant was not rerun for this revision; the earlier measurement (22.0 / 23.4 ms at 64 environments, +1.8% against `-Direct`) used the previous Isaac Lab and Newton stack.
 
-Isaac Lab adds little on top of the simulation: at 1,024 environments a policy step (2 frames) takes 62.9 ms, which
-is 31.5 ms per frame against 30.4 ms in the standalone measurement. Policy throughput keeps growing with the number
-of environments, to 16,274 policy steps per second at 1,024 environments, while every environment stays above
+Isaac Lab adds little on top of the simulation: at 1,024 environments a policy step (2 frames) takes 65.7 ms, which
+is 32.9 ms per frame against 31.8 ms in the standalone measurement. Policy throughput keeps growing with the number
+of environments, to 15,577 policy steps per second at 1,024 environments, while every environment stays above
 30 frames/s.
 
 ### Memory as the number of environments grows
@@ -176,9 +176,9 @@ and display.
 
 | Environments | Frame time, median / p95 (ms) | Warp memory, loaded / after frames / peak (MB) | Earlier GB300 run: median / p95 (ms), Warp peak (MB) |
 | ---: | ---: | ---: | ---: |
-| 64 | 10.08 / 10.69 | 21.2 / 21.2 / 23.5 | 125.8 / 131.7, 20.0 |
-| 256 | 21.30 / 22.16 | 61.5 / 61.5 / 63.7 | 266.1 / 272.3, 56.2 |
-| 1,024 | 31.29 / 32.81 | 222.9 / 222.9 / 224.5 | 301.3 / 313.6, 201.0 |
+| 64 | 10.30 / 10.94 | 21.3 / 21.3 / 23.6 | 125.8 / 131.7, 20.0 |
+| 256 | 21.43 / 22.27 | 62.2 / 62.2 / 64.3 | 266.1 / 272.3, 56.2 |
+| 1,024 | 32.63 / 34.16 | 225.4 / 225.4 / 226.9 | 301.3 / 313.6, 201.0 |
 
 The last column comes from the previous version of this page: an NVIDIA GB300 that reported hardware power-brake
 slowdown in every telemetry sample, with Newton 1.6.1. Its frame times are therefore not a healthy-hardware baseline.
@@ -249,24 +249,24 @@ displacement under gravity in SOFA, 0.22 m in i4h.
 
 | Environments | i4h: environment frames/s | i4h: frame time (ms) | i4h: frames/s per environment | SOFA: environment frames/s | SOFA: frame time (ms) | SOFA: frames/s per environment | i4h speedup |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 470 | 2.1 | 469.5 | 2.4 | 415 | 2.41 | 195x |
-| 4 | 1,042 | 3.8 | 260.4 | 8.6 | 472 | 2.12 | 122x |
-| 16 | 1,699 | 9.4 | 106.2 | 19.6 | 933 | 1.07 | 87x |
-| 64 | 1,952 | 32.8 | 30.5 | 21.0 | 3,664 | 0.27 | 93x |
-| 256 | 1,889 | 135.5 | 7.4 | 21.1 | 13,613 | 0.07 | 89x |
-| 1,024 | 1,799 | 569.1 | 1.8 | 21.0 | 52,799 | 0.02 | 86x |
-| 4,096 | 1,773 | 2,309.6 | 0.4 | not run | not run | not run | n/a |
+| 1 | 470 | 2.1 | 470.1 | 2.4 | 410 | 2.44 | 193x |
+| 4 | 1,040 | 3.8 | 259.9 | 8.3 | 482 | 2.09 | 124x |
+| 16 | 1,686 | 9.5 | 105.4 | 20.6 | 916 | 1.29 | 82x |
+| 64 | 1,944 | 32.9 | 30.4 | 21.2 | 3,711 | 0.33 | 92x |
+| 256 | 1,870 | 136.9 | 7.3 | 21.4 | 13,660 | 0.08 | 88x |
+| 1,024 | 1,785 | 573.5 | 1.7 | 21.0 | 53,690 | 0.02 | 85x |
+| 4,096 | 1,761 | 2,325.8 | 0.4 | not run | not run | not run | n/a |
 
 What the charts show:
 
 - **i4h.** A single tissue environment takes 2.1 ms per frame (470 frames/s). Each environment has 5,612 particles
   and 18,823 tetrahedra, about 30 times more simulated points than a catheter, so the GPU is fully used from about
-  64 environments. From there, throughput stays between 1,770 and 1,950 environment frames per second and the frame
+  64 environments. From there, throughput stays between 1,760 and 1,940 environment frames per second and the frame
   time grows in proportion to the number of environments: more environments share the same amount of work per
   second. 4,096 environments (23 million particles, 22 GB of GPU memory) still run, at 0.43 frames/s each.
-- **SOFA.** One environment takes 415 ms per frame (2.4 frames/s). Throughput levels off at about 21 environment
+- **SOFA.** One environment takes 410 ms per frame (2.4 frames/s). Throughput levels off at about 21 environment
   frames per second once the 24 cores are busy.
-- **Result.** i4h stays 86 to 93 times ahead at every count from 16 to 1,024 environments. To keep every environment
+- **Result.** i4h stays 82 to 92 times ahead at every count from 16 to 1,024 environments. To keep every environment
   at 30 frames/s or more, i4h can run 64 environments; SOFA cannot run one.
 
 ### Results: full surgical scene in Isaac Lab (GraspTarget)
@@ -278,18 +278,18 @@ Every policy step advances 2 frames.
 
 | Environments | Median / p95 ms per policy step | Policy steps per second (all environments) | Frames per second, each environment |
 | ---: | ---: | ---: | ---: |
-| 1 | 28.4 / 35.0 | 35 | 70.5 |
-| 4 | 40.4 / 51.5 | 99 | 49.5 |
-| 16 | 71.2 / 80.8 | 225 | 28.1 |
-| 64 | 165.6 / 210.0 | 387 | 12.1 |
-| 256 | 602.6 / 773.5 | 425 | 3.3 |
-| 1,024 | 2,374.8 / 3,264.0 | 431 | 0.8 |
+| 1 | 39.9 / 50.0 | 25 | 50.1 |
+| 4 | 55.9 / 66.2 | 72 | 35.8 |
+| 16 | 87.1 / 97.1 | 184 | 23.0 |
+| 64 | 182.1 / 234.7 | 351 | 11.0 |
+| 256 | 680.3 / 918.2 | 376 | 2.9 |
+| 1,024 | 2,607.9 / 3,609.6 | 393 | 0.8 |
 
-The manager-based variant `I4h-GraspTarget-Manager` at 64 environments: 168.0 / 210.8 ms (+1.5% against `-Direct`).
+The manager-based variant was not rerun for this revision; the earlier measurement (168.0 / 210.8 ms at 64 environments, +1.5% against `-Direct`) used the previous Isaac Lab and Newton stack.
 
-The full scene costs more than the matched tissue scene: at 64 environments a frame takes 83 ms (half a 165.6 ms
-policy step) against 32.8 ms, about 2.5 times as much, and throughput levels off at about 860 frames per second
-(431 policy steps per second). One environment runs at 70 frames/s and four at 50 frames/s each. The p95 times are
+The full scene costs more than the matched tissue scene: at 64 environments a frame takes 91 ms (half a 182.1 ms
+policy step) against 32.9 ms, about 2.8 times as much, and throughput levels off at about 790 frames per second
+(393 policy steps per second). One environment runs at 50 frames/s and four at 36 frames/s each. The p95 times are
 well above the medians because random burning, cutting and fluid make some frames much more expensive than others.
 
 ## Is the comparison fair?
@@ -351,7 +351,7 @@ for trial in 1 2 3; do
 done
 ```
 
-Isaac Lab tasks, with `LAB_PY` the interpreter of an Isaac Lab `4cfdfcfa` environment with the six i4h wheels
+Isaac Lab tasks, with `LAB_PY` the interpreter of an Isaac Lab `39394453` environment with the six i4h wheels
 installed (see the [Isaac Lab task guide](../../../isaaclab/README.md#run-a-task)):
 
 ```bash

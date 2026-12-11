@@ -49,6 +49,8 @@ def native_loop(env, args, mode, controller=None):
         from .kit_viewer import KitControls
         view = KitGeometry(env)
         visualizer = view.visualizer
+    view.has_device = controller is not None
+    view.device_paused = False
     if mode == 'kit':
         controls = KitControls(view)
         backend = snapshot_provider(visualizer)
@@ -74,7 +76,7 @@ def native_loop(env, args, mode, controller=None):
                 paused = now_paused
             values = view.action.copy()
             values[:, 6] = view.grip
-            session.worker.motion.put((values.reshape(-1), view.selected, False))
+            session.worker.motion.put((values.reshape(-1), view.selected, view.device_paused))
             with session.reading() as frame:
                 if frame is not None:
                     view.publish(frame)

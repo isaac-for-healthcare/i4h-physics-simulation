@@ -2,6 +2,9 @@
 # Each rod uses its own existing block-Thomas solver; the paired-batch optimization is not ported.
 # Host callers write the independent catheter_control and guidewire_control action arrays.
 # Four coupled iterations per substep; original aorta_static remains unchanged.
+# Retracted startup follows aorta_centreline: catheter tip at the vessel entry
+# [6.35, 0, 1], wire tip 1 scene unit behind it, both straight outside the lumen.
+# Keep the 9.55-unit rods and move their roots back; both guides end at the entry.
 sim:
   device: cuda:0
   dt: 0.016666667
@@ -13,7 +16,7 @@ sim:
 assets:
   catheter:
     type: rod
-    start: [0.0, 0.0, 1.0]
+    start: [-3.2, 0.0, 1.0]       # -3.2 + 191 * 0.05 = 6.35
     direction: [1.0, 0.0, 0.0]
     count: 192
     segment_length: 0.05
@@ -22,7 +25,7 @@ assets:
     visual: {color: [0.1, 0.35, 0.9]}
   guidewire:
     type: rod
-    start: [-1.0, 0.0, 1.0]        # begins 1 m behind catheter; its tip starts inside
+    start: [-4.2, 0.0, 1.0]       # wire tip at 5.35, inside the retracted catheter
     direction: [1.0, 0.0, 0.0]
     count: 192
     segment_length: 0.05
@@ -54,15 +57,17 @@ systems:
   - type: rod_drive_control
     id: catheter_control
     rod: rod
-    track_length: 6.35
+    track_length: 9.55            # -3.2 + 9.55 = entry x 6.35
     tip_edges: 16
-    upper: [6.35, 1.0e9, 1.5]
+    guide_tip: true               # keep the tip straight until it leaves the guide
+    upper: [9.55, 1.0e9, 1.5]     # root can advance to the end of its track
   - type: rod_drive_control
     id: guidewire_control
     rod: guidewire_rod
-    track_length: 7.35             # same global track exit as the catheter
+    track_length: 10.55           # -4.2 + 10.55 = same entry x 6.35
     tip_edges: 12
-    upper: [7.35, 1.0e9, 1.5]
+    guide_tip: true
+    upper: [10.55, 1.0e9, 1.5]    # root can advance to the shared track exit
   - type: guidewire_containment
     id: sliding
     body: guidewire

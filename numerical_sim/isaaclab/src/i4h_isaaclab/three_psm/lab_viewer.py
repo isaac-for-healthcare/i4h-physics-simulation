@@ -64,6 +64,8 @@ class LabView:
         self.grip = np.zeros(3, np.float32)
         self.action = np.zeros((3, 8), np.float32)
         self.reset = False
+        self.device_paused = False
+        self.has_device = False
         self.one_way = env.one_way
         self.camera_offset = (.9, -1.2, .7)
         self.camera_pending = True
@@ -72,6 +74,9 @@ class LabView:
     def draw_controls(self, imgui):
         imgui.separator()
         imgui.text('Three PSM: hold a movement button')
+        if self.has_device:
+            imgui.text('MiniMou controls the selected arm; grip closes jaws / fires hook')
+            _, self.device_paused = imgui.checkbox('Pause device / recenter', self.device_paused)
         self.action[:] = 0
         for k, label in enumerate(('Left grasper', 'Right grasper', 'Hook')):
             if imgui.radio_button(label, self.selected == k):
@@ -134,17 +139,20 @@ class LabView:
             self.camera_pending = False
 
 
-def view_loop(env, args):
+def view_loop(env, args, *, controller=None):
     if getattr(args, "threaded", True) and env.i4h.scene.device.is_cuda:
         from .threaded import native_loop
-        return native_loop(env, args, "lab")
+        return native_loop(env, args, "lab", controller=controller)
     view = LabView(env)
+    view.has_device = controller is not None
     steps = 0
     print('THREE_PSM_LAB_READY: use the Three PSM controls in the Isaac Lab sidebar', flush=True)
     while env.sim.is_running() and (not args.steps or steps < args.steps):
         started = time.perf_counter()
         if view.reset or view.viz.consume_reset_request():
             env.reset()
+            if controller is not None:
+                controller.reset()
             view.grip[:] = 0
             view.action[:] = 0
             view.reset = False
@@ -152,10 +160,14 @@ def view_loop(env, args):
             env.set_one_way(view.one_way)
         view.publish()
         if view.viz.is_training_paused():
+            if controller is not None:
+                controller.idle()
             env.sim.render()
         else:
             view.action[:, 6] = view.grip
-            action = torch.as_tensor(view.action.reshape(1, -1), device=env.device).repeat(env.num_envs, 1)
+            values = (view.action.reshape(-1) if controller is None else
+                      controller.action(view.selected, clutch=view.device_paused))
+            action = torch.as_tensor(values.reshape(1, -1), device=env.device).repeat(env.num_envs, 1)
             env.step(action)
             env.assert_finite()
             steps += 1

@@ -21,6 +21,13 @@ class KitControls:
         with self.window.frame:
             with ui.VStack(spacing=6):
                 ui.Label('Select an arm; hold a button to move.')
+                if view.has_device:
+                    ui.Label('MiniMou: pose and grip control the selected arm.')
+                    with ui.HStack():
+                        self.device_pause = ui.SimpleBoolModel(False)
+                        self.device_pause.add_value_changed_fn(lambda m: setattr(view, 'device_paused', m.as_bool))
+                        ui.CheckBox(model=self.device_pause, width=24)
+                        ui.Label('Pause device / recenter')
                 selection = ui.ComboBox(0, 'Left grasper', 'Right grasper', 'Diathermy hook')
                 selection.model.add_item_changed_fn(
                     lambda model, item: self.select(model.get_item_value_model().as_int))
@@ -40,7 +47,7 @@ class KitControls:
                     model.add_value_changed_fn(lambda m: setattr(view, 'one_way', m.as_bool))
                     ui.CheckBox(model=model, width=24)
                     ui.Label('One-way coupling')
-                ui.Button('Stop motion', clicked_fn=self.stop)
+                ui.Button('Stop motion', clicked_fn=self.stop_motion)
                 ui.Button('Reset anatomy and arms', clicked_fn=lambda: setattr(view, 'reset', True))
                 with ui.HStack(spacing=6):
                     ui.Button('Arm overview', clicked_fn=lambda: self.camera((.9, -1.2, .7)))
@@ -48,6 +55,11 @@ class KitControls:
 
     def stop(self):
         self.view.action[:] = 0
+
+    def stop_motion(self):
+        self.stop()
+        if self.view.has_device:
+            self.device_pause.set_value(True)
 
     def select(self, index):
         self.stop()
@@ -71,11 +83,13 @@ class KitControls:
         self.window.destroy()
 
 
-def view_loop(env, args):
+def view_loop(env, args, *, controller=None):
     if getattr(args, "threaded", True) and env.i4h.scene.device.is_cuda:
         from .threaded import native_loop
-        return native_loop(env, args, "kit")
+        return native_loop(env, args, "kit", controller=controller)
     view = KitGeometry(env)
+    view.has_device = controller is not None
+    view.device_paused = False
     controls = None
     visualizer = view.visualizer
     steps = 0
@@ -86,6 +100,8 @@ def view_loop(env, args):
             started = time.perf_counter()
             if view.reset or visualizer.consume_reset_request():
                 env.reset()
+                if controller is not None:
+                    controller.reset()
                 view.grip[:] = 0
                 controls.stop()
                 view.reset = False
@@ -93,11 +109,15 @@ def view_loop(env, args):
                 env.set_one_way(view.one_way)
             view.publish()
             if visualizer.is_training_paused():
+                if controller is not None:
+                    controller.idle()
                 controls.stop()
                 env.sim.render()
             else:
                 view.action[:, 6] = view.grip
-                env.step(torch.as_tensor(view.action.reshape(1, -1), device=env.device).repeat(env.num_envs, 1))
+                values = (view.action.reshape(-1) if controller is None else
+                          controller.action(view.selected, clutch=view.device_paused))
+                env.step(torch.as_tensor(values.reshape(1, -1), device=env.device).repeat(env.num_envs, 1))
                 env.assert_finite()
                 steps += 1
                 # Let RTX ingest Fabric geometry/materials before capturing.

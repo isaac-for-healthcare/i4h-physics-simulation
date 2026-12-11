@@ -22,9 +22,10 @@ from i4h_endoluminal.systems.rods.catheter_control import CatheterControl
 from i4h_host.composition import load_case, read_case
 from i4h_surgical.systems.instruments.instrument_control import InstrumentControl
 
-# Measured run-to-run noise of these fixtures is below 1e-7. Burning is chaotic once tets start to die (two
-# identical single-env runs drift ~3e-3 a few steps after the first deletion), so the burn check stops shortly
-# after the first deletions and compares the topology masks exactly.
+# This tolerance applies to the short two-worlds and rod comparisons below; it is not a general
+# cross-run repeatability guarantee. Burning can diverge after tet deletion, so the burn check stops
+# shortly after the first deletions and compares the topology masks exactly. Chole uses its separately
+# scoped isolation criterion below.
 ATOL = 1e-5
 
 

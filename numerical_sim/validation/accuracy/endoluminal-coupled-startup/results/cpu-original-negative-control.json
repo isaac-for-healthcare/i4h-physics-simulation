@@ -1,0 +1,523 @@
+{
+  "source_commit": "dc2d9e1c224a124c629d155658c6f9dedba697df",
+  "warp": "1.19.0",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "rows": [
+    {
+      "case": "aorta_static_guidewire",
+      "device": "cpu",
+      "captured": false,
+      "envs": 2,
+      "baseline": true,
+      "command": "zero",
+      "passes": 0,
+      "stretch_model": "original",
+      "requested_frames": 20,
+      "completed_frames": 20,
+      "accepted": false,
+      "vessel_limit": 1e-06,
+      "frames": [
+        {
+          "frame": 1,
+          "maximum_clearance_distance": 0.012647469889711823,
+          "clearance_excess": 0.00564747060496756,
+          "worst_clearance_location": [
+            0,
+            157
+          ],
+          "peak_edge_error": 1.4291996955871582,
+          "vessel_residual": [
+            [
+              0.0028613898903131485,
+              0.0028613898903131485
+            ],
+            [
+              0.0008868263103067875,
+              0.0008868263103067875
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 2,
+          "maximum_clearance_distance": 0.014218900631281943,
+          "clearance_excess": 0.00721890134653768,
+          "worst_clearance_location": [
+            0,
+            172
+          ],
+          "peak_edge_error": 1.5735647678375244,
+          "vessel_residual": [
+            [
+              0.0023741964250802994,
+              0.0023741964250802994
+            ],
+            [
+              0.0008148765191435814,
+              0.0008148765191435814
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 3,
+          "maximum_clearance_distance": 0.03155826226113412,
+          "clearance_excess": 0.024558262976389855,
+          "worst_clearance_location": [
+            0,
+            183
+          ],
+          "peak_edge_error": 1.5068180561065674,
+          "vessel_residual": [
+            [
+              0.002286626026034355,
+              0.002286626026034355
+            ],
+            [
+              0.0010336614213883877,
+              0.0010336614213883877
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 4,
+          "maximum_clearance_distance": 0.01282414379896018,
+          "clearance_excess": 0.005824144514215918,
+          "worst_clearance_location": [
+            0,
+            155
+          ],
+          "peak_edge_error": 1.4780573844909668,
+          "vessel_residual": [
+            [
+              0.018825648352503777,
+              0.018825648352503777
+            ],
+            [
+              0.007550033275038004,
+              0.007550033275038004
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 5,
+          "maximum_clearance_distance": 0.012759982678084838,
+          "clearance_excess": 0.005759983393340575,
+          "worst_clearance_location": [
+            0,
+            160
+          ],
+          "peak_edge_error": 0.12359505891799927,
+          "vessel_residual": [
+            [
+              0.0016386117786169052,
+              0.0016386117786169052
+            ],
+            [
+              0.0005787312984466553,
+              0.0005787312984466553
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 6,
+          "maximum_clearance_distance": 0.01272148917063968,
+          "clearance_excess": 0.0057214898858954175,
+          "worst_clearance_location": [
+            0,
+            169
+          ],
+          "peak_edge_error": 0.1983274221420288,
+          "vessel_residual": [
+            [
+              0.0022056344896554947,
+              0.0022056344896554947
+            ],
+            [
+              0.0010104114189743996,
+              0.0010104114189743996
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 7,
+          "maximum_clearance_distance": 0.012508544037115373,
+          "clearance_excess": 0.0055085447523711105,
+          "worst_clearance_location": [
+            0,
+            175
+          ],
+          "peak_edge_error": 0.3808903694152832,
+          "vessel_residual": [
+            [
+              0.007499500177800655,
+              0.007499500177800655
+            ],
+            [
+              0.0005288883112370968,
+              0.0005288883112370968
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 8,
+          "maximum_clearance_distance": 0.013787877319308564,
+          "clearance_excess": 0.006787878034564302,
+          "worst_clearance_location": [
+            0,
+            149
+          ],
+          "peak_edge_error": 0.2056085467338562,
+          "vessel_residual": [
+            [
+              0.0038283485919237137,
+              0.0038283485919237137
+            ],
+            [
+              0.0006799912080168724,
+              0.0006799912080168724
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 9,
+          "maximum_clearance_distance": 0.012230229962131639,
+          "clearance_excess": 0.005230230677387376,
+          "worst_clearance_location": [
+            0,
+            168
+          ],
+          "peak_edge_error": 0.07891243696212769,
+          "vessel_residual": [
+            [
+              0.002401137724518776,
+              0.002401137724518776
+            ],
+            [
+              0.0004109409637749195,
+              0.0004109409637749195
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 10,
+          "maximum_clearance_distance": 0.01270198249988905,
+          "clearance_excess": 0.005701983215144788,
+          "worst_clearance_location": [
+            0,
+            166
+          ],
+          "peak_edge_error": 0.04427540302276611,
+          "vessel_residual": [
+            [
+              0.0018285755068063736,
+              0.0018285755068063736
+            ],
+            [
+              0.0008218116126954556,
+              0.0008218116126954556
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 11,
+          "maximum_clearance_distance": 0.012241548885112561,
+          "clearance_excess": 0.005241549600368298,
+          "worst_clearance_location": [
+            0,
+            164
+          ],
+          "peak_edge_error": 0.026800036430358887,
+          "vessel_residual": [
+            [
+              0.000809328630566597,
+              0.000809328630566597
+            ],
+            [
+              1.1548399925231934e-07,
+              1.1548399925231934e-07
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 12,
+          "maximum_clearance_distance": 0.011999951814389299,
+          "clearance_excess": 0.004999952529645036,
+          "worst_clearance_location": [
+            0,
+            165
+          ],
+          "peak_edge_error": 0.0498042106628418,
+          "vessel_residual": [
+            [
+              0.00019547529518604279,
+              0.00019547529518604279
+            ],
+            [
+              1.210719347000122e-07,
+              1.210719347000122e-07
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 13,
+          "maximum_clearance_distance": 0.012076630223447066,
+          "clearance_excess": 0.005076630938702803,
+          "worst_clearance_location": [
+            0,
+            150
+          ],
+          "peak_edge_error": 0.05147433280944824,
+          "vessel_residual": [
+            [
+              0.0009616333991289139,
+              0.0009616333991289139
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 14,
+          "maximum_clearance_distance": 0.012118679575680271,
+          "clearance_excess": 0.005118680290936008,
+          "worst_clearance_location": [
+            0,
+            150
+          ],
+          "peak_edge_error": 0.03477370738983154,
+          "vessel_residual": [
+            [
+              0.0018344912678003311,
+              0.0018344912678003311
+            ],
+            [
+              0.00018710922449827194,
+              0.00018710922449827194
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 15,
+          "maximum_clearance_distance": 0.012121599895377875,
+          "clearance_excess": 0.005121600610633612,
+          "worst_clearance_location": [
+            0,
+            153
+          ],
+          "peak_edge_error": 0.02702498435974121,
+          "vessel_residual": [
+            [
+              0.000990070402622223,
+              0.000990070402622223
+            ],
+            [
+              2.7939677238464355e-08,
+              2.7939677238464355e-08
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 16,
+          "maximum_clearance_distance": 0.012081695624120517,
+          "clearance_excess": 0.005081696339376255,
+          "worst_clearance_location": [
+            0,
+            151
+          ],
+          "peak_edge_error": 0.022957801818847656,
+          "vessel_residual": [
+            [
+              0.00141160748898983,
+              0.00141160748898983
+            ],
+            [
+              9.071454405784607e-05,
+              9.071454405784607e-05
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 17,
+          "maximum_clearance_distance": 0.0121101765904801,
+          "clearance_excess": 0.005110177305735838,
+          "worst_clearance_location": [
+            0,
+            150
+          ],
+          "peak_edge_error": 0.02528858184814453,
+          "vessel_residual": [
+            [
+              0.0007006190717220306,
+              0.0007006190717220306
+            ],
+            [
+              1.2665987014770508e-07,
+              1.2665987014770508e-07
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 18,
+          "maximum_clearance_distance": 0.012002160327317152,
+          "clearance_excess": 0.005002161042572889,
+          "worst_clearance_location": [
+            0,
+            152
+          ],
+          "peak_edge_error": 0.02039623260498047,
+          "vessel_residual": [
+            [
+              0.0008221697062253952,
+              0.0008221697062253952
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 19,
+          "maximum_clearance_distance": 0.011144513414572477,
+          "clearance_excess": 0.004144514129828214,
+          "worst_clearance_location": [
+            0,
+            151
+          ],
+          "peak_edge_error": 0.01258540153503418,
+          "vessel_residual": [
+            [
+              0.00024575553834438324,
+              0.00024575553834438324
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": false,
+            "vessel": false
+          }
+        },
+        {
+          "frame": 20,
+          "maximum_clearance_distance": 0.007139398041054954,
+          "clearance_excess": 0.00013939875631069094,
+          "worst_clearance_location": [
+            0,
+            151
+          ],
+          "peak_edge_error": 0.008764922618865967,
+          "vessel_residual": [
+            [
+              0.0001446995884180069,
+              0.0001446995884180069
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "gates": {
+            "clearance": false,
+            "strain": true,
+            "vessel": false
+          }
+        }
+      ]
+    }
+  ]
+}

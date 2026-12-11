@@ -27,12 +27,16 @@ def settled_bottom(model, dt, substeps, iterations, spring=500.0, volume=1.0e9, 
 SCHEDULES = ((1 / 60, 4, 8), (1 / 120, 4, 8), (1 / 60, 8, 8), (1 / 60, 4, 16))
 
 
-def test_xpbd_stiffness_does_not_depend_on_the_schedule():
-    sag = [0.05 - settled_bottom("xpbd", *s) for s in SCHEDULES]  # the bottom face starts at z 0.05
-    assert min(sag) > 0.05, "the block sags visibly"
-    assert (max(sag) - min(sag)) / np.mean(sag) < 0.05, sag
+# Offline minimum of the identical edge/volume energy under 0.99 g, in metres.
+STATIC_SAG_M = 0.0062404
+CONVERGED = ((1 / 60, 8, 64), (1 / 120, 8, 64), (1 / 60, 16, 64), (1 / 60, 8, 128))
+
+
+def test_xpbd_converges_to_the_static_equilibrium_on_every_schedule():
+    sag = [0.05 - settled_bottom("xpbd", *s) for s in CONVERGED]
+    assert all(abs(x - STATIC_SAG_M) / STATIC_SAG_M < 0.03 for x in sag), sag
     pbd = [0.05 - settled_bottom("pbd", *s, spring=1.0, volume=1.0) for s in SCHEDULES]
-    assert (max(pbd) - min(pbd)) / np.mean(pbd) > 0.2, "the pbd factors do depend on it (the contrast)"
+    assert (max(pbd) - min(pbd)) / np.mean(pbd) > 0.2
 
 
 def test_model_is_validated_and_structural():
@@ -70,3 +74,12 @@ def test_volume_cutoff_change_requires_prepare():
         sim.step()
     sim.prepare()
     sim.step()
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0, True, float("inf"), float("nan"), "fast"])
+def test_xpbd_relaxation_is_positive_finite(value):
+    cfg = copy.deepcopy(read_case("two_worlds"))
+    cfg["assets"] = {"block": cfg["assets"]["block"]}
+    cfg["systems"] = [{"type": "particles"}, {"type": "tet", "body": "block", "model": "xpbd", "relaxation": value}]
+    with pytest.raises(ValueError, match="relaxation"):
+        load_case(cfg)
