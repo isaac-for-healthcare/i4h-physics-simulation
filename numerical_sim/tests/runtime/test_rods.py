@@ -727,6 +727,27 @@ def test_cr_solve_matches_thomas(envs, edges):
     assert np.abs(actual - expected).max() <= 1e-5 * np.abs(expected).max()
 
 
+@pytest.mark.parametrize("envs, edges", [(1, 1), (2, 2), (2, 7), (2, 120), (3, 191), (5, 255), (2, 256), (4, 600)])
+def test_fused_cr_solve_is_the_level_by_level_solve(envs, edges):
+    from i4h_physics.systems.rods.rod_cr_kernels import cr_solve
+    rng = np.random.default_rng(envs * 1000 + edges)
+    m = rng.standard_normal((envs, edges, 6, 6))
+    diag = (m @ m.transpose(0, 1, 3, 2) + 12.0 * np.eye(6)).astype(np.float32)
+    off = rng.standard_normal((envs, edges, 6, 6)).astype(np.float32)
+    off[:, 0] = 0.0
+    rhs = rng.standard_normal((envs, edges, 6)).astype(np.float32)
+    dev = wp.get_device("cuda:0")
+    arrays = tuple(wp.array(a.reshape(-1), dtype=wp.float32, device=dev) for a in (diag, off, rhs))
+    n = envs * edges
+    solutions = []
+    for fused in (False, True):
+        buffers = tuple(wp.zeros(n * k, dtype=wp.float32, device=dev) for k in (36, 36, 36, 6, 6))
+        x = wp.zeros(n * 6, dtype=wp.float32, device=dev)
+        cr_solve(*arrays, envs, edges, buffers, x, dev, fused=fused)
+        solutions.append(x.numpy())
+    np.testing.assert_array_equal(solutions[1], solutions[0])
+
+
 def cantilever(solve, steps=300):
     scene = Scene("cuda:0", 2, (0.0, 0.0, -9.81))
     add_rod(scene, "rod", [0.0, 0.0, 0.2], [1.0, 0.0, 0.0], 33, 0.02, 0.004, mass=0.01)
