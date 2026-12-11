@@ -27,6 +27,18 @@ In-tree paths include (non-exhaustive):
   physics_simulation/endoluminal/catheter-vasculature-solver/src/catheter_vasculature_solver/cath_rod_solver.py
 
 -------------------------------------------------------------------------------
+Newton Physics (portions of the XPBD neo-Hookean solver copy)
+Copyright (c) 2025-2026 The Newton Developers
+https://github.com/newton-physics/newton
+Licensed under Apache-2.0
+
+In-tree paths include (non-exhaustive):
+  numerical_sim/experiments/xpbd_neohookean/solver/__init__.py
+  numerical_sim/experiments/xpbd_neohookean/solver/kernels.py
+  numerical_sim/experiments/xpbd_neohookean/solver/restitution_kernels.py
+  numerical_sim/experiments/xpbd_neohookean/solver/solver_xpbd.py
+
+-------------------------------------------------------------------------------
 Cosmos3-H-Dreams (git submodule)
 Path: neural_sim/cosmos3_h_dreams
 URL: https://github.com/isaac-for-healthcare/cosmos3-h-dreams
