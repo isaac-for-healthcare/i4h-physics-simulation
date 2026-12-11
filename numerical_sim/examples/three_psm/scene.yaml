@@ -12,4 +12,4 @@ solver:
   substeps: 8
   iterations: 8
 fluids: false
-cavity_contact: false
+cavity_contact: true

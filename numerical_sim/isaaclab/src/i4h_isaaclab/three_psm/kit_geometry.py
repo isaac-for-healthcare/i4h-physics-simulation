@@ -5,7 +5,7 @@
 USD authors materials and fixed buffer capacities once. Warp writes world-space
 points, normals and UVs into Fabric on the GPU; solver storage remains private.
 Shared surface vertices retain smooth shading; live face indices also stay on
-the GPU. Static cavity geometry is deliberately omitted from display, not from physics.
+the GPU. The static cavity uses the same geometry as organ contact.
 """
 import numpy as np
 import usdrt
@@ -91,6 +91,18 @@ class KitGeometry:
         # min/max readback is needed as tools, tissue and fluid move inside it.
         self.bounds = np.stack((origin - 2., origin + 2.)).astype(np.float32)
         self.paths, self.parts, self.pieces, self.fluids = [], [], [], []
+        self.statics = []
+        for static in self.scene.static_meshes:
+            look = appearance(static)
+            mesh = self.mesh('static/' + static.name, len(static.points),
+                             static.indices.reshape(-1), look.get('color', (.6, .6, .6)),
+                             visual=look, double_sided=False)
+            points = wp.array(static.points, dtype=wp.vec3, device=self.device)
+            normals = wp.array(static.normals, dtype=wp.vec3, device=self.device)
+            uvs = wp.array(static.uvs if static.uvs is not None else
+                           np.zeros((len(static.points), 2), np.float32),
+                           dtype=wp.vec2, device=self.device)
+            self.statics.append((mesh, points, normals, uvs))
         surfaces = {id(s.body): s for s in env.i4h.systems if isinstance(s, Surface)}
         colors = {'liver': (.45, .08, .07), 'fat': (.95, .72, .36), 'gallbladder': (.18, .42, .16)}
         for body in self.scene.bodies:
@@ -161,11 +173,11 @@ class KitGeometry:
         self.one_way = env.one_way
         self.camera_offset, self.camera_pending = (.9, -1.2, .7), True
 
-    def mesh(self, name, count, indices, color, *, visual=None):
+    def mesh(self, name, count, indices, color, *, visual=None, double_sided=True):
         path = self.root + '/' + '/'.join(Tf.MakeValidIdentifier(p) for p in name.split('/'))
         mesh = UsdGeom.Mesh.Define(self.usd_stage, path)
         mesh.CreateSubdivisionSchemeAttr('none')
-        mesh.CreateDoubleSidedAttr(True)
+        mesh.CreateDoubleSidedAttr(double_sided)
         mesh.CreateFaceVertexCountsAttr(Vt.IntArray([3] * (len(indices) // 3)))
         mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(indices))
         seed = Vt.Vec3fArray.FromNumpy(np.zeros((count, 3), np.float32))
@@ -207,6 +219,11 @@ class KitGeometry:
             self.normals = wp.fabricarrayarray(data=self.writes, attrib='primvars:normals', dtype=wp.vec3)
             self.uvs = wp.fabricarrayarray(data=self.writes, attrib='primvars:st', dtype=wp.vec2)
             self.indices = wp.fabricarrayarray(data=self.writes, attrib='faceVertexIndices', dtype=wp.int32)
+            # Fixed cavity buffers need publication only at binding/rebinding.
+            for mesh, points, normals, uvs in self.statics:
+                wp.launch(publish_vertices, len(points),
+                          [points, normals, uvs, self.pose, self.rows[mesh],
+                           self.output, self.normals, self.uvs], device=self.device)
         for mesh, part, points, surface, normals, uvs in self.parts:
             if frame is not None:
                 name = next(name for name, item in surface.body.parts.items() if item is part)

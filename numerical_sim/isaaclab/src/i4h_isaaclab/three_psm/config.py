@@ -87,6 +87,20 @@ def make_case(options=None, *, catalog=None):
             tool['jaw_spheres'][key] /= 7
         if 'offset' in tool['jaw_spheres']:
             tool['jaw_spheres']['offset'] = [x / 7 for x in tool['jaw_spheres']['offset']]
+        # The base case owns the authored proxy geometry for matching meshes.
+        # Keep catalog defaults for other selectable tools, whose geometry is
+        # not authored in this case.
+        reference = next((source for source in case['instruments'].values()
+                          if source['kind'] == expected
+                          and Path(source.get('mesh', '')).resolve() == Path(tool['mesh'])), None)
+        if reference is not None:
+            for key in ('scale', 'prims', 'jaw_spheres', 'shaft_spheres', 'trocar', 'wrist_end', 'grasp'):
+                tool.pop(key, None)
+                if key in reference:
+                    tool[key] = deepcopy(reference[key])
+        # Retaining the source trocar allocates wrist/shaft contact chains.
+        # Mounted InstrumentControl ignores its constraint. PsmContactFrames
+        # places proximal chains from the shaft/wrist links after jaw skinning.
         # The robot supplies the shaft and wrist. Replace its original jaws with
         # the catalog's distal pieces, rendered by the same skinning as contact.
         roles = ('hook',) if name == 'hook' else ('jaw_left', 'jaw_right')
@@ -150,11 +164,12 @@ def spawn_psm(prim_path, cfg, translation=None, orientation=None, **kwargs):
 
 def configuration(options=None, *, catalog=None, usd=None, envs=1, graph=True, device='cuda:0'):
     import torch
-    from i4h_host.composition import load_scene
+    from i4h_host.composition import load_scene, maps
     from i4h_isaaclab.component import I4hComponent, I4hComponentCfg
     from i4h_isaaclab.coupled_poke.psm import TCP_BODY, robot_configuration
     from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
 
+    from .contact_frames import PsmContactFrames
     from .env import ThreePSMCfg
 
     case = make_case(options, catalog=catalog)
@@ -164,6 +179,11 @@ def configuration(options=None, *, catalog=None, usd=None, envs=1, graph=True, d
     rotation = np.asarray([[1., 0., 0.], [0., 0., -1.], [0., 1., 0.]])
     shift = np.asarray([0., 0., .25]) - rotation @ focus
     pose = (tuple(shift), (2**-.5, 0., 0., 2**-.5))
+    control_index = next(i for i, spec in enumerate(case['systems']) if spec['type'] == 'instrument_control')
+    case['systems'].insert(control_index + 1,
+                           dict(type='psm_contact_frames', instruments='instrument_control'))
+    _, loaders, systems = maps(case)
+    systems['psm_contact_frames'] = PsmContactFrames
     cfg = ThreePSMCfg()
     cfg.scene.num_envs = envs
     cfg.sim.device = device
@@ -182,7 +202,7 @@ def configuration(options=None, *, catalog=None, usd=None, envs=1, graph=True, d
         robot.init_state.rot = tuple(q)
         setattr(cfg.scene, name, robot)
     component = I4hComponent(I4hComponentCfg.from_case(
-        case, pose=pose, coupling_mode='two_way',
+        case, pose=pose, coupling_mode='two_way', loaders=loaders, systems_registry=systems,
         mounts={name: dict(body='PSM_' + name + '/' + TCP_BODY,
                           offset=(MOUNT_OFFSET, (0., 0., 0., 1.))) for name in NAMES}))
     case['sim']['gravity'] = cfg.sim.gravity
