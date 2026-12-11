@@ -55,6 +55,26 @@ ALLOWED = {'Newton WORLD row count on the pinned and current-stack assessment re
                                                                                                     '_runtime',
                                                                                                     '_standalone'}}}
 
+# Snapshot viewing must bypass live-state rendering. Keep these SDK reaches
+# explicit and bounded to the compatibility layer; visible runtime qualification
+# is still required for the selected Isaac Lab/Newton revisions.
+ALLOWED.update({
+    'Isaac Lab snapshot-only GL/Kit rendering compatibility': {
+        'isaaclab/src/i4h_isaaclab/interactive.py': {
+            '_app_pumped_this_step', '_fabric', '_log_pending_meshes',
+            '_pump_kit_app_update', '_scene_data_provider', '_viewer',
+        },
+        'isaaclab/src/i4h_isaaclab/three_psm/threaded.py': {'_viewer'},
+    },
+    'Newton render-model copy excludes live deformable mesh storage': {
+        'isaaclab/src/i4h_isaaclab/interactive.py': {'_deformable_visual_meshes'},
+    },
+    'i4h-owned session on a host environment and session-owned worker cleanup': {
+        'isaaclab/src/i4h_isaaclab/interactive.py': {'_interactive_session', '_idle'},
+    },
+})
+
+
 
 def private(name):
     return isinstance(name, str) and name.startswith("_") and not (name.startswith("__") and name.endswith("__"))

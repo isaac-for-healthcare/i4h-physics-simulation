@@ -1,7 +1,9 @@
 # i4h-host
 
 Shared case composition, procedure construction, camera geometry, appearance and
-control enumeration. It has no viewer or device loop.
+control enumeration. `i4h_host.handoff` provides a bounded GPU frame ring, ordered
+worker commands, a latest-value input mailbox and pacing, without a renderer or
+device dependency. Viewers and domain packages collect their own snapshot data.
 
 Install the [workspace](../README.md#quick-start), or install the domains you need
 alongside `i4h-host`. Procedure construction requires `i4h-host[assessment]`.

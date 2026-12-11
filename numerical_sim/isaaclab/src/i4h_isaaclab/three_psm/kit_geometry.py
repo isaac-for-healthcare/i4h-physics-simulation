@@ -72,6 +72,7 @@ class KitGeometry:
 
     def __init__(self, env):
         self.env, self.scene, self.control = env, env.i4h.scene, env.control
+        self.focus = env.focus()[0].detach().cpu().numpy()
         self.device = self.scene.device
         self.visualizer = next(v for v in env.sim.visualizers if v.cfg.visualizer_type == 'kit')
         self.usd_stage = env.sim.stage
@@ -192,7 +193,7 @@ class KitGeometry:
         wp.launch(publish_indices, 3 * count,
                   [tris, start, offset, self.rows[mesh], self.indices], device=self.device)
 
-    def publish(self):
+    def publish(self, frame=None):
         changed = self.selection.PrepareForReuse()
         self.writes.PrepareForReuse()
         if self.output is None or changed:
@@ -207,9 +208,12 @@ class KitGeometry:
             self.uvs = wp.fabricarrayarray(data=self.writes, attrib='primvars:st', dtype=wp.vec2)
             self.indices = wp.fabricarrayarray(data=self.writes, attrib='faceVertexIndices', dtype=wp.int32)
         for mesh, part, points, surface, normals, uvs in self.parts:
-            self.faces(mesh, points, normals, uvs, surface.tris[0], part.tri_start,
+            if frame is not None:
+                name = next(name for name, item in surface.body.parts.items() if item is part)
+                points = self.scene.part_view(frame.q, surface.body, name)[0]
+            self.faces(mesh, points, normals, uvs, (surface.tris if frame is None else frame.tris[surface])[0], part.tri_start,
                        part.particle_start, part.tri_count, self.pose)
-        c = self.control
+        c = self.control if frame is None else frame.control
         for mesh, k, piece, local, points, tris, normals, uvs in self.pieces:
             wp.launch(tool_points, len(local),
                       [local, wp.mat44(*np.asarray(piece.bind, np.float32).reshape(16)), int(piece.role),
@@ -218,10 +222,11 @@ class KitGeometry:
             self.faces(mesh, points, normals, uvs, tris, 0, 0, len(tris), wp.transform_identity())
         for mesh, body, radius, previous in self.fluids:
             wp.launch(publish_fluid, body.count,
-                      [self.scene.view(self.scene.pool.q, body)[0], self.scene.view(self.scene.pool.flags, body)[0],
+                      [self.scene.view(self.scene.pool.q if frame is None else frame.pool_q, body)[0],
+                       self.scene.view(self.scene.pool.flags if frame is None else frame.pool_flags, body)[0],
                        previous, radius, self.pose, self.rows[mesh], self.output, self.normals], device=self.device)
         if self.camera_pending:
-            target = self.env.focus()[0].detach().cpu().numpy()
+            target = self.focus
             self.visualizer.set_camera_view(tuple(target + self.camera_offset), tuple(target))
             self.camera_pending = False
 

@@ -84,6 +84,9 @@ class KitControls:
 
 
 def view_loop(env, args, *, controller=None):
+    if getattr(args, "threaded", True) and env.i4h.scene.device.is_cuda:
+        from .threaded import native_loop
+        return native_loop(env, args, "kit", controller=controller)
     view = KitGeometry(env)
     view.has_device = controller is not None
     view.device_paused = False

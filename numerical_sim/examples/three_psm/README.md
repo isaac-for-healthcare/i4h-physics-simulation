@@ -129,3 +129,12 @@ Headless construction check (no viewer):
 ```bash
 python -m i4h_isaaclab.three_psm.run --steps 10 --num-envs 2
 ```
+
+## Threaded viewing (draft)
+
+CUDA `--render lab` and `--render kit` runs use independent physics and display
+loops. `--render-fps 30` caps display updates; `--no-threaded` uses the serial
+loop. The Slang bridge needs the coordinated standalone update. Existing scene
+physics, tool speeds and control mappings are unchanged by this threading work.
+See [threaded viewing qualification](../../isaaclab/README.md#threaded-interactive-robot-viewing-draft)
+for the architecture and remaining validation.

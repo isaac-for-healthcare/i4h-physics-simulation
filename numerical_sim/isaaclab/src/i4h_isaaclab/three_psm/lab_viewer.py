@@ -19,6 +19,7 @@ from .geometry import FLUID_FACES, fluid_points, surface_indices, tool_points, w
 class LabView:
     def __init__(self, env):
         self.env = env
+        self.focus = env.focus()[0].detach().cpu().numpy()
         self.viz = next(
             v for v in env.sim.visualizers if v.cfg.visualizer_type == 'newton_gl')
         self.scene, self.control = env.i4h.scene, env.control
@@ -107,15 +108,18 @@ class LabView:
         if imgui.button('Anatomy close-up'):
             self.camera_offset, self.camera_pending = (.22, -.30, .13), True
 
-    def publish(self):
+    def publish(self, frame=None):
         for name, points, indices, color in self.meshes:
             self.viz.log_mesh('i4h/static/' + name, points, indices, color=color, backface_culling=True)
         for name, part, points, surface, output, indices, color in self.parts:
+            if frame is not None:
+                body_name, part_name = name.split("/", 1)
+                points = self.scene.part_view(frame.q, self.scene.body(body_name), part_name)[0]
             wp.launch(world_points, len(points), [points, self.pose, output], device=self.device)
             wp.launch(surface_indices, part.tri_count,
-                      [surface.tris[0], part.tri_start, part.particle_start, indices], device=self.device)
+                      [(surface.tris if frame is None else frame.tris[surface])[0], part.tri_start, part.particle_start, indices], device=self.device)
             self.viz.log_mesh('i4h/tissue/' + name, output, indices, color=color, dynamic=True, backface_culling=False)
-        c = self.control
+        c = self.control if frame is None else frame.control
         for k, piece, local, output, indices in self.pieces:
             wp.launch(tool_points, len(local),
                       [local, wp.mat44(*np.asarray(piece.bind, np.float32).reshape(16)), int(piece.role),
@@ -125,16 +129,20 @@ class LabView:
                               backface_culling=False)
         for body, radius, color, output, indices in self.fluids:
             wp.launch(fluid_points, (body.count, 6),
-                      [self.scene.view(self.scene.pool.q, body)[0], self.scene.view(self.scene.pool.flags, body)[0],
+                      [self.scene.view(self.scene.pool.q if frame is None else frame.pool_q, body)[0],
+                       self.scene.view(self.scene.pool.flags if frame is None else frame.pool_flags, body)[0],
                        radius, self.pose, output], device=self.device)
             self.viz.log_mesh('i4h/fluid/' + body.name, output, indices, color=color)
         if self.camera_pending:
-            target = self.env.focus()[0].detach().cpu().numpy()
+            target = self.focus
             self.viz.set_camera_view(tuple(target + self.camera_offset), tuple(target))
             self.camera_pending = False
 
 
 def view_loop(env, args, *, controller=None):
+    if getattr(args, "threaded", True) and env.i4h.scene.device.is_cuda:
+        from .threaded import native_loop
+        return native_loop(env, args, "lab", controller=controller)
     view = LabView(env)
     view.has_device = controller is not None
     steps = 0
