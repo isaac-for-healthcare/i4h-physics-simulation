@@ -2,8 +2,14 @@
 
 A partial GTC scene: three dVRK PSM arms, two Cadiere graspers (`420049`) and a
 diathermy hook (`420183`). Isaac Lab runs the robots; i4h runs tissue, grasping,
-heat, thermal cuts, blood and bile. Isaac Lab or Slang shows the arms and anatomy
+heat and thermal cuts, with optional blood and bile. Isaac Lab or Slang shows the arms and anatomy
 together.
+
+The supplied scene and newly prepared ultra scenes use 8 substeps and 8 constraint
+iterations, with fluid pools, fluid contacts and bleeding removed. Set
+`fluids: true` in the scene YAML to restore blood and bile.
+`cavity_contact: false` disables static collisions against the cavity while
+retaining their system entries. Set it to `true` to restore them.
 
 Use the [supported Lab environment](../../isaaclab/README.md#isaac-lab-compatibility)
 and production data. From `numerical_sim/`, open Isaac Lab's Newton GL viewer
@@ -13,6 +19,8 @@ without the standalone simulator:
 export I4H_DATA=/absolute/path/to/data
 python -m i4h_isaaclab.three_psm.run --render lab --config examples/three_psm/scene.yaml
 ```
+
+Physics stays at 60 Hz with 30 Hz control and 100 mm/s translation.
 
 Use the **Three PSM** sidebar to select an arm, hold movement/rotation buttons,
 open/close graspers or hold hook energy. Mouse and keyboard control the camera.
@@ -32,7 +40,7 @@ normal and specular maps; burn and blood texture layers are currently Slang-only
 This view does not require the standalone simulator or OVRTX. Moving geometry
 with shared vertices, smooth normals, UVs and live cut indices is written to
 Fabric on the GPU without per-frame CPU vertex copies. The abdominal cavity
-is hidden in this view; contact still uses its full shell.
+is hidden in this view; its collision systems follow `cavity_contact`.
 
 For Slang, install the standalone bridge with its Slang dependencies and run
 `python examples/three_psm/run.py --config examples/three_psm/scene.yaml`.
@@ -86,7 +94,7 @@ YAML selects root-level centrelines and the ultra bundle's connector directions.
 Existing output paths are never overwritten.
 
 The generated ultra profile also uses experimental stiffer fat/gallbladder PBD
-coefficients, fixed liver attachments and 16 substeps/iterations to limit the
+coefficients, fixed liver attachments and 8 substeps/iterations to limit the
 large sag seen with the medium profile. These are explicit YAML settings, not
 mesh edits or calibrated tissue properties. Stretch tearing is disabled; tissue
 removal comes from hook energy.
@@ -108,8 +116,8 @@ Slang keyboard controls:
 One-way coupling starts on: contact forces are reported without arm feedback.
 Uncheck it in **Three PSM** for two-way coupling. The setting survives resets.
 
-Hook energy drives native local tetrahedron cutting and heat damage. Reaching a
-vessel's centreline with the energised cutting geometry starts blood or bile
+Hook energy drives native local tetrahedron cutting and heat damage. With fluids
+enabled, reaching a vessel's centreline with the energised cutting geometry starts blood or bile
 emission; pressing energy in free space creates no cut. This is a simplified
 energy-cut model, without a thermal dose requirement for vessel severing.
 This version uses the native cystic artery/duct model, without the GTC branch

@@ -9,12 +9,12 @@ import numpy as np
 import yaml
 
 NAMES = ("left", "right", "hook")
-TRANSLATION_SPEED = .04  # preserve the existing manual-control speed
+TRANSLATION_SPEED = .1  # m/s for three-PSM manual control
 # The published PSM tip frame is 9.3 mm beyond its jaw hinge, along local -Z.
 MOUNT_OFFSET = (0., 0., .0093)
 DEFAULTS = dict(base_case="chole_tet_med_1x", tools=dict(left="420049", right="420049", hook="420183"),
                 tissue=None, centrelines_at_root=False, connector_parts={},
-                materials={}, solver={}, attachment_stiffness=None)
+                materials={}, solver={}, attachment_stiffness=None, fluids=True, cavity_contact=True)
 # All three approaches enter from the surgical camera side (world -Y).
 AXES = np.asarray([[-.75, -.4, .53], [.75, -.4, .53], [0., -.7, .714]], np.float32)
 AXES /= np.linalg.norm(AXES, axis=1, keepdims=True)
@@ -29,6 +29,9 @@ def settings(path=None):
         result.update(authored)
     if set(result['tools']) != set(NAMES):
         raise ValueError(f"tools must name exactly {NAMES}")
+    for name in ('fluids', 'cavity_contact'):
+        if not isinstance(result[name], bool):
+            raise ValueError(f'{name} must be true or false')
     return result
 
 
@@ -113,6 +116,17 @@ def make_case(options=None, *, catalog=None):
     # Opaque blood/bile at metre scale; the general viewer defaults are watery.
     case['render']['fluid'] = dict(thickness_scale=1., absorption_strength=300.,
                                    reflection_strength=.1, refraction_strength=.1)
+    if not options.get('fluids', True):
+        pools = {name for name, asset in case['assets'].items() if asset.get('type') == 'fluid'}
+        case['assets'] = {name: asset for name, asset in case['assets'].items() if name not in pools}
+        fluid_systems = {'fluid', 'fluid_contact', 'bleeding', 'emitter', 'suction'}
+        case['systems'] = [system for system in case['systems']
+                           if system['type'] not in fluid_systems and system.get('body') not in pools]
+        case['render'].pop('fluid', None)
+    if not options.get('cavity_contact', True):
+        for system in case['systems']:
+            if system['type'] == 'static_contact' and system.get('mesh') == 'cavity':
+                system['enabled'] = False
     case.pop('inputs', None)
     case.pop('haptics', None)
     return case
