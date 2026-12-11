@@ -76,6 +76,7 @@ class LabView:
         imgui.text('Three PSM: hold a movement button')
         if self.has_device:
             imgui.text('MiniMou controls the selected arm; grip closes jaws / fires hook')
+            imgui.text('Hold Left Ctrl: device clutch; release to reanchor')
             _, self.device_paused = imgui.checkbox('Pause device / recenter', self.device_paused)
         self.action[:] = 0
         for k, label in enumerate(('Left grasper', 'Right grasper', 'Hook')):
@@ -107,6 +108,11 @@ class LabView:
         imgui.same_line()
         if imgui.button('Anatomy close-up'):
             self.camera_offset, self.camera_pending = (.22, -.30, .13), True
+
+    def device_clutch(self):
+        # Newton's "ctrl" key name selects Left Ctrl specifically. Poll outside
+        # the UI callback so clutch also works while the sidebar is hidden.
+        return self.device_paused or self.viz.is_key_down('ctrl')
 
     def publish(self, frame=None):
         for name, points, indices, color in self.meshes:
@@ -166,7 +172,7 @@ def view_loop(env, args, *, controller=None):
         else:
             view.action[:, 6] = view.grip
             values = (view.action.reshape(-1) if controller is None else
-                      controller.action(view.selected, clutch=view.device_paused))
+                      controller.action(view.selected, clutch=view.device_clutch()))
             action = torch.as_tensor(values.reshape(1, -1), device=env.device).repeat(env.num_envs, 1)
             env.step(action)
             env.assert_finite()

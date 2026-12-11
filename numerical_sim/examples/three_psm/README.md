@@ -8,8 +8,8 @@ together.
 The supplied scene and newly prepared ultra scenes use 8 substeps and 8 constraint
 iterations, with fluid pools, fluid contacts and bleeding removed. Set
 `fluids: true` in the scene YAML to restore blood and bile.
-`cavity_contact: false` disables static collisions against the cavity while
-retaining their system entries. Set it to `true` to restore them.
+Static organ contact with the abdominal cavity is enabled by default
+(`cavity_contact: true`). Set it to `false` to disable those collision systems.
 
 Use the [supported Lab environment](../../isaaclab/README.md#isaac-lab-compatibility)
 and production data. From `numerical_sim/`, open Isaac Lab's Newton GL viewer
@@ -21,6 +21,16 @@ python -m i4h_isaaclab.three_psm.run --render lab --config examples/three_psm/sc
 ```
 
 Physics stays at 60 Hz with 30 Hz control and 100 mm/s translation.
+
+Tools matching a mesh in the base case inherit that case's collision geometry.
+The default graspers use the standalone jaw radius, spacing and mirrored offset;
+graspers and hook retain the wrist and shaft contact chains. The robot supplies
+the mounted pose, while i4h handles these proxies against tissue. Jaw proxies
+follow the tip mount; the wrist chain joins the jaw hinge to `psm_tool_roll_link`,
+and the shaft chain extends proximally toward `psm_main_insertion_link`. These
+proximal chains use native link positions rather than the articulated tip's axis.
+Other catalog tools keep their catalog geometry. Distal-only tool rendering avoids duplicating
+the robot's visible shaft and wrist.
 
 Use the **Three PSM** sidebar to select an arm, hold movement/rotation buttons,
 open/close graspers or hold hook energy. Mouse and keyboard control the camera.
@@ -39,8 +49,9 @@ camera. Newton/i4h still run the physics. Tissue uses the case's base diffuse,
 normal and specular maps; burn and blood texture layers are currently Slang-only.
 This view does not require the standalone simulator or OVRTX. Moving geometry
 with shared vertices, smooth normals, UVs and live cut indices is written to
-Fabric on the GPU without per-frame CPU vertex copies. The abdominal cavity
-is hidden in this view; its collision systems follow `cavity_contact`.
+Fabric on the GPU without per-frame CPU vertex copies. The static abdominal cavity
+is visible in this view; organ collisions against it follow `cavity_contact`
+(enabled by default).
 
 For Slang, install the standalone bridge with its Slang dependencies and run
 `python examples/three_psm/run.py --config examples/three_psm/scene.yaml`.
@@ -59,8 +70,10 @@ One MiniMou controls the selected arm. Select an arm in the viewer (Slang also
 accepts **1/2/3**); other arms hold position and grip. Device translation and
 rotation drive the robot, and squeezing closes the selected grasper. For the
 hook, release fully after selecting it, then squeeze to energise; release stops
-energy. **Pause device / recenter** in Lab/Kit, or **Space** in Slang, lets you
-reposition the device. Resuming, switching arms, resetting or recovering tracking
+energy. Hold **Left Ctrl** in Slang or Lab to clutch: arms and grasps hold while you
+reposition MiniMou, with hook energy off. Release to reanchor tracking. Right Ctrl
+retains the camera slow-motion modifier. **Pause device / recenter** in Lab/Kit,
+or **Space** in Slang, toggles input pause. Resuming, switching arms, resetting or recovering tracking
 re-anchors the pose without a jump.
 
 Use `--follou-device-index 1` for another device, `--motion-gain 0.5` for smaller
@@ -111,6 +124,7 @@ Slang keyboard controls:
 - **F/V:** close/open the selected grasper. Holds persist when changing arms.
 - **Hold Shift:** energise the selected hook. Release to stop.
 - **R:** reset all anatomy, tools, cuts and fluids. **Space:** pause input.
+- **Hold Left Ctrl:** clutch MiniMou; release to resume from its new pose.
 - **F1:** standard solver/system panels. **P/N:** pause physics/single step.
 
 One-way coupling starts on: contact forces are reported without arm feedback.

@@ -76,7 +76,8 @@ def native_loop(env, args, mode, controller=None):
                 paused = now_paused
             values = view.action.copy()
             values[:, 6] = view.grip
-            session.worker.motion.put((values.reshape(-1), view.selected, view.device_paused))
+            clutch = view.device_clutch() if mode == 'lab' else view.device_paused
+            session.worker.motion.put((values.reshape(-1), view.selected, clutch))
             with session.reading() as frame:
                 if frame is not None:
                     view.publish(frame)
