@@ -97,19 +97,56 @@ reference for the historical measurements in the report.
 
 Export `SOFA_ROOT` to the SOFA 25.12 installation directory containing `lib/` and `plugins/SofaPython3/` for Python 3.12. Export `NEWTON_ROOT` to a Newton v1.8.0 source checkout at commit `425db81f01e402b51f96f560e154d529d645c6de`. Native VBD and XPBD use a CUDA device. The launchers put these packages on the path only for the relevant subprocess. i4h continues to use the workspace’s locked Newton dependency.
 
+### Platform support
+
+For NVBug 7234008: the SOFA commands need **Linux x86_64**. The
+[SOFA v25.12.00 release](https://github.com/sofa-framework/sofa/releases/tag/v25.12.00)
+provides binaries for Linux x86_64 (Python 3.10 and 3.12), macOS and Windows,
+and none for Linux aarch64. On DGX Spark and DGX Station there is therefore no
+release to export as `SOFA_ROOT`, and `harrison_sofa/run.sh` stops at its
+`SOFA_ROOT` check. A source build of SOFA for aarch64 was not tried for this
+campaign.
+
+The Newton VBD and XPBD commands need only `NEWTON_ROOT` and a CUDA device.
+They and every other section of this page run on Linux x86_64 and aarch64.
+On aarch64, use the committed SOFA results in place of the x86_64-only commands:
+
+| x86_64-only command | Committed SOFA result |
+| --- | --- |
+| `harrison_sofa/run.sh`, with and without `--force-control`, and `compare_harrison_backends.py` | [SOFA summary](harrison_sofa/summary.csv) for the 11 Harrison shafts |
+| `imperial/catheter_bending/run.py` and `analyze.py` | [Catheter forces](imperial/catheter_bending/summary.csv) for SOFA, Newton VBD and i4h |
+| Recreating the [coupled fixture](rod_coupled_gpu/README.md) reference archive | `rod_coupled_gpu/reference_curves.npz`, the SOFA 25.12 and Newton VBD curves behind the report's shaft table; the coupled sweep reads it on either architecture |
+
+The [published-table reproduction criterion](#published-table-reproduction-criterion)
+accepts the archived SOFA and VBD curves for the shaft table, so the table can
+be checked on aarch64. Only regenerating the SOFA traces needs x86_64.
+
+### Newton VBD and XPBD
+
+Linux x86_64 and aarch64:
+
 ```bash
-"$V/harrison_sofa/run.sh"
-"$V/harrison_sofa/run.sh" --force-control
 "$V/harrison_vbd/run.sh"
 "$V/harrison_vbd/run.sh" --iterations 32 --output "$V/harrison_vbd/refinement_32_iterations"
 "$V/harrison_vbd/run.sh" --force-control
-uv run --locked --with matplotlib python "$V/compare_harrison_backends.py"
-"$BENCH_PYTHON" "$V/imperial/catheter_bending/run.py"
-"$BENCH_PYTHON" "$V/imperial/catheter_bending/analyze.py"
 for n in 8 32; do
   PYTHONPATH="$NEWTON_ROOT" "$BENCH_PYTHON" "$V/xpbd/bench.py" --iterations "$n" --output "$V/xpbd/xpbd$n.csv"
 done
 "$BENCH_PYTHON" "$V/xpbd/summarize.py"
+```
+
+### SOFA, backend comparison and catheter shafts
+
+Linux x86_64 only. Run these after the Newton VBD commands: the backend
+comparison reads the traces of both backends, and the catheter runner runs
+SOFA, Newton VBD and i4h.
+
+```bash
+"$V/harrison_sofa/run.sh"
+"$V/harrison_sofa/run.sh" --force-control
+uv run --locked --with matplotlib python "$V/compare_harrison_backends.py"
+"$BENCH_PYTHON" "$V/imperial/catheter_bending/run.py"
+"$BENCH_PYTHON" "$V/imperial/catheter_bending/analyze.py"
 ```
 
 The native cable uses VBD. The XPBD script first checks that the pinned solver rejects native rod joints, then runs the separate D6 articulated model on all four catheters. Compare [catheter forces](imperial/catheter_bending/summary.csv) and [XPBD results](xpbd/summary.csv).
