@@ -95,7 +95,7 @@ def test_mixed_anatomies_match_standalone_patients(device, captured):
                 np.testing.assert_allclose(cath[env], cath1[0], atol=1e-5)
                 np.testing.assert_allclose(tree[env, :P], tree1[0], atol=1e-5)
                 # Spare nodes stay parked, inactive, at the variant's root.
-                np.testing.assert_array_equal(tree[env, P:], np.broadcast_to(ANATOMY[patient]["positions"][0], tree[env, P:].shape))
+                np.testing.assert_array_equal(tree[env, P:], np.float32([ANATOMY[patient]["positions"][0]] * (len(tree[env]) - P)))
     final, _ = mixed[-1]
     assert np.isfinite(final).all()
     # The routes diverge: Y's shaft is guided up its branch (+y), BENT's down (-z).
@@ -121,10 +121,11 @@ def test_padded_topology_and_colors():
     tree = sim.scene.body("lumen").tree
     assert tree.edges.shape == (2, 7, 2) and tree.positions.shape == (2, 8, 3)
     assert tree.root.tolist() == [0, 0] and tree.root_neighbor.tolist() == [1, 1]
-    # BENT's spare segments are self-loops on its spare node 4 and carry no color.
+    # Spare segments are self-loops on each variant's spare node and carry no color.
+    np.testing.assert_array_equal(tree.edges[0, 6:], [[7, 7]])
     np.testing.assert_array_equal(tree.edges[1, 3:], [[4, 4]] * 4)
     colors = variant_colors(tree.edges)
-    assert (colors[1, 3:] == -1).all() and (colors[:, :3] >= 0).all() and (colors[0] >= 0).all()
+    assert (colors[0, :6] >= 0).all() and (colors[1, :3] >= 0).all() and (colors[0, 6:] == -1).all() and (colors[1, 3:] == -1).all()
     for v in range(2):
         real = tree.edges[v][tree.edges[v, :, 0] != tree.edges[v, :, 1]]
         for c in set(colors[v][colors[v] >= 0].tolist()):
