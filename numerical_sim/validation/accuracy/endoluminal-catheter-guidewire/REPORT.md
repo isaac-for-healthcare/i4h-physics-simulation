@@ -78,6 +78,10 @@ The guidewire stiffness profile changed the outcome in both directions. With a u
 
 [Inputs, environment setup, run commands and full instrument overlays](repro/README.md)
 
+The SOFA commands need Linux x86_64. On Linux aarch64 (DGX Spark, DGX Station),
+every other command runs and the committed SOFA results stand in for them; see
+[platform support](repro/README.md#platform-support).
+
 For a new rerun, use the
 [published-table reproduction criterion](repro/README.md#published-table-reproduction-criterion):
 every force must round to the same printed value at three decimal places in N,
