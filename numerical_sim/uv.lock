@@ -296,7 +296,7 @@ requires-dist = [
     { name = "meshio", marker = "extra == 'vtu'", specifier = ">=5.3,<6" },
     { name = "mujoco-core", marker = "extra == 'coupled'", specifier = "==4.1.0" },
     { name = "mujoco-warp", marker = "extra == 'coupled'", specifier = "==4.1.0" },
-    { name = "newton", git = "https://github.com/newton-physics/newton.git?rev=8cb799e785406b25c800de2a55a0599695e5d3a0" },
+    { name = "newton", specifier = "==1.9.0" },
     { name = "numpy", specifier = ">=1.23" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "warp-lang", specifier = "==1.19.0" },
@@ -454,10 +454,13 @@ wheels = [
 
 [[package]]
 name = "newton"
-version = "1.9.0rc1"
-source = { git = "https://github.com/newton-physics/newton.git?rev=8cb799e785406b25c800de2a55a0599695e5d3a0#8cb799e785406b25c800de2a55a0599695e5d3a0" }
+version = "1.9.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "warp-lang" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a0/64/6e00888721f3d5bf757da89f6837fee4a96a84270719fac9b81fce23075d/newton-1.9.0-py3-none-any.whl", hash = "sha256:1307f81f4aacccc122504e3d28c451f4b1e1be3011b4e419b293ee01387a22c6", size = 9694204, upload-time = "2026-12-10T15:08:53.989Z" },
 ]
 
 [[package]]
