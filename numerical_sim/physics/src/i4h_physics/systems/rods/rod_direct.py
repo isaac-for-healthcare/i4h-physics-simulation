@@ -18,7 +18,8 @@ barrier), corrections, self-clearing apply. omniendo ran exactly one projection 
 substep, so ``substeps: 8, iterations: 1`` reproduces its numerics. Compliance depends on the live
 stiffness and the substep dt, so it is recomputed on the first substep of every step, inside the
 graph (measured 0.004 ms, not worth moving). Inactive nodes (``scene.flags``) hold their position
-and frame; edges touching one drop out of the solve but stay in the sweep. One mesh variant only.
+and frame; edges touching one drop out of the solve but stay in the sweep. Rest data is per mesh variant
+(``add_rod`` variants: one placement and rest curvature per anatomy, shared node count and rest lengths).
 
 Products read by ``catheter_control``: ``frame`` / ``frame_pred`` (the root frame of env ``e`` is
 index ``e * P``), ``frame_count``, ``bend_count`` (= edges) and the live input
@@ -94,8 +95,6 @@ class RodDirect(System):
         if b.rod is None:
             raise ValueError(f"rod_direct: body {b.name!r} has no rod record")
         m = b.rod
-        if m.frames.shape[0] != 1:
-            raise ValueError("rod_direct: rod systems support a single mesh variant")
         E, dev = scene.envs, scene.device
         P = b.count
         Ed = P - 1
@@ -156,7 +155,7 @@ class RodDirect(System):
         scene.storage.check()
         super().prepare(scene)
         if self.inertia == "physical":  # per-env masses may have changed since construction (in place: graphs keep it)
-            self.inertia_local.assign(cylinder_inv_inertia(scene, self.body, self.rest_len.numpy()[0], self.inner_radius).reshape(-1, 3))
+            self.inertia_local.assign(cylinder_inv_inertia(scene, self.body, self.rest_len.numpy()[self.body.variant_of_env], self.inner_radius).reshape(-1, 3))
         if self.stiffness_model == "si":
             from i4h_physics.rod_storage import SI_LIVE
             for name in SI_LIVE:
@@ -185,7 +184,7 @@ class RodDirect(System):
             from i4h_physics.systems.rods.rod_direct_kernels import prepare_regional_compliance
             material = self.body.rod_material
             wp.launch(prepare_regional_compliance, dim=(E, Ed),
-                      inputs=[self.rest_len, self.young, self.torsion, self.bend, self.twist,
+                      inputs=[self.rest_len, self.variant, self.young, self.torsion, self.bend, self.twist,
                               material.young_multiplier, material.torsion_multiplier,
                               material.bend_multiplier, material.twist_multiplier, Ed, dt],
                       outputs=[self.compliance], device=dev)
@@ -263,7 +262,7 @@ def cylinder_inv_inertia(scene, body, rest_len, inner_radius=0.0) -> np.ndarray:
     inv_mass = scene.field("inv_mass", body).numpy().astype(np.float64)  # (E, P)
     radius = scene.field("radius", body).numpy().astype(np.float64)
     seg = np.asarray(rest_len, np.float64)
-    seg = np.broadcast_to(np.concatenate([seg, seg[-1:]]), inv_mass.shape)  # node e: edge e's length (last: the last)
+    seg = np.broadcast_to(np.concatenate([seg, seg[..., -1:]], axis=-1), inv_mass.shape)
     out = np.zeros(inv_mass.shape + (3,), np.float32)
     free = inv_mass > 0.0
     m = 1.0 / np.where(free, inv_mass, 1.0)

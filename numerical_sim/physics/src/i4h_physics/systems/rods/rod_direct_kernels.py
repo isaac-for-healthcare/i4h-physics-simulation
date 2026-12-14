@@ -886,12 +886,13 @@ def apply_corrections(
 @wp.kernel
 def prepare_regional_compliance(
     rest_len: wp.array2d(dtype=float),
+    variant: wp.array(dtype=wp.int32),
     young: wp.array(dtype=float), torsion: wp.array(dtype=float), bend: wp.array(dtype=float), twist: wp.array(dtype=float),
     ry: wp.array2d(dtype=float), rt: wp.array2d(dtype=float), rb: wp.array2d(dtype=float), rw: wp.array2d(dtype=float),
     Ed: int, dt: float, compliance: wp.array(dtype=float),
 ):
     env, e = wp.tid()
-    L = rest_len[0, e]
+    L = rest_len[variant[env], e]
     dt2 = dt * dt
     base = (env * Ed + e) * 6
     compliance[base] = 1.0e-10

@@ -64,6 +64,8 @@ def layout_values(t, E):
     layouts = t.anatomy.layouts
     if not layouts:
         raise ValueError(f"control_layout: body {t.name!r} has no control layouts (centreline.control_layouts)")
+    if t.variants != 1:
+        raise ValueError(f"control_layout: body {t.name!r} has {t.variants} anatomy variants; layouts take one")
     P, edges = t.count, tree.edges[0]
     L, C = len(layouts), max(len(spheres) for spheres in layouts)
     if C == 0:

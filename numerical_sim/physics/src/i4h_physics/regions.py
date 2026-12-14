@@ -39,14 +39,15 @@ class RegionProperties:
         if 'curvature_x' in self.tables:
             cx = (values['curvature_x'] if 'curvature_x' in values else self.tables['curvature_x'].numpy())[:, self.membership.edge]
             cy = (values['curvature_y'] if 'curvature_y' in values else self.tables['curvature_y'].numpy())[:, self.membership.edge]
-            angles = np.hypot(cx, cy) * self.rest_len[None]
+            lengths = np.broadcast_to(self.rest_len, cx.shape)
+            angles = np.hypot(cx, cy) * lengths
             if np.any(angles >= np.pi):
                 raise ValueError('curvature edge rotation must be below pi')
-            # Check the composed quaternion, including curvature that cancels an authored bend.
-            rd = self.rest_darboux.astype(np.float64)
-            w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=1)))
+            # Match every environment's authored shape and material lengths.
             factor = np.divide(np.sin(angles / 2), angles, out=np.full_like(angles, .5), where=angles != 0)
-            composed_w = w[None] * np.cos(angles / 2) - (rd[None, :, 0] * cx + rd[None, :, 1] * cy) * self.rest_len[None] * factor
+            rd = np.broadcast_to(np.asarray(self.rest_darboux, np.float64), (*cx.shape, 3))
+            w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=-1)))
+            composed_w = w * np.cos(angles / 2) - (rd[..., 0] * cx + rd[..., 1] * cy) * lengths * factor
             if np.any(composed_w <= 0):
                 raise ValueError('combined authored and curvature edge rotation must be below pi')
 
