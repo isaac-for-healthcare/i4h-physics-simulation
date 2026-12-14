@@ -18,7 +18,8 @@ barrier), corrections, self-clearing apply. omniendo ran exactly one projection 
 substep, so ``substeps: 8, iterations: 1`` reproduces its numerics. Compliance depends on the live
 stiffness and the substep dt, so it is recomputed on the first substep of every step, inside the
 graph (measured 0.004 ms, not worth moving). Inactive nodes (``scene.flags``) hold their position
-and frame; edges touching one drop out of the solve but stay in the sweep. One mesh variant only.
+and frame; edges touching one drop out of the solve but stay in the sweep. Rest data is per mesh variant
+(``add_rod`` variants: one placement and rest curvature per anatomy, shared node count and rest lengths).
 
 Products read by ``catheter_control``: ``frame`` / ``frame_pred`` (the root frame of env ``e`` is
 index ``e * P``), ``frame_count``, ``bend_count`` (= edges) and the live input
@@ -94,8 +95,6 @@ class RodDirect(System):
         if b.rod is None:
             raise ValueError(f"rod_direct: body {b.name!r} has no rod record")
         m = b.rod
-        if m.frames.shape[0] != 1:
-            raise ValueError("rod_direct: rod systems support a single mesh variant")
         E, dev = scene.envs, scene.device
         P = b.count
         Ed = P - 1

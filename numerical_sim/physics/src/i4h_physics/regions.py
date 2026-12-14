@@ -42,13 +42,13 @@ class RegionProperties:
             angles = np.hypot(cx, cy) * self.rest_len[None]
             if np.any(angles >= np.pi):
                 raise ValueError('curvature edge rotation must be below pi')
-            # Check the composed quaternion, including curvature that cancels an authored bend.
-            rd = self.rest_darboux.astype(np.float64)
-            w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=1)))
+            # Check the composed quaternion, including curvature that cancels an authored bend, for every variant.
             factor = np.divide(np.sin(angles / 2), angles, out=np.full_like(angles, .5), where=angles != 0)
-            composed_w = w[None] * np.cos(angles / 2) - (rd[None, :, 0] * cx + rd[None, :, 1] * cy) * self.rest_len[None] * factor
-            if np.any(composed_w <= 0):
-                raise ValueError('combined authored and curvature edge rotation must be below pi')
+            for rd in np.asarray(self.rest_darboux, np.float64).reshape(-1, *self.rest_darboux.shape[-2:]):
+                w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=1)))
+                composed_w = w[None] * np.cos(angles / 2) - (rd[None, :, 0] * cx + rd[None, :, 1] * cy) * self.rest_len[None] * factor
+                if np.any(composed_w <= 0):
+                    raise ValueError('combined authored and curvature edge rotation must be below pi')
 
     def edit(self, changes, region, envs=None):
         """Between steps only. Validate the entire edit before writing any table."""

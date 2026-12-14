@@ -369,19 +369,85 @@ def root_arc_lengths(positions, edges, root: int) -> np.ndarray:
 # --- bodies ---------------------------------------------------------------------------------------------------
 
 
+TREE_VARIANT_KEYS = ("positions", "edges", "radii", "root", "pinned_nodes", "pinned_segments", "render_paths")
+
+
 def add_centreline_tree(scene: Scene, name: str, positions, edges, radii, root: int, *, pinned_nodes=(), pinned_segments=(),
                         mass: float = 0.01, inertia: float = 0.01, render_paths=None, open_root: bool = False, visual=None,
-                        precise_rest_frames: bool = False) -> Body:
+                        precise_rest_frames: bool = False, variants=None) -> Body:
     """A body of ``P`` graph nodes with a ``CentrelineTree`` record. ``mass`` and ``inertia`` are per node and per
     segment (omniendo ``node_mass``, ``segment_inertia``); pinned nodes and segments get zero inverse mass. With
-    ``open_root`` the root must be a degree-one endpoint (centerline_runtime.py:206-220)."""
+    ``open_root`` the root must be a degree-one endpoint (centerline_runtime.py:206-220).
+
+    ``variants`` lists per-variant overrides of ``positions``, ``edges``, ``radii``, ``root``, ``pinned_nodes``,
+    ``pinned_segments`` and ``render_paths`` (one anatomy per env); env ``e`` uses variant ``e % len(variants)``.
+    Variants of different sizes are padded to common capacities (``RodGraph``)."""
+    if float(mass) <= 0.0 or float(inertia) <= 0.0:
+        raise ValueError(f"centreline {name!r}: mass and inertia must be positive")
+    base = dict(positions=positions, edges=edges, radii=radii, root=root, pinned_nodes=pinned_nodes,
+                pinned_segments=pinned_segments, render_paths=render_paths)
+    if variants is None:
+        variants = [{}]
+    if not isinstance(variants, (list, tuple)) or not variants:
+        raise ValueError(f"centreline {name!r}: variants must be a non-empty list")
+    for i, override in enumerate(variants):
+        unknown = set(override) - set(TREE_VARIANT_KEYS)
+        if unknown:
+            raise ValueError(f"centreline {name!r}: variants[{i}] has unknown keys {sorted(unknown)}; allowed {list(TREE_VARIANT_KEYS)}")
+    trees = [_tree_variant(name, mass, inertia, open_root, precise_rest_frames, **{**base, **override}) for override in variants]
+    P, S, K = (max(len(t[key]) for t in trees) for key in ("positions", "edges", "pairs"))
+    if any((len(t["positions"]), len(t["edges"]), len(t["pairs"])) != (P, S, K) for t in trees):
+        P, S = P + 1, S + 1  # every variant then has a spare node and a spare segment for its padding
+    V, E = len(trees), scene.envs
+
+    def padded(key, width, fill):
+        """``(V, width, ...)`` rows of ``key``; a variant's spare slots hold ``fill(tree)``."""
+        out = np.empty((V, width) + trees[0][key].shape[1:], trees[0][key].dtype)
+        for v, t in enumerate(trees):
+            out[v, :len(t[key])] = t[key]
+            out[v, len(t[key]):] = fill(t)
+        return out
+
+    positions = padded("positions", P, lambda t: t["positions"][t["root"]])
+    radii = padded("radii", P, lambda t: t["radii"][t["root"]])
+    inv_mass = padded("inv_mass", P, lambda t: 0.0)
+    flags = np.zeros((V, P), np.int32)
+    for v, t in enumerate(trees):
+        flags[v, :len(t["positions"])] = ACTIVE_INT
+    body_edges = padded("edges", S, lambda t: len(t["positions"]))
+    controls = padded("controls", S, lambda t: len(t["positions"]))
+    neighbors = padded("neighbors", S, lambda t: -1)
+    frames = padded("frames", S, lambda t: (0.0, 0.0, 0.0, 1.0))
+    rest_len = padded("rest_len", S, lambda t: 1.0)
+    inv_mass_q = padded("inv_mass_q", S, lambda t: 0.0)
+    pairs = padded("pairs", K, lambda t: len(t["edges"]))
+    rest_darboux = padded("rest_darboux", K, lambda t: (0.0, 0.0, 0.0, 1.0))
+    root_arc = padded("root_arc", P, lambda t: 0.0)
+    variant_of_env = np.arange(E, dtype=np.int32) % V
+    rest = ParticleRest(q0=positions[variant_of_env], inv_mass=inv_mass[variant_of_env], radius=radii[variant_of_env],
+                        flags=flags[variant_of_env])
+    body = scene.add_body(name, rest, {name: Part(0, 0, P)}, variant_of_env, variants=V)
+    from types import SimpleNamespace
+    body.parts[name].appearance = SimpleNamespace(visual=dict(visual) if visual else None)
+    body.anatomy = GraphMetadata()
+    body.tree = RodGraph(
+        positions=positions, edges=body_edges, bend_pairs=pairs, frames=frames, rest_darboux=rest_darboux,
+        rest_len=rest_len, inv_mass_q=inv_mass_q, radii=radii, spline_controls=controls, spline_neighbors=neighbors,
+        root_arc=root_arc, root=np.int32([t["root"] for t in trees]),
+        root_neighbor=np.int32([t["root_neighbor"] for t in trees]),
+        render_paths=[t["render_paths"] for t in trees],
+    )
+    return body
+
+
+def _tree_variant(name, mass, inertia, open_root, precise_rest_frames, *, positions, edges, radii, root, pinned_nodes,
+                  pinned_segments, render_paths) -> dict:
+    """One variant's unpadded tree arrays, validated."""
     positions = np.ascontiguousarray(positions, dtype=np.float32)
     edges = np.ascontiguousarray(edges, dtype=np.int32).reshape(-1, 2)
     P, S = len(positions), len(edges)
     if P < 2 or S < 1:
         raise ValueError(f"centreline {name!r}: at least two nodes and one segment")
-    if float(mass) <= 0.0 or float(inertia) <= 0.0:
-        raise ValueError(f"centreline {name!r}: mass and inertia must be positive")
     root = int(root)
     degree = np.bincount(edges.reshape(-1), minlength=P)
     root_neighbor = -1
@@ -396,27 +462,17 @@ def add_centreline_tree(scene: Scene, name: str, positions, edges, radii, root: 
     frames = tree_frames(positions, edges, root, dtype=np.float64 if precise_rest_frames else np.float32)
     pairs = derive_bend_pairs(edges, root)
     controls, neighbors = spline_topology(edges, render_paths)
-    rest_len = np.linalg.norm(positions[edges[:, 1]] - positions[edges[:, 0]], axis=1).astype(np.float32)
     inv_mass = np.full(P, 1.0 / float(mass), np.float32)
     inv_mass[np.asarray(list(pinned_nodes), dtype=np.int64)] = 0.0
     inv_mass_q = np.full(S, 1.0 / float(inertia), np.float32)
     inv_mass_q[np.asarray(list(pinned_segments), dtype=np.int64)] = 0.0
-    radii = np.broadcast_to(np.asarray(radii, dtype=np.float32), (P,)).copy()
-    E = scene.envs
-    rest = ParticleRest(q0=np.tile(positions[None], (E, 1, 1)), inv_mass=np.tile(inv_mass[None], (E, 1)),
-                        radius=np.tile(radii[None], (E, 1)), flags=np.full((E, P), ACTIVE_INT, np.int32))
-    body = scene.add_body(name, rest, {name: Part(0, 0, P)})
-    from types import SimpleNamespace
-    body.parts[name].appearance = SimpleNamespace(visual=dict(visual) if visual else None)
-    body.anatomy = GraphMetadata()
-    body.tree = RodGraph(
-        positions=positions[None], edges=edges[None], bend_pairs=pairs[None], frames=frames[None],
-        rest_darboux=rest_darboux_quats(frames, pairs)[None], rest_len=rest_len[None], inv_mass_q=inv_mass_q[None],
-        radii=radii[None], spline_controls=controls[None], spline_neighbors=neighbors[None],
-        root_arc=root_arc_lengths(positions, edges, root)[None], root=root, root_neighbor=root_neighbor,
-        render_paths=[list(map(int, p)) for p in render_paths],
+    return dict(
+        positions=positions, edges=edges, pairs=pairs, frames=frames, rest_darboux=rest_darboux_quats(frames, pairs),
+        rest_len=np.linalg.norm(positions[edges[:, 1]] - positions[edges[:, 0]], axis=1).astype(np.float32),
+        inv_mass=inv_mass, inv_mass_q=inv_mass_q, radii=np.broadcast_to(np.asarray(radii, dtype=np.float32), (P,)).copy(),
+        controls=controls, neighbors=neighbors, root_arc=root_arc_lengths(positions, edges, root), root=root,
+        root_neighbor=root_neighbor, render_paths=[list(map(int, p)) for p in render_paths],
     )
-    return body
 
 
 SPHERE_KEYS = {"id", "active", "pid", "position", "rotation", "radius", "stiffness", "falloff", "rest_bend", "bend_stiffness_multiplier",
@@ -593,6 +649,8 @@ def bind_skin(name: str, points: np.ndarray, indices: np.ndarray, tree: RodGraph
     n = len(points)
     if n == 0 or len(indices) == 0:
         raise ValueError(f"vessel mesh {name!r}: skinning needs vertices and triangles")
+    if len(tree.edges) != 1:
+        raise ValueError(f"vessel mesh {name!r}: skinning binds one anatomy, the tree has {len(tree.edges)} variants")
     edges = tree.edges[0]
     verts = wp.array(points, dtype=wp.vec3, device=device)
     positions = wp.array(tree.positions[0], dtype=wp.vec3, device=device)
