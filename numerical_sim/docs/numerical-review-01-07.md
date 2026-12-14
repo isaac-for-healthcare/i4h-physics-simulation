@@ -1,69 +1,108 @@
 # Numerical simulation repair qualification: findings 01–07
 
-Candidate branch: `repair/numerical-review-01-07` in Physics and Workflows.
-Physics baseline: upstream `main` at `1675b89f72e9defbad43a787677b41e2710ba5f8`.
-Workflows baseline: upstream `main` at `1132100c2abc2f1bdbaca2149e14f469222802aa`.
-Existing dirty checkouts are preserved. No draft branches or legacy implementation changes are included.
-Sequential coupling remains the default. Historical qualification scripts and numerical tolerances are preserved.
+The maintained numerical repair series is on `repair/numerical-review-01-07` in
+Physics and Workflows. Sequential coupling remains the default. The integration
+and release gates remain open because fresh robot replay fails the existing
+bitwise-exact criterion, including on the unmodified merged GA Physics baseline.
 
-## Implementation and regression mapping
+## Baselines and scope
 
-| Finding | Repair | Regression evidence |
+- Physics baseline: upstream `main`, `eb90380e08d1f6e333c2fd154dc2757dded6b3f8`.
+- Workflows baseline: upstream `main`, `4398e1549c0d18590843aaf94c2f0c56690f3cec`.
+- The full suite initially ran on `1675b89` plus the GA dependency transition and
+  these repairs. The GA transition subsequently merged upstream. Rebasing onto
+  the merged baseline left the qualified runtime source files byte-identical.
+  A subsequent spawn-cap preparation validation change received the focused
+  fluid, smoke and emission suite below.
+- Existing dirty checkouts were preserved. No existing draft development branch
+  was used. Legacy implementations, backend selection/removal and findings 08–16
+  are outside this repair series. Already merged upstream changes are baseline.
+
+## Changes and regression mapping
+
+| ID | Repair | Regression evidence |
 | --- | --- | --- |
-| 01: GA packaging | PyPI Newton requirement and lock; installed distribution and wheel metadata checks; aligned installation guides and finalizer diagnostic | Original CI requirement extraction raises `StopIteration` against GA. Both documented isolated installs pass `uv pip check` and isolated imports. Final entry-point execution pending GPU availability. |
-| 02: world isolation | Shared finite, bounded emission accounting; authored scalar/vector validation; normalized ring addressing for point/tool, bleeding and smoke | Original negative-to-positive point emission corrupts world 0 on CPU, eager CUDA and captured CUDA (3 failures). Expanded four-producer CPU tests pass; final CUDA qualification pending. |
-| 03: reset ordering | Post-event placement hook after host writes and selected FK; mounted tool histories; straight-rod rigid rebasing; routed geometry remains patient-fixed | Original post-event placement tests fail for instrument and catheter. Focused repaired tests pass; CPU rotated placement and mixed restored/ordinary lifecycle checks pass. Final host qualification pending. |
-| 04: live feedback | `Mounts.set_feedback` clears Newton pending loads on both transitions; device feedback masks guard harvesting; selected episode reset clears estimates and pending loads | Original loaded feedback transition regressions fail. Repaired eager/captured transition tests pass; raw estimates remain active while disabled. |
-| 05: accepted publication | `System.step_commit` publishes once after successful standalone/sequential or outer proxy solve; tip evidence uses commit | Original two/three-trial tip tests fail (four failures); repaired one/two/three-iteration tests pass in lagged and staggered modes. |
-| 06: portable feedback | Physics-owned float32 `proxy_feedback_v1` plus validated layout; stable declaration order deduplicates bodies; destination body/mapping scatter; component-axis COM wrenches | Original format assertions fail for fixed/Aitken. Repaired cross-world tests and 18 batch-size/first-step/swapped-mapping checks pass. Shared-body CPU mapping tests pass. Final combined suite pending. |
-| 07: producer lifecycle | Active instrument consumer/controller dependency validation; neutral transient instrument and reaction products; disabled direct-rod scratch clearing | Original disabled-producer preparation test fails. New loaded direct/PBD and instrument transition checks await final combined qualification. |
+| 01 | Build on the merged PyPI GA pin; check wheel and installed metadata, lock provenance, dependency consistency and isolated imports; align diagnostics and installation guides | The original Git-only requirement extraction raises `StopIteration` against GA. Both documented clean installations and the installed composition entry point pass. Historical VCS qualification assertions remain intact. |
+| 02 | Shared finite, bounded emission accounting; static vector/scalar and reconfigured spawn-cap validation; normalize ring addresses for point/tool emitters, bleeding and smoke | Original negative-to-positive point emission writes a neighboring world's particles on CPU and eager/captured CUDA. Four-producer invalid-rate regressions pass; authored/reconfigured invalid configuration is rejected. Valid fractional carry and seeded spawning are retained. |
+| 03 | Place ordinary mounted geometry after host reset events, host writes and selected FK; rebase existing straight-rod positions/history/frames/root/velocities; keep patient-fixed routes unchanged | Original manager order reproduces a `0.04` scene-unit old-pose error for both instrument and catheter. The repaired actual mixin order passes with ordinary, restored and untouched worlds. Rotated CPU/CUDA placement checks preserve histories and peers. |
+| 04 | Clear Newton-owned pending loads on feedback transitions, mask harvesting on device, preserve diagnostics and cache-only resets, clear selected episode loads/estimates | Loaded feedback toggles match structural one-way response while disabled, in eager/captured execution and fixed/Aitken, lagged/staggered modes. Selected reset and cache-only preservation regressions pass. |
+| 05 | Add accepted-step `System.step_commit()` publication and move tip evidence there | One/two/three trial iterations publish exactly one accepted tip per physical interval, with correct assessment time and no artificial overflow in eager/captured execution and both coupling/relaxation modes. Standalone/sequential publication remains once per interval. |
+| 06 | Physics-owned float32 `proxy_feedback_v1` plus validated layout; stable mount declaration order deduplicates bodies; canonical component-axis COM wrenches scatter through destination body/mapping tables | Loaded clean/loaded destinations, world remapping, swapped episodes and batch sizes 1/2/3 pass focused first-step checks. Shared-body mapping, configuration, type/shape and finite-value rejection checks pass before mutation. Live catheter replay is exact; the separate robot exactness failure is recorded below. |
+| 07 | Validate active instrument consumers and numerical rod controllers during preparation/re-preparation; clear disabled transient instrument/grasp/reaction products and direct-rod scratch | Invalid producer dependencies fail preparation; disabled instruments and direct/PBD producers cannot replay stale products. Authored commands and legitimate static geometry remain intact. |
 
-## Dependency target
+Portable navigation no longer duplicates raw proxy load serialization. Host-owned
+robot/controller/sensor/task/provenance state remains in Workflows. Same-allocation
+settling snapshots retain raw feedback arrays. New proxy recordings require the
+new fields and matching configuration/source identity; older recordings require
+their original revisions. Component capture/validate/restore signatures are unchanged.
 
-- Python 3.12.12
-- Newton 1.9.0 (PyPI wheel)
-- Warp 1.19.0
-- MuJoCo Core and MuJoCo-Warp 4.1.0
-- Isaac Lab `0e073af84d22439a71dcbb5078d37e354673c058`, with maintained host compatibility patches. Reconstructed the pinned files plus this clean Workflows checkout's setup patches and compared all 15 affected files against the installed dependency: no mismatches.
+## Dependency and artifact qualification
 
-The Workflows lock's stale transitive Newton VCS requirement is replaced with the GA requirement.
-Portable navigation no longer serializes duplicate raw proxy loads. Same-allocation settling still preserves raw arrays.
-New proxy recordings require the Physics feedback fields and matching source/configuration identity; older recordings require their original revisions.
+- Python 3.12.12; Newton 1.9.0 from PyPI; Warp 1.19.0;
+  MuJoCo Core and MuJoCo-Warp 4.1.0.
+- Isaac Lab `0e073af84d22439a71dcbb5078d37e354673c058` with maintained host patches.
+  Reconstructed the pinned files plus this clean Workflows checkout's setup
+  patches and compared all 15 affected files with the installed dependency:
+  **zero mismatches**.
+- Six wheels and source archives build and pass archive-boundary checks.
+- Both documented isolated wheel installations pass `uv pip check`, GA metadata,
+  lock provenance and isolated import checks.
+- The installed composition executable passes grasp, movement, release, isolation,
+  reset and structural rejection in eager and captured CUDA execution.
+- All **109** production assets verified locally; none fetched.
+- Ruff, private-reach checks and both repositories' pre-commit hooks pass.
 
-## Executed checks and current gates
+## Test runs
 
-- Package builds: all six wheels and source archives build.
-- Both documented wheel installs: dependency consistency, GA metadata and isolated imports pass.
-- Source lint: Ruff F rules pass; whitespace check passes.
-- Initial focused run: 54 passed, 4 skipped, 2 failed due to a test expectation omitting the destination world's rotation. Corrected expectations pass; subsequent portable batch checks: 18 passed.
-- Targeted Workflows CPU checks: 43 passed, 11 legacy-specific cases deselected.
-- Full maintained Physics run was deliberately interrupted after discovering another session's GPU suite: 119 passed, 9 skipped, no failures at interruption. This is not a full-suite pass.
-- CPU package suite: 566 passed, 12 skipped, 262 deselected; one private-reach registry failure occurred before the final API cleanup. Avoidable cross-object private accesses were removed; the alternate-constructor field was registered with its reason. The failing boundary test now passes, as does the full private-reach checker.
-- Expanded focused checks: 191 passed and 16 skipped, with 12 publication-test failures caused by requesting full-action validation before the action buffer was complete. Corrected the test to validate the completed action; all 12 eager/captured publication and elapsed-time variants pass. The implementation and evidence capacity were preserved.
-- Additional HDF5/Workflows metadata checks: 22 passed, including a real Lab dataset-file round trip preserving float32 loads, uint8 layout identity and host fields.
-- Full maintained Physics runtime and package suite: **1,646 passed, 38 skipped**, 3,075 dependency warnings, 1,506.17 seconds. Command: `I4H_DATA="$PWD/data" uv run pytest tests/runtime tests/packages -q`.
-- Final Workflows CPU checks: **62 passed, 11 legacy-specific cases deselected**. Both repositories' pre-commit hooks pass.
-- Additional manager-event and fixed/Aitken matrix extensions: **162 passed, 16 skipped**. The baseline manager reset sequence reproduced a 0.04-unit old-pose error for both the instrument and catheter. The repaired actual mixin sequence passes with ordinary, restored and untouched worlds. Installed composition execution and live Workflows checks are running/pending.
-- Release pin and new `[v0.11]` draft PRs are authorized. Integration remains gated by the unchanged exact robot replay check. Upstream GA changes merged during qualification and are incorporated as baseline before publishing.
+These are separate, overlapping runs, not a combined count of unique tests.
 
-Evidence is retained under `.tmp_tests/numerical-review-01-07/`. CPU-only skips and the deliberately interrupted run do not establish CUDA or host acceptance.
+| Check | Result |
+| --- | --- |
+| `I4H_DATA="$PWD/data" uv run pytest tests/runtime tests/packages -q` | **1,646 passed, 38 skipped**, 3,075 dependency warnings; 1,506.17 seconds |
+| Expanded hosted reset, proxy, emission, rotated placement and portable-feedback matrix | **162 passed, 16 skipped** |
+| Swapped loaded episodes: first resumed step, both proxy and relaxation modes, eager/captured | **8 passed** |
+| Final emission/fluid/smoke checks, including invalid reconfigured spawn caps | **87 passed, 16 skipped** |
+| Targeted numerical Workflows reset, settling, continuation, configuration and artifact tests | **62 passed, 11 legacy-specific cases deselected** |
+| Recording/qualification-driver checks | **18 passed** |
 
-## Live numerical Workflows results
+An earlier CPU-only package run had one private-reach registry failure. Avoidable
+cross-object private accesses were removed and the alternate-constructor field
+was registered with its reason; the failing test and final private-reach checker
+pass. The initial qualification HDF5 writer did not handle NumPy scalar episode
+fields; a scalar round-trip regression and the repaired live checkpoint export
+pass. These resolved harness/check failures are retained in the local evidence.
 
-On the schema-2 s0011 patient and numerical mounted-arm workflow, the eight-world
-Aitken source run passed finite nonzero proxy loading, HDF5 checkpoint round trip,
-configuration rejection, exact state/observation round trip, exact same-process
-catheter/robot continuation, selected reset/restore and terminal ordering.
+## Live numerical Workflows qualification
 
-Fresh HDF5 replay preserved the catheter trajectory exactly (`0.0 m`) and initial
-state/observations exactly. The unchanged robot bitwise gate failed: 8 → 1 worlds
-showed `7.450580596923828e-09 rad` on `panda_joint3`, beginning in the first control
-interval; world 4 → world 1 within eight worlds showed a maximum
-`1.4901161193847656e-08 rad`. Unselected replay peers were byte-identical.
-The required robot gate is **zero**, an exact reproducibility test convention;
-these results are not counted as passes. Root cause is not yet established.
-The integration/release gate remains open. Numerical tolerances were not changed.
+The schema-2 s0011 mounted-arm workflow explicitly selected the numerical backend.
+Runs used the existing pinned binary environment with verified imports from the
+candidate worktrees. GPU runs were serial within this qualification.
 
-The initial live qualification writer did not handle NumPy scalar episode fields.
-The writer now converts each selected row through `np.asarray`; a scalar HDF5
-regression passes, and the repaired live checkpoint write/read passes.
+| Case | State, observation and HDF5 round trip | Catheter continuation | Robot continuation / verdict |
+| --- | --- | --- | --- |
+| Aitken source, 8 worlds | Exact; finite nonzero pending proxy load | Same-process exact | Same-process exact; **pass** |
+| Fixed-relaxation source, 1 world | Exact; finite nonzero pending proxy load | Same-process exact | Same-process exact; **pass** |
+| Sequential source, 1 world | Exact | Same-process exact | Same-process exact; **pass** |
+| Fresh Aitken, 8 → 1 worlds | Exact | `0.0 m` error for all four control intervals | `7.450580596923828e-09 rad` on `panda_joint3`; **fail** |
+| Fresh Aitken, world 4 → world 1 in an 8-world batch | Exact; unselected peers byte-identical | `0.0 m` error | Maximum `1.4901161193847656e-08 rad`; **fail** |
+| Fresh fixed relaxation, 1 → 8 worlds, destination world 1 | Exact; unselected peers byte-identical | `0.0 m` error | Maximum `1.4901161193847656e-08 rad` on Panda joints 1/3; **fail** |
+| Fresh sequential candidate, 1 world | Exact | `0.0 m` error | `7.450580596923828e-09 rad` on `panda_joint3`; **fail** |
+| Fresh sequential **unmodified merged GA Physics baseline**, 1 world | Exact | `0.0 m` error | Same `7.450580596923828e-09 rad` on `panda_joint3`; **fail** |
+
+Source runs also pass configuration mismatch rejection, selected reset/restore,
+native rate/bend limits and terminal-before-reset checks. The eight-world Aitken
+checkpoint contains maximum pending force norm `0.0004124742990825325` and moment
+norm `9.255549957742915e-05`, so the proxy replay checks are loaded, not zero-force
+round trips.
+
+The existing robot gate requires **zero difference**, a bitwise reproducibility
+test convention. It has not been relaxed. The fresh sequential discrepancy
+reproduces from the first control interval on the unmodified merged GA baseline,
+so it predates these repairs. The exact numerical cause remains unestablished.
+These fresh robot replay cases are not counted as passes; integration and release
+remain gated while the repair series is presented as draft PRs.
+
+Evidence is retained in Physics under `.tmp_tests/numerical-review-01-07/` and in
+Workflows under `runs/endoluminal_navigation/20261214_numerical_review_01_07/`, including
+JSON verdicts, HDF5 initial-state recordings, NPZ trajectories, import provenance,
+Lab patch comparison and complete test/build logs.

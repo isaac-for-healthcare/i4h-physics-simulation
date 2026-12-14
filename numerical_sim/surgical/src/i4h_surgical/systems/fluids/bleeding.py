@@ -112,6 +112,10 @@ class Bleeding(System):
         self.clipped = self.clipping.clipped if self.clipping is not None else wp.zeros((E, K), dtype=wp.int32, device=dev)
 
 
+    def prepare(self, scene):
+        super().prepare(scene)
+        self.max_spawn = spawn_cap("bleeding.max_spawn", self.max_spawn, 0)
+
     def step_end(self, scene, dt):
         """Mark the cuts after the step's deletions, the centreline update and the cut signal of the same step."""
         E, dev = scene.envs, scene.device

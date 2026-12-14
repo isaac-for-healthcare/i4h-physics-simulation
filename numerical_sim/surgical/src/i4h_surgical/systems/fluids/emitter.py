@@ -106,6 +106,10 @@ class Emitter(System):
         self.spawned = wp.zeros(E, dtype=wp.int32, device=dev)  # particles born this step
 
 
+    def prepare(self, scene):
+        super().prepare(scene)
+        self.max_spawn = spawn_cap("emitter.max_spawn", self.max_spawn, 1)
+
     def step_start(self, scene, dt):
         f, b, E = self.f, self.pool, scene.envs
         fl = self.fluid

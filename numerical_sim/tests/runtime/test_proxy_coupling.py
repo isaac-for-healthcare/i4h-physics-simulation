@@ -476,3 +476,32 @@ def test_disabled_proxy_response_matches_structural_one_way(mode, captured, rela
         np.testing.assert_allclose(state.joint_qd.numpy(), reference_state.joint_qd.numpy(), atol=1e-6, rtol=0)
         assert not feedback(solver).any()
     assert np.abs(solver.mounts.groups[0].force.numpy()).max() > .1
+
+
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+@pytest.mark.parametrize('mode', ['lagged', 'staggered'])
+@pytest.mark.parametrize('captured', [False, True])
+def test_swapped_loaded_episodes_match_the_next_uninterrupted_step(relaxation_mode, mode, captured):
+    model, state, ours, solver = proxy_coupled(iterations=2, mode=mode, relaxation_mode=relaxation_mode)
+    cc = by_type(ours.systems, 'CatheterControl')
+    cc.actions.assign(np.float32([[0., 0., 0.], [.1, .2, .3]]))
+    run(solver, state, ours.control, 20)
+    bundle = ours.continuation.export_worlds()
+    joints, velocities = state.joint_q.numpy().copy(), state.joint_qd.numpy().copy()
+    run(solver, state, ours.control, 1)
+    expected_q = ours.scene.field('q', cc.body).numpy().copy()
+    expected_joint = state.joint_q.numpy().copy()
+    state.joint_q.assign(joints[::-1].copy())
+    state.joint_qd.assign(velocities[::-1].copy())
+    newton.eval_fk(model, state.joint_q, state.joint_qd, state)
+    solver.reset(state, flags=0)
+    ours.continuation.import_worlds(bundle, [1, 0])
+    if captured:
+        with wp.ScopedCapture(device=model.device) as cap:
+            state.body_f.zero_()
+            solver.step(state, state, ours.control, None, DT)
+        wp.capture_launch(cap.graph)
+    else:
+        run(solver, state, ours.control, 1)
+    np.testing.assert_allclose(ours.scene.field('q', cc.body).numpy()[[1, 0]], expected_q, atol=1e-6, rtol=0)
+    np.testing.assert_allclose(state.joint_q.numpy()[[1, 0]], expected_joint, atol=1e-6, rtol=0)

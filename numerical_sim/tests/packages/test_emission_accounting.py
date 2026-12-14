@@ -137,3 +137,19 @@ def test_disabled_grasp_clears_transient_anchors_and_products(kind):
     system.prepare(system.scene)
     for name in (*system.IMPULSES, 'active', 'count', 'pending'):
         assert not getattr(system, name).numpy().any()
+
+
+@pytest.mark.parametrize('kind', ['emitter', 'bleeding'])
+@pytest.mark.parametrize('cap', [-1, 1.5, True, float('inf'), 2**24])
+def test_prepare_rejects_invalid_reconfigured_spawn_caps(kind, cap):
+    from types import SimpleNamespace
+
+    from i4h_surgical.systems.fluids.bleeding import Bleeding
+    from i4h_surgical.systems.fluids.emitter import Emitter
+
+    cls = Emitter if kind == 'emitter' else Bleeding
+    source = cls.__new__(cls)
+    source.scene = SimpleNamespace(envs=2, device=wp.get_device('cpu'))
+    source.max_spawn = cap
+    with pytest.raises(ValueError, match='max_spawn'):
+        source.prepare(source.scene)
