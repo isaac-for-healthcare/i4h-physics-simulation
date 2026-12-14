@@ -494,6 +494,7 @@ def bind_material(system, backend):
         r.defaults,
         body.rod.rest_len[0] if backend == "direct" else None,
         body.rod.rest_darboux if backend == "direct" else None,
+        body.variant_of_env,
     )
     alias(scene, props, "edge", system.edge)
     expected = dict(props.tables)

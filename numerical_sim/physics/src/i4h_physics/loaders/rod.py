@@ -121,12 +121,17 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
         unknown = set(override) - set(VARIANT_KEYS)
         if unknown:
             raise ValueError(f"rod {name!r}: variants[{i}] has unknown keys {sorted(unknown)}; allowed {list(VARIANT_KEYS)}")
-    geometry = [_rod_variant(name, P, segment_length, rest_lengths, **{**base, **override}) for override in variants]
-    positions, frames, rest_len, rest_darboux = (np.stack([g[k] for g in geometry]) for k in range(4))
-    # Regional compliance and the inertia read variant 0's rest lengths; straight defaults differ only by rounding.
-    if not np.allclose(rest_len, rest_len[:1], rtol=1.0e-5, atol=0.0):
-        raise ValueError(f"rod {name!r}: variants must share rest lengths")
-    rest_len = np.repeat(rest_len[:1], len(variants), axis=0)
+    # Material defaults remain straight, independently of startup placement.
+    rest_len = np.full(P - 1, segment_length, np.float32)
+    if rest_lengths is not None:
+        rest_len = np.array(rest_lengths, dtype=np.float32)
+        if rest_len.shape != (P - 1,) or not np.isfinite(rest_len).all():
+            raise ValueError(f"rod {name!r}: rest_lengths must have finite shape {(P - 1,)}")
+        if np.any(rest_len <= 0.0):
+            raise ValueError(f"rod {name!r}: rest_lengths must be positive")
+    geometry = [_rod_variant(name, P, segment_length, **{**base, **override}) for override in variants]
+    positions, frames, rest_darboux = (np.stack([g[k] for g in geometry]) for k in range(3))
+    rest_len = np.repeat(rest_len[None], len(variants), axis=0)
     inv_mass = np.full(P, 1.0 / float(mass), np.float32)
     inv_mass_q = np.ones(P, np.float32)
     if lock_root:
@@ -148,16 +153,15 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
         rest_darboux=rest_darboux,
         inv_mass_q=np.tile(inv_mass_q[None], (V, 1)),
         start=positions[:, 0].copy(),
-        direction=np.stack([g[4] for g in geometry]),
+        direction=np.stack([g[3] for g in geometry]),
     )
     if membership is not None:
         body.regions = membership
     return body
 
 
-def _rod_variant(name, P, segment_length, rest_lengths, *, start, direction, startup_positions, startup_frames,
-                 rest_curvature):
-    """``(positions, frames, rest_len, rest_darboux, direction)`` of one variant, validated."""
+def _rod_variant(name, P, segment_length, *, start, direction, startup_positions, startup_frames, rest_curvature):
+    """``(positions, frames, rest_darboux, direction)`` of one variant, validated."""
     start = np.asarray(start, np.float32).reshape(3)
     direction = np.asarray(direction, np.float64).reshape(3)
     norm = float(np.linalg.norm(direction))
@@ -166,8 +170,6 @@ def _rod_variant(name, P, segment_length, rest_lengths, *, start, direction, sta
     direction = (direction / norm).astype(np.float32)
     positions = start[None] + np.arange(P, dtype=np.float32)[:, None] * float(segment_length) * direction[None]
     frames, rest_darboux = material_frames(positions)
-    rest_len = np.linalg.norm(np.diff(positions, axis=0), axis=1).astype(np.float32)
-    # Material defaults remain straight, independently of startup placement.
     # Validate before allocating a body or any device buffers.
     def authored(value, shape, label):
         array = np.asarray(value, dtype=np.float32)
@@ -184,12 +186,8 @@ def _rod_variant(name, P, segment_length, rest_lengths, *, start, direction, sta
         if np.any(norms <= 1.0e-12):
             raise ValueError(f"rod {name!r}: startup_frames must contain nonzero xyzw quaternions")
         frames /= norms[:, None]
-    if rest_lengths is not None:
-        rest_len = authored(rest_lengths, (P - 1,), "rest_lengths")
-        if np.any(rest_len <= 0.0):
-            raise ValueError(f"rod {name!r}: rest_lengths must be positive")
     if rest_curvature is not None:
         rest_darboux = authored(rest_curvature, (P - 1, 3), "rest_curvature")
     if np.any(np.linalg.norm(rest_darboux.astype(np.float64), axis=-1) > 1.0):
         raise ValueError(f"rod {name!r}: rest_curvature must have vector norm <= 1")
-    return positions, frames, rest_len, rest_darboux, direction
+    return positions, frames, rest_darboux, direction
