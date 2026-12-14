@@ -33,3 +33,29 @@ Also passed:
 - Repository pre-commit checks on changed files.
 
 Raw logs are retained in the companion Workflows checkout under `runs/endoluminal_navigation/20261214_legacy_retirement/`, including `physics-final-full.log`, `physics-focused.log` and the initial failed run. This PR does not claim Workflows visible, recording/replay, checkpoint or performance qualification. Only s0011 real patient bundles were found for that downstream work; synthetic fixtures establish structural coverage.
+
+## Deletion stage
+
+Prepared as a separate draft after the numerical support and Workflows migration.
+Merge is gated on Workflows PR #411 qualification and merge; the support PR keeps
+the legacy source until then. No release tag is changed.
+
+The deprecated source, tests, lock and dedicated CI/build job are removed. General
+lock/link/lint jobs no longer refer to that tree. The maintained insertion check
+now uses numerical controls only, with unchanged acceptance limits. Kernel source
+attributions and historical parity tooling remain; parity installs the old solver
+only in its pinned detached reference checkout.
+
+All six maintained wheels and source archives build without the deleted tree.
+Artifact boundaries and the packaged capability manifest pass. A separate wheel
+installation imports all six packages from its installed wheel directory, finds
+no legacy package, and reads the capability manifest. It reuses pinned numerical
+dependencies; the independent Workflows clean installation is reported separately.
+All four CPU insertion/hold/withdrawal cases pass their existing limits. The
+unchanged solver code retains the support stage's full-suite result (1,549 passed,
+22 skipped). Final Workflows Arena tests pass (1,717 passed, 8 skipped).
+
+Raw build, artifact, wheel-import and insertion evidence is retained in Workflows
+`runs/endoluminal_navigation/20261214_legacy_retirement/physics-deletion-*`.
+Performance and remaining live qualification results belong to the Workflows
+report and do not imply performance parity.
