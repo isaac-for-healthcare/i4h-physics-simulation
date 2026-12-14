@@ -34,6 +34,7 @@ def held(coupling="two_way", mass=1.0, routed=False):
     cfg = catheter_case(gravity=(0.0, 0.0, -9.81), track=0.0)
     route = [[0,0,1],[.02,0,1],[.02,.04,1]] if routed else None
     cfg["systems"][-1].update(track_path=route)
+    cfg["sim"]["envs"] = len(ENV_XFORMS)
     scene = scene_of(cfg)
     declare_rod_direct(scene, 'catheter', system_id='rod')
     declare_catheter_control(scene, 'rod', track_length=0.0, tip_edges=2, track_path=route)
@@ -150,6 +151,8 @@ def test_reset_clears_the_selected_worlds_feedback():
     solver.restore_episode(state, ours.control, wp.array([True, False, False], dtype=wp.bool, device=state.body_q.device))
     after = feedback(solver)
     assert not after[0].any()
+    assert not solver.mounts.groups[0].force.numpy()[0].any()
+    assert not solver.mounts.groups[0].torque.numpy()[0].any()
     np.testing.assert_array_equal(after[1], before[1])
 
 
@@ -258,3 +261,218 @@ def test_mount_reaction_products_are_fresh_without_accumulating():
         run(solver, state, ours.control, 1)
         np.testing.assert_allclose(solver.mounts.groups[0].force.numpy(), -cc.impulse.numpy() * scale, rtol=2e-6)
         np.testing.assert_allclose(solver.mounts.groups[0].torque.numpy(), -cc.moment.numpy() * scale, rtol=2e-6)
+
+
+@pytest.mark.parametrize('captured', [False, True])
+@pytest.mark.parametrize('mode', ['lagged', 'staggered'])
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+def test_live_feedback_transition_discards_pending_loads(captured, mode, relaxation_mode):
+    _, state, ours, solver = proxy_coupled(iterations=2, mode=mode, relaxation_mode=relaxation_mode)
+    run(solver, state, ours.control, 30)
+    assert np.abs(feedback(solver)).max() > .1
+    graph = None
+    if captured:
+        with wp.ScopedCapture(device=state.body_q.device) as cap:
+            state.body_f.zero_()
+            solver.step(state, state, ours.control, None, DT)
+        graph = cap.graph
+    solver.mounts.set_feedback(False)
+    assert not feedback(solver).any()
+    wp.capture_launch(graph) if graph else run(solver, state, ours.control, 1)
+    assert not feedback(solver).any()
+    assert np.abs(solver.mounts.groups[0].force.numpy()).max() > .1
+    solver.mounts.set_feedback(True)
+    assert not feedback(solver).any()
+    wp.capture_launch(graph) if graph else run(solver, state, ours.control, 1)
+    assert np.abs(feedback(solver)).max() > .1
+
+
+@pytest.mark.parametrize('iterations', [1, 2, 3])
+@pytest.mark.parametrize('mode', ['lagged', 'staggered'])
+@pytest.mark.parametrize('captured', [False, True])
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+def test_proxy_publishes_only_accepted_tips(iterations, mode, captured, relaxation_mode):
+    from types import SimpleNamespace
+
+    from i4h_endoluminal.assessment import single_target_assessor
+    from i4h_endoluminal.bindings import CatheterBinding
+    from i4h_physics.bindings import PhysicsBinding
+    from i4h_physics.systems.base import System
+    _, state, ours, solver = proxy_coupled(iterations=iterations, mode=mode, relaxation_mode=relaxation_mode)
+    cc = by_type(ours.systems, 'CatheterControl')
+    physics = PhysicsBinding.hosted(ours, solver, lambda: None)
+    sim = SimpleNamespace(physics=physics, scene=ours.scene, systems=ours.systems)
+    catheter = CatheterBinding(sim, cc.body.name)
+    # True physical motion during trial solves catches publication before the
+    # accepted interval's final geometry is available.
+    class Move(System):
+        def step_end(self, scene, dt):
+            wp.launch(move_tip, scene.envs, inputs=[catheter.q, catheter.distal_node], device=scene.device)
+    ours.systems.append(Move(ours.scene))
+    evidence = catheter.configure_tip_evidence(catheter, 3)
+    assessor = single_target_assessor(catheter, target=[9., 9., 9.], radius=.01, hold=1., timeout=20.)
+    assessor.begin_action()
+    evidence.begin_action()
+    ours.configure(DT, ours.substeps, ours.iterations)
+    graph = None
+    if captured:
+        with wp.ScopedCapture(device=ours.scene.device) as cap:
+            state.body_f.zero_()
+            solver.step(state, state, ours.control, None, DT)
+        graph = cap.graph
+    for step in range(3):
+        wp.capture_launch(graph) if graph else run(solver, state, ours.control, 1)
+        np.testing.assert_array_equal(evidence.count.numpy(), step+1)
+        assert not evidence.overflow.numpy().any()
+        np.testing.assert_array_equal(evidence.positions.numpy()[:, step], catheter.q.numpy()[:, -1])
+        # Strict evidence validation expects the complete action capacity.
+        assessor.consume(evidence, DT, validate=(step == 2))
+        np.testing.assert_allclose(assessor.elapsed.numpy(), (step+1)*DT, atol=1e-8, rtol=0)
+    physics.invalidate()
+
+
+@wp.kernel
+def move_tip(q: wp.array2d(dtype=wp.vec3), node: int):
+    e = wp.tid()
+    q[e, node] = q[e, node] + wp.vec3(.001, 0., 0.)
+
+
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+def test_portable_pending_feedback_remaps_worlds(relaxation_mode):
+    _, state, ours, solver = proxy_coupled(iterations=2, relaxation_mode=relaxation_mode)
+    run(solver, state, ours.control, 30)
+    saved = ours.continuation.export_worlds([0])
+    assert 'proxy_feedback_v1' in saved
+    expected = feedback(solver)[0].copy()
+    # The destination world is rotated by 90 degrees: portable loads use
+    # component axes, while Newton consumes world-space wrenches at the COM.
+    relative = wp.quat(*ENV_XFORMS[1][1]) * wp.quat_inverse(wp.quat(*ENV_XFORMS[0][1]))
+    expected = np.r_[np.array(wp.quat_rotate(relative, wp.vec3(*expected[:3]))),
+                     np.array(wp.quat_rotate(relative, wp.vec3(*expected[3:])))]
+    solver.mounts.set_feedback(False)
+    solver.mounts.set_feedback(True)
+    ours.continuation.import_worlds(saved, [1])
+    np.testing.assert_allclose(feedback(solver)[1], expected, atol=1e-6)
+    assert not feedback(solver)[0].any()
+    invalid = dict(saved)
+    invalid['proxy_feedback_v1'] = saved['proxy_feedback_v1'].copy()
+    invalid['proxy_feedback_v1'][0, 0, 0] = np.nan
+    before = state.particle_q.numpy().copy()
+    with pytest.raises(ValueError):
+        ours.continuation.import_worlds(invalid, [1])
+    np.testing.assert_array_equal(state.particle_q.numpy(), before)
+
+
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+@pytest.mark.parametrize('mode', ['lagged', 'staggered'])
+@pytest.mark.parametrize('captured', [False, True])
+@pytest.mark.parametrize('destination_worlds', [1, 2, 3])
+def test_loaded_portable_first_step_across_batch_sizes(monkeypatch, relaxation_mode, mode, captured, destination_worlds):
+    import sys
+    module = sys.modules[__name__]
+    # Distinct loads in each source world catch accidental source-row reuse.
+    source_xforms = [((0., 0., 0.), (0., 0., 0., 1.)), ((1., 0., 0.), (0., 0., 0., 1.))]
+    monkeypatch.setattr(module, 'ENV_XFORMS', source_xforms)
+    _, state, ours, solver = proxy_coupled(iterations=2, mode=mode, relaxation_mode=relaxation_mode)
+    cc = by_type(ours.systems, 'CatheterControl')
+    cc.actions.assign(np.float32([[0., 0., 0.], [.1, .2, .3]]))
+    run(solver, state, ours.control, 20)
+    bundle = ours.continuation.export_worlds([0])
+    joint_q, joint_qd = state.joint_q.numpy()[0], state.joint_qd.numpy()[0]
+    run(solver, state, ours.control, 1)
+    expected_q = ours.scene.field('q', cc.body).numpy()[0].copy()
+    expected_joint = state.joint_q.numpy()[0]
+    target_xforms = [((float(i+3), 0., 0.), (0., 0., 0., 1.)) for i in range(destination_worlds)]
+    monkeypatch.setattr(module, 'ENV_XFORMS', target_xforms)
+    model, state, ours, target = proxy_coupled(iterations=2, mode=mode, relaxation_mode=relaxation_mode)
+    selected = destination_worlds-1
+    # Test loaded destinations as well as a fresh single-world destination.
+    if destination_worlds > 1:
+        run(target, state, ours.control, 7)
+    q, qd = state.joint_q.numpy(), state.joint_qd.numpy()
+    q[selected], qd[selected] = joint_q, joint_qd
+    state.joint_q.assign(q)
+    state.joint_qd.assign(qd)
+    newton.eval_fk(model, state.joint_q, state.joint_qd, state)
+    target.reset(state, flags=0)
+    ours.continuation.import_worlds(bundle, [selected])
+    if captured:
+        with wp.ScopedCapture(device=model.device) as cap:
+            state.body_f.zero_()
+            target.step(state, state, ours.control, None, DT)
+        wp.capture_launch(cap.graph)
+    else:
+        run(target, state, ours.control, 1)
+    cc = by_type(ours.systems, 'CatheterControl')
+    np.testing.assert_allclose(ours.scene.field('q', cc.body).numpy()[selected], expected_q, atol=1e-6, rtol=0)
+    np.testing.assert_allclose(state.joint_q.numpy()[selected], expected_joint, atol=1e-6, rtol=0)
+
+
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+def test_swapped_feedback_uses_each_destination_mapping(relaxation_mode):
+    _, state, ours, solver = proxy_coupled(iterations=2, relaxation_mode=relaxation_mode)
+    run(solver, state, ours.control, 8)
+    # The world-frame values differ in both magnitude and direction.
+    for mapping in solver._proxy_mappings:
+        values = mapping.coupling_forces.numpy()
+        for world, body in enumerate(solver.proxy_bodies[:, 0]):
+            if body in mapping.proxy_ids_global.numpy():
+                values[body] = np.arange(6, dtype=np.float32) + 10*world
+        mapping.coupling_forces.assign(values)
+    bundle = ours.continuation.export_worlds([0, 1])
+    ours.continuation.import_worlds(bundle, [1, 0])
+    roundtrip = ours.continuation.export_worlds([1, 0])
+    np.testing.assert_allclose(roundtrip['proxy_feedback_v1'], bundle['proxy_feedback_v1'], atol=2e-6, rtol=0)
+
+
+@pytest.mark.parametrize('captured', [False, True])
+def test_disabling_loaded_rod_rejects_controller_then_clears_products(captured):
+    _, state, ours, solver = proxy_coupled()
+    run(solver, state, ours.control, 15)
+    cc = by_type(ours.systems, 'CatheterControl')
+    rod = cc.rod
+    assert np.abs(cc.impulse.numpy()).max() > 0
+    rod.enabled = False
+    stepper = Stepper(ours, dt=DT, substeps=ours.substeps, iterations=ours.iterations, cuda_graph=captured)
+    with pytest.raises(ValueError, match='requires active producer'):
+        stepper.prepare()
+    assert not rod.lambda_sum.numpy().any()
+    cc.enabled = False
+    stepper.prepare()
+    stepper.step()
+    assert not cc.impulse.numpy().any() and not cc.moment.numpy().any()
+    rod.enabled = cc.enabled = True
+    stepper.prepare()
+    stepper.step()
+    assert np.isfinite(cc.impulse.numpy()).all()
+
+
+@pytest.mark.parametrize('mode', ['lagged', 'staggered'])
+@pytest.mark.parametrize('captured', [False, True])
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+def test_disabled_proxy_response_matches_structural_one_way(mode, captured, relaxation_mode):
+    _, state, ours, solver = proxy_coupled(iterations=2, mode=mode, relaxation_mode=relaxation_mode)
+    run(solver, state, ours.control, 20)
+    solver.mounts.set_feedback(False)
+    bundle = ours.continuation.export_worlds()
+    _, reference_state, reference_ours, reference = proxy_coupled('one_way', iterations=2, mode=mode, relaxation_mode=relaxation_mode)
+    for name in ('body_q', 'body_qd', 'joint_q', 'joint_qd'):
+        wp.copy(getattr(reference_state, name), getattr(state, name))
+    reference.reset(reference_state, flags=0)
+    # Deliberately transfer identical physical rows to the structurally one-way
+    # reference. Its own configuration header authorizes only this test fixture.
+    bundle['proxy_feedback_layout_v1'] = reference_ours.continuation.export_worlds()['proxy_feedback_layout_v1']
+    reference_ours.continuation.import_worlds(bundle)
+    graph = None
+    if captured:
+        with wp.ScopedCapture(device=ours.scene.device) as cap:
+            state.body_f.zero_()
+            solver.step(state, state, ours.control, None, DT)
+        graph = cap.graph
+    for _ in range(3):
+        wp.capture_launch(graph) if graph else run(solver, state, ours.control, 1)
+        run(reference, reference_state, reference_ours.control, 1)
+        np.testing.assert_allclose(state.joint_q.numpy(), reference_state.joint_q.numpy(), atol=1e-6, rtol=0)
+        np.testing.assert_allclose(state.joint_qd.numpy(), reference_state.joint_qd.numpy(), atol=1e-6, rtol=0)
+        assert not feedback(solver).any()
+    assert np.abs(solver.mounts.groups[0].force.numpy()).max() > .1

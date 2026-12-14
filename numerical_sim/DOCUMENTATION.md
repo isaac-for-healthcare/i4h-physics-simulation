@@ -38,7 +38,11 @@ and reset it after physics and any reset events.
 
 Newton Model, State and Control own persistent numerical data. Systems hold views
 and run in order: `step_start`, `substep_start`, iterations, `substep_end`, `step_end`.
-Structural changes require preparation outside CUDA capture.
+`step_commit` then publishes accepted-step evidence once. A proxy trial runs all
+physical hooks; only the final successful coupled solve commits evidence.
+Structural changes require preparation outside CUDA capture. Preparation rejects
+active instrument consumers and catheter controllers whose required producer is
+disabled, and clears disabled producers' transient signals and reactions.
 
 ## Positions and commands
 
@@ -94,6 +98,12 @@ Mounted tool poses follow their rigid bodies. With `two_way` coupling, the rigid
 solver receives the previous physics step's reaction. Catheter reactions require
 `rod_direct`; physical rotational inertia is needed for meaningful root moments.
 Haptic `ToolForce` output is separate from the coupling reaction.
+`mounts.set_feedback(bool)` clears pending loads on either transition; captured
+steps read the live device mask while diagnostic reaction estimates remain active.
+Ordinary manager resets restore Physics first, run host events, flush host writes
+and selected robot FK, then place mounted geometry before history and assessment.
+Straight catheters rebase from their previous mount; patient-fixed routes stay fixed.
+Restored episodes use their separate host restore path.
 
 `i4h_physics.proxy_coupling.ProxyCoupledSolver` runs the same mounts through Newton's
 `SolverCoupledProxy` instead, where Newton 1.8 or newer is available. The rigid solver
@@ -103,8 +113,18 @@ wrench in the world frame about the body's centre of mass, because Newton's defa
 momentum harvest reads zero for a kinematic root. One `staggered` pass reproduces
 `CoupledSolver`; `iterations >= 2` re-solve each step against the relaxed reaction and
 restore the i4h rows between passes through `Continuation`. Reset clears the selected
-worlds' feedback, and i4h observables are not published through it. Isaac Lab hosts
-keep `CoupledSolver` until their release ships Newton 1.8 and Warp 1.17.
+worlds' feedback and diagnostic estimates; cache-only reset preserves them.
+Isaac Lab keeps sequential coupling as its default. Proxy coupling is opt-in.
+
+Portable component continuation includes `proxy_feedback_v1`, a float32 array
+`[selected_worlds, unique_mounted_bodies_per_world, 6]`, plus a validated layout
+identity. Body order follows mount declarations, deduplicating shared bodies.
+Force and torque use component axes about the body's COM; restore rotates into
+the destination world and scatters through its Newton body and mapping tables,
+including per-world Aitken mappings. All fields validate before writes. Hosts
+still own robot, controller, task and provenance state. Raw `feedback_state()`
+arrays are for same-allocation snapshots, not portable recordings. New proxy
+recordings require this format; replay older recordings with their original revisions.
 
 Positions and commands use the component frame; quaternions use XYZW. The host
 applies environment placement at the boundary. Shipped cases do not share a verified

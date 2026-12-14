@@ -155,6 +155,8 @@ class RodDirect(System):
     def prepare(self, scene):
         scene.storage.check()
         super().prepare(scene)
+        if not self.enabled:
+            self.zero(None, "lambda_sum", "jacobian_rot", "delta_lambda", "rhs", "pos_corr", "rot_corr")
         if self.inertia == "physical":  # per-env masses may have changed since construction (in place: graphs keep it)
             self.inertia_local.assign(cylinder_inv_inertia(scene, self.body, self.rest_len.numpy()[0], self.inner_radius).reshape(-1, 3))
         if self.stiffness_model == "si":

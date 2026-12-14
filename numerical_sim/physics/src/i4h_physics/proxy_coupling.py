@@ -104,7 +104,7 @@ class I4hProxyEntry(SolverBase, CouplingInterface):
                     continue
                 wp.launch(harvest_mount_reactions, dim=(g.envs, g.count),
                           inputs=[source.impulse, source.moment, g.body, local, g.target, self.mounts.env_xform,
-                                  g.control.root, state_out.body_q, model.body_com, per_mass_dx, body_local_to_proxy_global],
+                                  g.control.root, state_out.body_q, model.body_com, per_mass_dx, body_local_to_proxy_global, g.feedback_enabled],
                           # Limit this harvest to the current world mapping.
                           # Other mounts are handled by their own proxy hook.
                           outputs=[out_body_f], device=model.device)
@@ -123,7 +123,7 @@ class I4hProxyEntry(SolverBase, CouplingInterface):
                       inputs=[state_in.body_q, state_in.body_qd, self.model.body_com, local, g.offset, g.target,
                               self.mounts.env_xform, integrate, float(dt)],
                       outputs=[state_out.body_q, state_out.body_qd, g.control.mount_pose], device=self.model.device)
-        ours.step(ours.state, ours.state, ours.control, None, dt, observables=observables)
+        ours.step(ours.state, ours.state, ours.control, None, dt, observables=observables, commit=False)
 
     def reset(self, state, world_mask=None, flags=None) -> None:
         """Proxies are copies of host bodies; i4h resets through the host's own solver calls."""
@@ -165,6 +165,9 @@ class ProxyCoupledSolver(SolverCoupledProxy):
                  relaxation_max: float = 1.0, mass_scale: float = 1.0):
         if relaxation_mode not in RELAXATION_MODES:
             raise ValueError(f"relaxation mode must be one of {RELAXATION_MODES}, got {relaxation_mode!r}")
+        self._portable_configuration = dict(mounts=configuration(mounts, True)[0], mode=mode,
+            iterations=int(iterations), relaxation=float(relaxation), relaxation_mode=relaxation_mode,
+            relaxation_min=float(relaxation_min), relaxation_max=float(relaxation_max), mass_scale=float(mass_scale))
         self.ours, self.mounts = ours, None
         self.proxy_bodies = mount_bodies(model, mounts)
         bodies = sorted({int(b) for b in self.proxy_bodies.ravel()})
@@ -201,6 +204,9 @@ class ProxyCoupledSolver(SolverCoupledProxy):
             locals_.append(wp.array(local.astype(np.int32), dtype=wp.int32, device=self.model.device))
         self.mounts = mounts
         self.entry.attach(mounts, locals_)
+        mounts.bind_feedback_reset(self.clear_pending_feedback)
+        from i4h_physics.proxy_feedback import ProxyFeedback
+        self.ours.continuation.proxy_feedback = ProxyFeedback(self, dict(self._portable_configuration, two_way=mounts.two_way), self._proxy_mappings)
         self._feedback_scratch = [(p.coupling_forces, wp.empty_like(p.coupling_forces)) for p in self._proxy_mappings]
 
     def step(self, state_in, state_out, control, contacts, dt: float, *, observables=None) -> None:
@@ -211,6 +217,7 @@ class ProxyCoupledSolver(SolverCoupledProxy):
         if observables is not None:
             check_identities(observables.identities)
         super().step(state_in, state_out, control, contacts, dt, observables=observables)
+        self.ours.step_commit()
         # Preserve the existing per-mount diagnostic products. These are the
         # raw frame-averaged reactions; relaxed applied feedback lives in Newton.
         for group in self.mounts.groups:
@@ -230,7 +237,8 @@ class ProxyCoupledSolver(SolverCoupledProxy):
         """Persistent next-step feedback, indexed by parent-model body rows.
 
         Other proxy buffers are scratch or Aitken history reset at every step.
-        Hosts must include these arrays alongside i4h/rigid continuation state.
+        Raw same-allocation snapshots may use these arrays. Portable feedback is
+        owned by Physics continuation and remapped through mount identities.
         """
         return {f"proxy_feedback_{i}": p.coupling_forces for i, p in enumerate(self._proxy_mappings)}
 
@@ -258,6 +266,14 @@ class ProxyCoupledSolver(SolverCoupledProxy):
             self.mounts.check(state, self.model, control)
         self.ours.restore_episode(state, control, world_mask)
         super().reset(state, world_mask=world_mask, flags=0)
+        self.mounts.reset(self.ours.all_worlds if world_mask is None else world_mask)
+
+    def clear_selected_feedback(self, world_mask):
+        super().reset(self.ours.state, world_mask=world_mask, flags=0)
+
+    def clear_pending_feedback(self):
+        for mapping in self._proxy_mappings:
+            mapping.coupling_forces.zero_()
 
 
 @wp.kernel
@@ -310,9 +326,12 @@ def harvest_mount_reactions(
     body_com: wp.array(dtype=wp.vec3),
     per_mass_dx: wp.float32,
     local_to_global: wp.array(dtype=wp.int32),
+    enabled: wp.array2d(dtype=wp.int32),
     forces: wp.array(dtype=wp.spatial_vector),
 ):
     env, m = wp.tid()
+    if enabled[env, m] == 0:
+        return
     k, b = target[m], local[env, m]
     if local_to_global[b] < 0:
         return

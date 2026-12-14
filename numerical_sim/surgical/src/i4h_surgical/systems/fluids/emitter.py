@@ -19,12 +19,36 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import warp as wp
 from i4h_physics.checks import check_int
 from i4h_physics.scene import ACTIVE
 from i4h_physics.systems.base import System, live
 from i4h_physics.systems.fluids.fluid import Fluid
 from i4h_surgical.systems.instruments.instrument_control import InstrumentControl
+
+
+def spawn_cap(label, value, minimum=1):
+    value = check_int(label, value, minimum)
+    if value > 2**24 - 1:
+        raise ValueError(f"{label} must fit an exact float32 particle count")
+    return value
+
+
+def validate_emission(system, *, vectors=(), ranges=(), nonnegative=(), unit=()):
+    """Reject malformed authored emission parameters before live buffers exist."""
+    for name in (*vectors, *ranges, *nonnegative, *unit):
+        value = np.asarray(getattr(system, name), dtype=np.float64)
+        size = 3 if name in vectors else 2 if name in ranges else None
+        if not np.isfinite(value).all() or np.any(np.abs(value) > np.finfo(np.float32).max) or (size is not None and value.shape != (size,)) or (size is None and value.ndim):
+            raise ValueError(f"{type(system).__name__}.{name}: expected finite {'scalar' if size is None else str(size)+'-vector'}")
+        if name in nonnegative or name in ranges or name in unit:
+            if np.any(value < 0):
+                raise ValueError(f"{type(system).__name__}.{name} must be nonnegative")
+        if name in ranges and value[1] < value[0]:
+            raise ValueError(f"{type(system).__name__}.{name} range must be ordered")
+        if name in unit and np.any(value > 1):
+            raise ValueError(f"{type(system).__name__}.{name} must be in [0, 1]")
 
 
 @dataclass(eq=False)
@@ -51,6 +75,9 @@ class Emitter(System):
         return publish_emitter(authoring.scene, declarations, spec.get("id", spec["type"]))
 
     def __post_init__(self):
+        validate_emission(self, vectors=("direction",), nonnegative=("rate", "speed", "spawn_radius", "enabled_env"), unit=("threshold",))
+        if self.position is not None:
+            validate_emission(self, vectors=("position",))
         scene = self.scene
         E, dev = scene.envs, scene.device
         if not isinstance(self.fluid, Fluid):
@@ -65,7 +92,7 @@ class Emitter(System):
             if self.instrument not in self.instruments.names:
                 raise ValueError(f"emitter.instrument {self.instrument!r}: known {self.instruments.names}")
             self.k = self.instruments.names.index(self.instrument)
-        self.max_spawn = check_int("emitter.max_spawn", self.max_spawn, 1)
+        self.max_spawn = spawn_cap("emitter.max_spawn", self.max_spawn)
         self.f = self.fluid.index[self.body]
         self.pool = self.fluid.bodies[self.f]
         self.freeze("body", "instrument")
@@ -119,6 +146,7 @@ def release(
     flags: wp.array(dtype=wp.int32),
 ):
     """Bring ``n`` particles of env's pool ``f`` to life in ring slots ``base ..`` (oldest overwritten) around ``centre``."""
+    base = ring_index(base, count)
     state = wp.rand_init(seed, env * count + base)
     for j in range(n):
         li = env * count + (base + j) % count
@@ -130,13 +158,33 @@ def release(
 
 
 @wp.func
+def ring_index(index: wp.int32, count: wp.int32) -> wp.int32:
+    return ((index % count) + count) % count
+
+
+@wp.func
+def positive(value: wp.float32) -> wp.float32:
+    if not wp.isfinite(value) or value < 0.0:
+        return 0.0
+    return value
+
+
+@wp.func
 def take(acc: wp.float32, amount: wp.float32, max_spawn: wp.int32) -> wp.vec2:
     """Accumulate ``amount`` particles; returns (particles to release now, remaining fraction). What ``max_spawn`` cuts
     off is dropped, not carried: the carry stays below one particle, so a rate above the cap never builds a backlog
     that keeps emitting after the source stops."""
-    a = acc + amount
-    n = wp.min(int(wp.floor(a)), max_spawn)
-    return wp.vec2(wp.float32(n), wp.min(a - wp.float32(n), 1.0 - 1.0e-6))
+    carry = float(0.0)
+    if wp.isfinite(acc) and acc >= 0.0 and acc < 1.0:
+        carry = acc
+    if not wp.isfinite(amount) or amount < 0.0:
+        return wp.vec2(0.0, carry)
+    # Bound before addition and integer conversion, including float32 overflow.
+    if amount >= 16777216.0:
+        return wp.vec2(float(max_spawn), carry)
+    a = carry + amount
+    whole = wp.floor(a)
+    return wp.vec2(wp.min(whole, float(max_spawn)), a - whole)
 
 
 @wp.func
@@ -163,7 +211,7 @@ def emit(
     t = take(acc[env], amount, max_spawn)
     n = int(t[0])
     acc[env] = t[1]
-    base = cursor[env, f]
+    base = ring_index(cursor[env, f], count)
     cursor[env, f] = (base + n) % count
     release(env, count, centre, velocity, spawn_radius, base, n, serial[env] * 7919 + f, q, q_prev, qd, flags)
     spawned[env] = n
@@ -194,8 +242,8 @@ def emit_point(
     env = wp.tid()
     centre = wp.vec3(position[env, 0], position[env, 1], position[env, 2])
     axis = wp.vec3(direction[env, 0], direction[env, 1], direction[env, 2])
-    scale = enabled[env]
-    emit(env, f, count, centre, axis * (speed[env] * scale), spawn_radius[env], rate[env] * scale * dt, max_spawn,
+    scale = positive(enabled[env])
+    emit(env, f, count, centre, axis * (speed[env] * scale), spawn_radius[env], positive(rate[env]) * scale * dt, max_spawn,
          acc, cursor, spawned, serial, q, q_prev, qd, flags)
 
 
@@ -237,8 +285,8 @@ def emit_tool(
         if length > 1.0e-6:
             axis = shaft / length
     th = threshold[env]
-    scale = wp.clamp((actions[env, k, 7] - th) / wp.max(1.0 - th, 1.0e-6), 0.0, 1.0) * enabled[env]
+    scale = wp.clamp((actions[env, k, 7] - th) / wp.max(1.0 - th, 1.0e-6), 0.0, 1.0) * positive(enabled[env])
     if energized[env, k] != 0:
         scale = 0.0
-    emit(env, f, count, centre, axis * (speed[env] * scale), spawn_radius[env], rate[env] * scale * dt, max_spawn,
+    emit(env, f, count, centre, axis * (speed[env] * scale), spawn_radius[env], positive(rate[env]) * scale * dt, max_spawn,
          acc, cursor, spawned, serial, q, q_prev, qd, flags)

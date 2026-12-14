@@ -175,6 +175,10 @@ class Mounts:
                       inputs=[state.body_q, model.body_com, g.body, g.target, self.env_xform, g.control.root, g.feedback_enabled],
                       outputs=[g.force, g.torque, state.body_f], device=g.force.device)
 
+    def bind_feedback_reset(self, callback) -> None:
+        """Bind the runtime owner of additional pending coupling-force buffers."""
+        self._feedback_transition = callback
+
     def set_feedback(self, enabled: bool) -> None:
         """Enable reaction transfer at a synchronized host boundary; estimates stay active.
 
@@ -187,6 +191,9 @@ class Mounts:
             raise TypeError("feedback enabled must be bool")
         if enabled and not self.two_way:
             raise ValueError("reaction feedback requires a two_way-capable scene")
+        transition = getattr(self, "_feedback_transition", None)
+        if transition is not None:
+            transition()
         for g in self.groups:
             g.feedback_enabled.fill_(int(enabled))
             g.force.zero_()

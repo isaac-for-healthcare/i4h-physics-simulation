@@ -51,6 +51,7 @@ ALLOWED = {'Newton WORLD row count on the pinned and current-stack assessment re
                                                                                                     '_output_arrays',
                                                                                                     '_prepare',
                                                                                                    '_prepare_episode_reset',
+                                                                                                    '_placement_mounts',
                                                                                                     '_prepared',
                                                                                                     '_runtime',
                                                                                                     '_standalone'}}}

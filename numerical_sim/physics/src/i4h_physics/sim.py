@@ -122,7 +122,7 @@ class I4hSolver(SolverBase):
 
     # SolverBase -------------------------------------------------------------------------------------------------
 
-    def step(self, state_in, state_out, control, contacts, dt: float, observables=None) -> None:
+    def step(self, state_in, state_out, control, contacts, dt: float, observables=None, *, commit=True) -> None:
         self.check_state(state_in, "step")
         if self.control is not None and control is not self.control:
             raise ValueError("I4hSolver.step: only the bound control is supported")
@@ -158,6 +158,12 @@ class I4hSolver(SolverBase):
                 s.step_end(scene, dt)
             if observables is not None:
                 self.publisher.publish(observables, dt, self.substeps)
+        if commit:
+            self.step_commit()
+
+    def step_commit(self):
+        for system in self.active:
+            system.step_commit(self.scene, self.dt)
 
     def reset(self, state, world_mask=None, flags=0) -> None:
         """Refresh caches against current state, optionally restoring supported particle fields."""

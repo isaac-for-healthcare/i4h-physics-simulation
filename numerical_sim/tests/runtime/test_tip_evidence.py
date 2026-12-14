@@ -46,7 +46,7 @@ def test_replay_matches_live(device, captured, points, flags, hold, timeout, res
     publish = None
     if captured:
         with wp.ScopedCapture(device=device) as capture:
-            evidence.step_end(sim.scene, 0.25)
+            evidence.step_commit(sim.scene, 0.25)
         publish = capture.graph
     evidence.begin_action()
     live.begin_action()
@@ -61,7 +61,7 @@ def test_replay_matches_live(device, captured, points, flags, hold, timeout, res
         binding.q.assign(positions)
         binding.flags.assign(active)
         if publish is None:
-            evidence.step_end(sim.scene, 0.25)
+            evidence.step_commit(sim.scene, 0.25)
         else:
             wp.capture_launch(publish)
         live.update(0.25)
@@ -85,7 +85,7 @@ def test_replay_matches_live(device, captured, points, flags, hold, timeout, res
         np.testing.assert_array_equal(getattr(replay, name).numpy(), value)
     # Explicit overflow accounting never overwrites the recorded samples.
     saved = evidence.positions.numpy().copy()
-    evidence.step_end(sim.scene, 0.25)
+    evidence.step_commit(sim.scene, 0.25)
     assert np.all(evidence.count.numpy() == 5) and evidence.overflow.numpy().all()
     assert np.array_equal(evidence.positions.numpy(), saved)
     evidence.begin_action()
@@ -200,7 +200,7 @@ def test_default_consume_does_not_read_device_counters(monkeypatch):
     binding = CatheterBinding(sim, "rod")
     evidence = binding.configure_tip_evidence(binding, 1)
     assessor = single_target_assessor(binding, target=[0, 0, 0], radius=100, hold=0.5, timeout=2)
-    evidence.step_end(sim.scene, sim.dt)
+    evidence.step_commit(sim.scene, sim.dt)
     def unexpected_read(*args, **kwargs):
         pytest.fail("default consumption must not read device arrays")
     with monkeypatch.context() as patch:

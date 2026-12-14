@@ -213,6 +213,8 @@ class CatheterControl(System):
         return self._lambda is not None
 
 
+    active_refs = ("rod",)
+
     def prepare(self, scene):
         scene.storage.check()
         super().prepare(scene)
@@ -283,6 +285,15 @@ class CatheterControl(System):
                   inputs=[mask, self.root_start_positions, self.root_start_rotations, int(self.root_mode == "external_pose")],
                   outputs=[self.root_positions, self.root_rotations, self.root, self.root_orientation], device=scene.device)
 
+    def place_after_host_reset(self, scene, mask, previous_mount):
+        if self.track_path is not None:
+            return  # the patient-fixed route does not follow a reset holder
+        wp.launch(rebase_mounted_rod, dim=(scene.envs, max(self.P, self.F)),
+                  inputs=[mask, self.mounted, previous_mount, self.mount_pose, self.P, self.F],
+                  outputs=[scene.field("q", self.body), scene.field("q_prev", self.body),
+                           scene.field("qd", self.body), self.rod.frame, self.rod.frame_pred,
+                           self.root, self.root_orientation], device=scene.device)
+
     def restore_episode(self, scene, mask):
         self.reset(scene, mask)
         # Scene and rod episode rows have just been restored. Place their authored
@@ -293,7 +304,7 @@ class CatheterControl(System):
                   inputs=[mask, self.mounted, self.mount_pose, self.rod.variant,
                           self.track_start, self.base_orientation, self.P, self.F],
                   outputs=[scene.field("q", self.body), scene.field("q_prev", self.body),
-                           scene.field("qd", self.body), self.rod.frame, self.rod.frame_pred, self.root],
+                           scene.field("qd", self.body), self.rod.frame, self.rod.frame_pred, self.root, self.root_orientation],
                   device=scene.device)
 
 
@@ -553,6 +564,7 @@ def reset_mounted_rod(
     P: wp.int32, F: wp.int32,
     q: wp.array2d(dtype=wp.vec3), q_prev: wp.array2d(dtype=wp.vec3), qd: wp.array2d(dtype=wp.vec3),
     frame: wp.array(dtype=wp.quat), frame_pred: wp.array(dtype=wp.quat), root: wp.array2d(dtype=wp.vec3),
+    root_orientation: wp.array(dtype=wp.quat),
 ):
     env, i = wp.tid()
     if not mask[env] or mounted[0] == 0:
@@ -569,6 +581,7 @@ def reset_mounted_rod(
         frame_pred[env * F + i] = rotation * frame_pred[env * F + i]
     if i == 0:
         root[env, 0] = wp.transform_get_translation(mount_pose[env, 0])
+        root_orientation[env] = rotation * root_orientation[env]
 
 
 @wp.kernel
@@ -587,3 +600,29 @@ def reset_root_commands(mask: wp.array(dtype=wp.bool), positions: wp.array(dtype
 
 # Compatible public name; retain implementation identity for existing consumers.
 RodDriveControl = CatheterControl
+
+
+@wp.kernel
+def rebase_mounted_rod(mask: wp.array(dtype=wp.bool), mounted: wp.array(dtype=wp.int32),
+                       previous: wp.array2d(dtype=wp.transform), current: wp.array2d(dtype=wp.transform),
+                       P: int, F: int,
+                       q: wp.array2d(dtype=wp.vec3), history: wp.array2d(dtype=wp.vec3),
+                       velocity: wp.array2d(dtype=wp.vec3), frame: wp.array(dtype=wp.quat),
+                       predicted: wp.array(dtype=wp.quat), root: wp.array2d(dtype=wp.vec3),
+                       orientation: wp.array(dtype=wp.quat)):
+    e, i = wp.tid()
+    if not mask[e] or mounted[0] == 0:
+        return
+    transform = current[e, 0] * wp.transform_inverse(previous[e, 0])
+    rotation = wp.transform_get_rotation(transform)
+    if i < P:
+        q[e, i] = wp.transform_point(transform, q[e, i])
+        history[e, i] = wp.transform_point(transform, history[e, i])
+        velocity[e, i] = wp.quat_rotate(rotation, velocity[e, i])
+    if i < F:
+        frame[e * F + i] = rotation * frame[e * F + i]
+        predicted[e * F + i] = rotation * predicted[e * F + i]
+        # Angular velocity is expressed in the material frame and stays invariant.
+    if i == 0:
+        root[e, 0] = wp.transform_point(transform, root[e, 0])
+        orientation[e] = rotation * orientation[e]

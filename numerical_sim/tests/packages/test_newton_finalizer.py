@@ -7,12 +7,12 @@ import newton
 import numpy as np
 import pytest
 import warp as wp
-from i4h_physics.newton_compat import NEWTON_REVISION, require_model_finalizer
+from i4h_physics.newton_compat import NEWTON_VERSION, require_model_finalizer
 
 
 @pytest.mark.parametrize("hook", [None, 1, lambda: None, lambda key: None])
 def test_missing_or_incompatible_hook_names_required_contract(hook):
-    with pytest.raises(RuntimeError, match=NEWTON_REVISION):
+    with pytest.raises(RuntimeError, match=NEWTON_VERSION):
         require_model_finalizer(SimpleNamespace(_add_custom_attribute_model_finalizer=hook))
 
 
