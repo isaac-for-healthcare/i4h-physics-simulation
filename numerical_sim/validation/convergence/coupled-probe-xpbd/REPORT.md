@@ -1,5 +1,5 @@
 ---
-kind: parity
+kind: convergence
 domain: coupling
 status: measured on corrected XPBD; release verification pending
 summary: Loaded probe passes the unchanged 5% timestep-refinement bound with 128 interleaved tissue/contact sweeps; 256 sweeps reduce the differences further.
@@ -114,7 +114,7 @@ To reproduce a matrix point, run the retained study driver; it records per-frame
 forces, torques, finite state, contact counts, holder positions and ToolForce error:
 
 ```bash
-uv run --locked python validation/parity/coupled-probe-xpbd/repro/probe_study.py \
+uv run --locked python validation/convergence/coupled-probe-xpbd/repro/probe_study.py \
   --target 0.15 --iterations 128 --contact-iterations 128 --substeps 4 \
   --dt 0.016666666666666666 --output probe-dt60.json
 ```
