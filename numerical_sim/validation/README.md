@@ -22,7 +22,7 @@ To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 | [surgical-liver-softbody](parity/surgical-liver-softbody/REPORT.md) | parity | surgical | Across nine liver loading states, i4h’s mean RMS position error ranged from 3.844 to 3.851 mm against Newton VBD, FEBio and SOFA. |
 | [coupled-probe-xpbd](convergence/coupled-probe-xpbd/REPORT.md) | convergence | coupling | With 128 tissue and contact iterations per substep, halving the timestep changed the mean normal force on the probe by at most 2.02%, within the 5% limit. |
 | [endoluminal-repeatability](repeatability/endoluminal-repeatability/REPORT.md) | repeatability | endoluminal | Regional peak vessel displacement and sampled node positions across 10 runs with CUDA graphs and 10 with eager execution. |
-| [sofa-scaling](performance/sofa-scaling/REPORT.md) | performance | endoluminal, surgical | i4h against SOFA throughput and frame rate versus parallel environments, aorta and gallbladder tissue. Charts in `figures/`. |
+| [sofa-scaling](performance/sofa-scaling/REPORT.md) | performance | endoluminal, surgical | Throughput and frame rate for i4h, Newton VBD and SOFA in catheter and gallbladder scenes, with a comparison of final catheter shapes. |
 
 ## Elsewhere
 

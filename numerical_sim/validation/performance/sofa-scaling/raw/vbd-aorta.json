@@ -1,0 +1,219 @@
+[
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 1,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 192,
+  "env_frames_per_s": 798.55,
+  "frame_ms_p50": 1.252,
+  "frame_ms_p95": 1.332,
+  "warp_MB": 18.9,
+  "gpu_used_MiB": 988.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 0.8995757102966309,
+  "mean_abs_segment_strain": 0.14543670415878296,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ },
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 4,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 768,
+  "env_frames_per_s": 2968.63,
+  "frame_ms_p50": 1.347,
+  "frame_ms_p95": 1.449,
+  "warp_MB": 19.1,
+  "gpu_used_MiB": 988.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 0.9665117263793945,
+  "mean_abs_segment_strain": 0.16004619002342224,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ },
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 16,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 3072,
+  "env_frames_per_s": 11015.53,
+  "frame_ms_p50": 1.452,
+  "frame_ms_p95": 1.523,
+  "warp_MB": 19.8,
+  "gpu_used_MiB": 988.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 0.9758028984069824,
+  "mean_abs_segment_strain": 0.17490528523921967,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ },
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 64,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 12288,
+  "env_frames_per_s": 41256.93,
+  "frame_ms_p50": 1.551,
+  "frame_ms_p95": 1.638,
+  "warp_MB": 44.1,
+  "gpu_used_MiB": 1020.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 1.0517463684082031,
+  "mean_abs_segment_strain": 0.18120937049388885,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ },
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 256,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 49152,
+  "env_frames_per_s": 139937.13,
+  "frame_ms_p50": 1.829,
+  "frame_ms_p95": 1.892,
+  "warp_MB": 153.0,
+  "gpu_used_MiB": 1116.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 1.2643170356750488,
+  "mean_abs_segment_strain": 0.1734774261713028,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ },
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 1024,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 196608,
+  "env_frames_per_s": 266638.27,
+  "frame_ms_p50": 3.84,
+  "frame_ms_p95": 3.93,
+  "warp_MB": 588.9,
+  "gpu_used_MiB": 1532.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 2.1854963302612305,
+  "mean_abs_segment_strain": 0.1704973727464676,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ },
+ {
+  "simulator": "Newton VBD",
+  "case": "aorta_static",
+  "envs": 4096,
+  "controls": "navigation",
+  "frames": 100,
+  "warmup": 20,
+  "particles": 786432,
+  "env_frames_per_s": 279963.3,
+  "frame_ms_p50": 14.63,
+  "frame_ms_p95": 14.96,
+  "warp_MB": 2332.5,
+  "gpu_used_MiB": 3196.0,
+  "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "finite": true,
+  "substeps": 8,
+  "iterations": 1,
+  "seed": 0,
+  "max_abs_segment_strain": 2.528618812561035,
+  "mean_abs_segment_strain": 0.17122134566307068,
+  "last_root": [
+   0.4999997019767761,
+   0.0,
+   1.0
+  ],
+  "last_tip": [
+   6.934447288513184,
+   0.0572962686419487,
+   0.9902962446212769
+  ]
+ }
+]

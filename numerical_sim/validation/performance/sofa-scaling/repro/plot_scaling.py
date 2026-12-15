@@ -1,14 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Charts of the i4h and SOFA scaling runs for ``validation/performance/sofa-scaling/REPORT.md``.
-
-    uv run --with matplotlib python validation/performance/sofa-scaling/repro/plot_scaling.py RESULTS_DIR --out validation/performance/sofa-scaling/figures
-
-``RESULTS_DIR`` holds ``i4h-aorta.json``, ``sofa-aorta.json``, ``i4h-tissue.json`` and ``sofa-tissue.json`` (from
-``i4h_scaling.py`` and ``sofa_scaling.py``). Writes, per scene, ``<scene>-throughput.svg`` (environment frames per
-second against the number of environments) and ``<scene>-frame-rate.svg`` (frames per second each environment
-gets, against 60 and 30 frames per second of real time), and ``speedup.svg`` (i4h throughput over SOFA's).
-"""
+"""Draw the three-solver scaling figures from the timing files and final centerlines in raw/."""
 
 from __future__ import annotations
 
@@ -16,102 +8,183 @@ import argparse
 import json
 from pathlib import Path
 
-I4H, SOFA = "#2a78d6", "#eb6834"  # categorical slots 1 and 2 (validated pair): the simulators
-AORTA, TISSUE = "#1baf7a", "#6250d6"  # slots 3 and 7 (validated pair): the scenes, in the speedup chart only
-INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib import ticker
+
 SCENES = {"aorta": "Catheter in the aorta", "tissue": "Gallbladder tissue and instruments"}
+SOLVERS = {
+    "i4h": ("i4h · GPU", "#1b64b0", "o"),
+    "vbd": ("Newton VBD · GPU", "#007b64", "s"),
+    "sofa": ("SOFA · CPU", "#c44c20", "^"),
+}
+INK, MUTED, GRID, SURFACE = "#17293c", "#506071", "#dbe2e9", "#ffffff"
 
 
 def load(path: Path) -> dict[int, dict]:
-    return {row["envs"]: row for row in json.loads(path.read_text())}
+    rows = json.loads(path.read_text())
+    if not all(row["finite"] for row in rows):
+        raise ValueError(f"Non-finite positions in {path}")
+    return {row["envs"]: row for row in rows}
 
 
-def style(ax, title, ylabel):
-    import matplotlib.ticker as ticker
-
-    ax.set_facecolor(SURFACE)
+def axes(ax, counts, title, ylabel):
     ax.set_xscale("log", base=2)
+    ax.set_xticks(counts, [f"{n:,}" for n in counts])
     ax.set_yscale("log")
-    ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{int(v):,}"))
     ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:,.0f}" if v >= 1 else f"{v:g}"))
-    ax.grid(True, which="major", color=GRID, linewidth=0.8)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(MUTED)
-    ax.tick_params(colors=MUTED, labelsize=9)
-    ax.set_xlabel("Parallel environments", color=MUTED, fontsize=10)
-    ax.set_ylabel(ylabel, color=MUTED, fontsize=10)
-    ax.set_title(title, color=INK, fontsize=12, loc="left", pad=12)
+    ax.grid(axis="y", which="major", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(colors=MUTED, labelsize=9, length=0, pad=6, which="both")
+    ax.set_xlabel("Parallel environments", color=MUTED, fontsize=10, labelpad=8)
+    ax.set_ylabel(ylabel, color=MUTED, fontsize=10, labelpad=7)
+    ax.set_title(title, color=INK, fontsize=12, loc="left", weight="bold", pad=14)
+    ax.margins(x=0.04, y=0.12)
 
 
-def line(ax, xs, ys, color, label):
-    ax.plot(xs, ys, color=color, linewidth=2, marker="o", markersize=7, markeredgecolor=SURFACE,
-            markeredgewidth=1.5, label=label)
-    ax.annotate(label, (xs[-1], ys[-1]), xytext=(8, 0), textcoords="offset points", va="center", color=INK,
-                fontsize=9)
+def save(fig, path: Path):
+    fig.savefig(path, format="svg", facecolor=SURFACE, metadata={"Date": None}, bbox_inches="tight", pad_inches=0.18)
+    plt.close(fig)
+    path.write_text("\n".join(line.rstrip() for line in path.read_text().splitlines()) + "\n")
 
 
-def figure():
-    import matplotlib.pyplot as plt
+def plot_scene(data, scene, out):
+    for metric in ("throughput", "frame-rate"):
+        fig, ax = plt.subplots(figsize=(8.2, 4.35))
+        throughput = metric == "throughput"
+        title = "Total throughput" if throughput else "Frame rate per environment"
+        ylabel = "Environment frames/s" if throughput else "Frames/s per environment"
+        axes(ax, sorted(data["i4h"]), f"{SCENES[scene]}  ·  {title}", ylabel)
+        if not throughput:
+            for fps in (60, 30):
+                ax.axhline(fps, color=MUTED, linewidth=0.9, linestyle=(0, (4, 3)), zorder=0)
+                ax.annotate(
+                    f"{fps} fps",
+                    (1, fps),
+                    xycoords=("axes fraction", "data"),
+                    xytext=(5, 0),
+                    textcoords="offset points",
+                    va="center",
+                    color=MUTED,
+                    fontsize=9,
+                )
+        for key, (label, color, marker) in SOLVERS.items():
+            xs = sorted(data[key])
+            rows = [data[key][n] for n in xs]
+            ys = [r["env_frames_per_s"] if throughput else 1e3 / r["frame_ms_p50"] for r in rows]
+            ax.plot(
+                xs,
+                ys,
+                color=color,
+                linewidth=2,
+                marker=marker,
+                markersize=7,
+                markeredgecolor=SURFACE,
+                markeredgewidth=1,
+                label=label,
+            )
+        ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=3)
+        save(fig, out / f"{scene}-{metric}.svg")
 
-    fig, ax = plt.subplots(figsize=(7.2, 4.2), dpi=100)
-    fig.patch.set_facecolor(SURFACE)
-    return fig, ax
+
+def plot_ratios(results, out):
+    fig, panels = plt.subplots(1, 2, figsize=(11.6, 3.65))
+    fig.subplots_adjust(wspace=0.27)
+    for ax, key, title in zip(panels, ("vbd", "sofa"), ("i4h / Newton VBD", "i4h / SOFA"), strict=True):
+        axes(ax, sorted(results["aorta"][key]), title, "Throughput ratio")
+        ax.axhline(1, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+        for (scene, data), color, marker in zip(results.items(), ("#245fa6", "#894d9e"), ("o", "D"), strict=True):
+            xs = sorted(set(data["i4h"]) & set(data[key]))
+            ys = [data["i4h"][n]["env_frames_per_s"] / data[key][n]["env_frames_per_s"] for n in xs]
+            ax.plot(xs, ys, color=color, marker=marker, linewidth=2, markersize=6, label=SCENES[scene])
+        ax.yaxis.set_major_locator(ticker.LogLocator(base=10, subs=(1, 2, 5), numticks=12))
+        ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}×"))
+        ax.yaxis.set_minor_formatter(ticker.NullFormatter())
+    fig.legend(
+        *panels[0].get_legend_handles_labels(),
+        frameon=False,
+        fontsize=10,
+        labelcolor=INK,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.06),
+        ncol=2,
+    )
+    save(fig, out / "speedup.svg")
 
 
-def save(fig, ax, path: Path, legend: str = "upper left"):
-    ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc=legend)
-    fig.tight_layout()
-    fig.savefig(path, format="svg", facecolor=SURFACE)
-    path.write_text("\n".join(line.rstrip() for line in path.read_text().splitlines()) + "\n")  # repo whitespace hook
-    print(path)
+def plot_centerlines(results, out):
+    """Single-world end positions in the enlarged scene's coordinates."""
+    import numpy as np
+
+    fig, (ax, profile) = plt.subplots(2, 1, figsize=(8.4, 5.6), gridspec_kw={"height_ratios": [1.2, 1]})
+    fig.subplots_adjust(hspace=0.75)
+    ax.set_title(
+        "Catheter position after 2 s  ·  Side view near the guide exit",
+        loc="left",
+        color=INK,
+        weight="bold",
+        fontsize=12,
+        pad=10,
+    )
+    ax.axvspan(5.8, 6.35, color="#e9edf1")
+    ax.text(6.075, 0.63, "Guide", color=MUTED, ha="center", fontsize=9)
+    ax.set(xlim=(5.8, 10.2), ylim=(0.15, 1.27), xlabel="x (m)", ylabel="z (m)")
+    ax.set_aspect("equal", adjustable="box")
+    profile.set_title(
+        "Segment length along the full catheter", loc="left", color=INK, weight="bold", fontsize=12, pad=10
+    )
+    profile.set(xlim=(1, 191), ylim=(0, 57), xlabel="Segment from root to tip", ylabel="Length (mm)")
+    profile.set_xticks([1, 32, 64, 96, 128, 160, 191])
+    profile.set_yticks([0, 10, 20, 30, 40, 50])
+    for key in ("i4h", "vbd"):
+        q = np.asarray(json.loads((results / f"{key}-centerline.json").read_text()))
+        label, color, marker = SOLVERS[key]
+        ls = "-" if key == "i4h" else "--"
+        ax.plot(q[:, 0], q[:, 2], ls=ls, color=color, linewidth=2.5, clip_on=True)
+        ax.plot(q[-1, 0], q[-1, 2], marker=marker, ms=6, color=color)
+        ax.annotate(
+            label.split(" ·")[0] + " tip",
+            q[-1, [0, 2]],
+            xytext=(10, 4) if key == "vbd" else (-12, -6),
+            textcoords="offset points",
+            color=color,
+            ha="left" if key == "vbd" else "right",
+            va="bottom" if key == "vbd" else "top",
+            fontsize=10,
+            weight="bold",
+        )
+        lengths = 1000 * np.linalg.norm(np.diff(q, axis=0), axis=1)
+        profile.plot(np.arange(1, len(q)), lengths, color=color, ls=ls, linewidth=2, label=label.split(" ·")[0])
+    profile.legend(frameon=False, ncol=2, loc="lower left", fontsize=9)
+    for panel in (ax, profile):
+        panel.set_axisbelow(True)
+        panel.spines[["top", "right"]].set_visible(False)
+        panel.spines[["left", "bottom"]].set_color(GRID)
+        panel.grid(axis="y", color=GRID, linewidth=0.7)
+        panel.tick_params(colors=MUTED, labelsize=9, length=0, pad=5)
+        panel.xaxis.label.set_color(MUTED)
+        panel.yaxis.label.set_color(MUTED)
+    save(fig, out / "aorta-centerlines.svg")
 
 
-def main(argv=None) -> int:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    matplotlib.rcParams["svg.fonttype"] = "none"
-    matplotlib.rcParams["font.family"] = "DejaVu Sans"
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("results", type=Path)
-    p.add_argument("--out", type=Path, required=True)
-    args = p.parse_args(argv)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("results", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    speedups = {}
-    for scene, name in SCENES.items():
-        i4h, sofa = load(args.results / f"i4h-{scene}.json"), load(args.results / f"sofa-{scene}.json")
-        xi, xs = sorted(i4h), sorted(sofa)
-
-        fig, ax = figure()
-        line(ax, xi, [i4h[n]["env_frames_per_s"] for n in xi], I4H, "i4h (Newton, GPU)")
-        line(ax, xs, [sofa[n]["env_frames_per_s"] for n in xs], SOFA, "SOFA (CPU, all cores)")
-        style(ax, f"{name}: total simulation throughput", "Environment frames per second")
-        ax.set_xlim(right=max(xi + xs) * 4)
-        save(fig, ax, args.out / f"{scene}-throughput.svg", legend="lower right")
-
-        fig, ax = figure()
-        line(ax, xi, [1e3 / i4h[n]["frame_ms_p50"] for n in xi], I4H, "i4h (Newton, GPU)")
-        line(ax, xs, [1e3 / sofa[n]["frame_ms_p50"] for n in xs], SOFA, "SOFA (CPU, all cores)")
-        for fps, label in ((60, "60 fps: real time"), (30, "30 fps")):
-            ax.axhline(fps, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
-            ax.annotate(label, (xi[0], fps), xytext=(2, 4), textcoords="offset points", color=MUTED, fontsize=8)
-        style(ax, f"{name}: frame rate of every environment", "Frames per second, each environment")
-        ax.set_xlim(right=max(xi + xs) * 4)
-        save(fig, ax, args.out / f"{scene}-frame-rate.svg", legend="lower left")
-        common = sorted(set(xi) & set(xs))
-        speedups[scene] = (common, [i4h[n]["env_frames_per_s"] / sofa[n]["env_frames_per_s"] for n in common])
-
-    fig, ax = figure()
-    for (scene, (xs, ys)), color in zip(speedups.items(), (AORTA, TISSUE)):
-        line(ax, xs, ys, color, SCENES[scene])
-    style(ax, "How many times faster i4h is than SOFA", "Speedup (i4h throughput / SOFA throughput)")
-    ax.axhline(1, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
-    ax.set_xlim(right=max(max(x) for x, _ in speedups.values()) * 8)
-    save(fig, ax, args.out / "speedup.svg", legend="center right")
-    return 0
+    matplotlib.rcParams.update({"svg.fonttype": "none", "svg.hashsalt": "i4h-scaling", "font.family": "DejaVu Sans"})
+    results = {}
+    for scene in SCENES:
+        results[scene] = {key: load(args.results / f"{key}-{scene}.json") for key in SOLVERS}
+        plot_scene(results[scene], scene, args.out)
+    plot_ratios(results, args.out)
+    plot_centerlines(args.results, args.out)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
