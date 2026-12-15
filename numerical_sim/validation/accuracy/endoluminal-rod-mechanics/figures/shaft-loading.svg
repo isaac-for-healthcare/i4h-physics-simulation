@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1080" height="338" viewBox="0 0 1080 338" role="img" aria-labelledby="title desc">
+  <title id="title">Axial, transverse and torsional loading of a hollow catheter shaft</title>
+  <desc id="desc">Three cantilevers have a fixed left end. An axial force pulls the tip to the right,
+    a transverse force lifts the tip and a torque turns the free cross-section about the shaft axis.
+    Dashed lines mark unloaded positions. The changes in length, position and angle are exaggerated.</desc>
+  <defs>
+    <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#75c5c2"/>
+      <stop offset="0.28" stop-color="#d6f2ee"/>
+      <stop offset="0.72" stop-color="#76c6c2"/>
+      <stop offset="1" stop-color="#339899"/>
+    </linearGradient>
+    <g id="support" fill="none" stroke="#526375" stroke-width="2">
+      <path d="M0 -43 V43" stroke-width="4"/>
+      <path d="M0 -42 l-17 15 M0 -28 l-17 15 M0 -14 l-17 15 M0 0 l-17 15 M0 14 l-17 15 M0 28 l-17 15"/>
+    </g>
+    <g id="end">
+      <ellipse rx="5.5" ry="12" fill="#abded9" stroke="#006d77" stroke-width="2"/>
+      <ellipse rx="2.8" ry="6" fill="#164c55"/>
+    </g>
+    <g id="force" fill="#ba4611">
+      <path d="M0 0 H56" stroke="#ba4611" stroke-width="4" stroke-linecap="round"/>
+      <path d="M53 -8 L70 0 L53 8 Z"/>
+    </g>
+    <g id="dimension" stroke="#1c5295" stroke-width="2.4" fill="none" stroke-linejoin="round">
+      <path d="M0 0 H52 M9 -5 L0 0 L9 5 M43 -5 L52 0 L43 5"/>
+    </g>
+  </defs>
+  <rect width="1080" height="338" fill="#fff"/>
+  <path d="M360 20 V276 M720 20 V276 M23 291 H1057" stroke="#d6e0e5" stroke-width="1.5"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#223647" font-size="20">
+    <g id="axial">
+      <text x="180" y="35" font-size="24" font-weight="bold">Axial stretching</text>
+      <text x="180" y="64" fill="#a53c10">30 mN axial force</text>
+      <path d="M42 160 H248 V184 H42 Z" fill="url(#tube)" stroke="#006d77" stroke-width="2"/>
+      <use xlink:href="#end" x="248" y="172"/>
+      <use xlink:href="#support" x="42" y="172"/>
+      <use xlink:href="#force" x="256" y="172"/>
+      <!-- The dashed section marks the original free end. -->
+      <path d="M196 124 V209" stroke="#5a6b7b" stroke-width="2.4" stroke-dasharray="6 5"/>
+      <path d="M248 124 V154" stroke="#1c5295" stroke-width="1.5"/>
+      <use xlink:href="#dimension" x="196" y="133"/>
+      <text x="222" y="120" fill="#1c5295" font-size="23" font-style="italic">δ</text>
+      <text x="180" y="267" font-weight="bold" fill="#1c5295">Axial extension</text>
+    </g>
+    <g id="bending" transform="translate(360 0)">
+      <text x="180" y="35" font-size="24" font-weight="bold">Bending</text>
+      <text x="180" y="64" fill="#a53c10">30 µN transverse force</text>
+      <!-- The cantilever starts horizontal and curves upwards under a tip load. -->
+      <path d="M42 183 H309" stroke="#5a6b7b" stroke-width="2.4" stroke-dasharray="6 5"/>
+      <path d="M42 183 C112 183 176 157 243 131" stroke="#006d77" stroke-width="26" fill="none"/>
+      <path d="M42 183 C112 183 176 157 243 131" stroke="#82cdc8" stroke-width="22" fill="none"/>
+      <path d="M42 179 C112 179 176 153 243 127" stroke="#c8eee9" stroke-width="6" fill="none"/>
+      <use xlink:href="#end" transform="translate(243 131) rotate(-21.2)"/>
+      <use xlink:href="#support" x="42" y="183"/>
+      <use xlink:href="#force" transform="translate(243 116) rotate(-90) scale(.58 .88)"/>
+      <path d="M254 131 H309" stroke="#1c5295" stroke-width="1.5"/>
+      <use xlink:href="#dimension" transform="translate(297 131) rotate(90)"/>
+      <text x="317" y="164" fill="#1c5295" font-size="23" font-style="italic">δ</text>
+      <text x="180" y="267" font-weight="bold" fill="#1c5295">Transverse deflection</text>
+    </g>
+    <g id="torsion" transform="translate(720 0)">
+      <text x="180" y="35" font-size="24" font-weight="bold">Torsion</text>
+      <text x="180" y="64" fill="#a53c10">0.1 µN·m torque</text>
+      <!-- A material line on the cylinder rotates towards the free end. -->
+      <path d="M42 160 H171 V184 H42 Z" fill="url(#tube)" stroke="#006d77" stroke-width="2"/>
+      <path d="M42 163 Q104 165 171 178" fill="none" stroke="#006d77" stroke-width="2.5"/>
+      <use xlink:href="#end" x="171" y="172"/>
+      <use xlink:href="#support" x="42" y="172"/>
+      <path d="M154 156 C149 101 119 110 119 172 C119 219 140 238 151 205"
+            fill="none" stroke="#ba4611" stroke-width="4" stroke-linecap="round"/>
+      <path d="M142 205 L154 189 L158 209 Z" fill="#ba4611"/>
+      <!-- End view of the annular cross-section, looking towards the clamp. -->
+      <circle cx="268" cy="172" r="43" fill="#b4e4df" stroke="#006d77" stroke-width="2.4"/>
+      <circle cx="268" cy="172" r="21.5" fill="#fff" stroke="#006d77" stroke-width="2"/>
+      <path d="M268 172 V109" stroke="#5a6b7b" stroke-width="2.4" stroke-dasharray="6 5"/>
+      <path d="M268 172 L217.8 136.3" stroke="#1c5295" stroke-width="2.7"/>
+      <path d="M268 116 A56 56 0 0 0 222.4 139.5 M225 129 L222.4 139.5 L232.4 136"
+            stroke="#1c5295" fill="none" stroke-width="2.4" stroke-linejoin="round"/>
+      <text x="234" y="113" fill="#1c5295" font-size="23" font-style="italic">θ</text>
+      <text x="268" y="237" fill="#526375" font-size="17">End view</text>
+      <text x="180" y="267" font-weight="bold" fill="#1c5295">Twist angle</text>
+    </g>
+    <g text-anchor="start" font-size="18" fill="#374f62">
+      <use xlink:href="#support" transform="translate(67 314) scale(.52 .33)"/>
+      <text x="82" y="321">Fixed support</text>
+      <use xlink:href="#force" transform="translate(283 314) scale(.60 .78)"/>
+      <text x="337" y="321">Applied load</text>
+      <path d="M526 314 H572" stroke="#5a6b7b" stroke-width="2.4" stroke-dasharray="6 5"/>
+      <text x="584" y="321">Unloaded position</text>
+      <use xlink:href="#dimension" transform="translate(806 314) scale(.85 1)"/>
+      <text x="863" y="321">Measured response</text>
+    </g>
+  </g>
+</svg>

@@ -129,8 +129,8 @@ I4H_DATA=/absolute/path/to/data uv run pytest tests/runtime/test_guidewire_cases
 The package tests cover the reference projection expectations on CPU, CUDA eager
 and captured execution, independent environment settings, continuation and
 masked reset. The aorta integration tests need production vessel assets and CUDA.
-Neither passing finite-state checks nor copying this system closes NVBug 7203807:
-the [typed device and SI material API](endoluminal_devices.md) now has
-[bounded local qualification](../validation/accuracy/endoluminal-device-api/REPORT.md),
-but full PHYS-END-F11–F14 acceptance still requires the coupled-contact and
-workflow gates.
+
+The [rod mechanics study](../validation/accuracy/endoluminal-rod-mechanics/REPORT.md)
+compares the [catheter model](endoluminal_devices.md) with beam theory under
+small loads. It covers an isolated shaft. Full PHYS-END-F11–F14 acceptance
+still requires coupled-contact and workflow checks.
