@@ -55,7 +55,7 @@ are recorded separately under review follow-up.
 
 ```bash
 export I4H_DATA="$PWD/data"
-.venv/bin/python validation/accuracy/endoluminal-coupled-startup/qualify.py \
+.venv/bin/python experiments/endoluminal-coupled-startup/qualify.py \
   --static-vessel-tolerance 1e-4 --passes 4 8 16 32 64 \
   --command both --insertion-actions 1 1 --frames 1500 \
   --output .tmp_tests/7203807/vessel-1e-4/cpu-full-insertion.json
@@ -171,14 +171,14 @@ Current-case reproduction (the candidate commands return exit code 1 on failure)
 
 ```bash
 export I4H_DATA="$PWD/data"
-.venv/bin/python validation/accuracy/endoluminal-coupled-startup/qualify.py \
+.venv/bin/python experiments/endoluminal-coupled-startup/qualify.py \
   --static-vessel-tolerance 1e-6 --passes 4 8 16 32 64 --frames 300 \
   --output .tmp_tests/7203807/retest/cpu-zero.json
-.venv/bin/python validation/accuracy/endoluminal-coupled-startup/qualify.py \
+.venv/bin/python experiments/endoluminal-coupled-startup/qualify.py \
   --static-vessel-tolerance 1e-6 --passes 4 8 16 32 64 \
   --command both --insertion-actions 1 1 --frames 1500 \
   --output .tmp_tests/7203807/retest/cpu-full-speed.json
-.venv/bin/python validation/accuracy/endoluminal-coupled-startup/qualify.py \
+.venv/bin/python experiments/endoluminal-coupled-startup/qualify.py \
   --static-vessel-tolerance 1e-6 --device cuda:0 --capture --passes 4 \
   --command both --insertion-actions 1 1 \
   --frames 1500 --output .tmp_tests/7203807/retest/cuda-full-speed.json
@@ -217,10 +217,10 @@ Use the pinned environment from `numerical_sim/`:
 ```bash
 uv sync --locked --group dev
 export I4H_DATA="$PWD/data"
-uv run python validation/accuracy/endoluminal-coupled-startup/qualify.py \
+uv run python experiments/endoluminal-coupled-startup/qualify.py \
   --static-vessel-tolerance 1e-6 --original-startup --baseline --frames 20 \
   --output .tmp_tests/7203807/baseline.json
-uv run python validation/accuracy/endoluminal-coupled-startup/qualify.py \
+uv run python experiments/endoluminal-coupled-startup/qualify.py \
   --static-vessel-tolerance 1e-6 --original-startup --passes 4 8 16 32 64 --frames 300 \
   --output .tmp_tests/7203807/budgets.json
 ```

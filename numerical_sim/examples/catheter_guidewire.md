@@ -94,7 +94,7 @@ Acceptable residuals must still be defined and checked for the particular scene,
 scale, timestep and use. Expected numerical error does not justify arbitrary
 penetration or silently relaxing a failed gate. The startup correction passes
 the documented quiet-start checks, but deeper full-speed insertion remains
-unqualified. The [coupled-contact report](../validation/accuracy/endoluminal-coupled-startup/REPORT.md)
+unqualified. The [coupled-contact report](../experiments/endoluminal-coupled-startup/REPORT.md)
 retains both strict-gate results and an explicit provisional-tolerance experiment.
 
 To drive the independent controls from a host:

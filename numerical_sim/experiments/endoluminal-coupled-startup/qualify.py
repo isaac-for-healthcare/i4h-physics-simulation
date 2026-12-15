@@ -162,8 +162,8 @@ def main():
     if args.original_startup and args.case != "aorta_static_guidewire":
         parser.error("original-startup is archived only for aorta_static_guidewire")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    repo = Path(__file__).resolve().parents[4]
-    result = dict(source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
+    study_dir = Path(__file__).resolve().parent
+    result = dict(source_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=study_dir, text=True).strip(),
                   warp=wp.__version__, gpu=wp.get_device("cuda:0").name if wp.is_cuda_available() else None,
                   rows=[])
     for budget in [0] if args.baseline else args.passes:
