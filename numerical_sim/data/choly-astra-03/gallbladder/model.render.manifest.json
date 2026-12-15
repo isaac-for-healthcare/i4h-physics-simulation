@@ -1,0 +1,36 @@
+{
+  "bundle": "choly-astra-03",
+  "part": "gallbladder",
+  "source": "v7_cases/work/03/Gallbladder.npz",
+  "source_vertices": 810,
+  "render_vertices": 669,
+  "triangles": 1334,
+  "mapping": "Rest-camera projection, bottom-left UV origin. Exact particle remap.",
+  "projection": {
+    "origin_px": [
+      475,
+      119
+    ],
+    "size_px": [
+      364,
+      628
+    ],
+    "exact_source_texels": 58722,
+    "labels": [
+      1
+    ]
+  },
+  "texture_sha256": "8f174f33e6b19260b70c92caf31e7d508f8922105c1df6ee10c875fc75b4933c",
+  "output_sha256": {
+    "model.render.tris": "4c21864acae3439fc60b3ffb33301aea858f74f101874d620ce3d790eb79da9e",
+    "model.render.particles": "d0dc30480b5d0aa6f78939de2c1db8cd52ed75b44bf5ada90976ac5781b72e77",
+    "model.render.uvs": "75eaa433a90b3e600e02962c63fcb2e408c936b5a713bb9685e06433ceae822c"
+  },
+  "physics_sha256": {
+    "model.uvs": "37f1b80874df0b84b74b78f4d499ad937eabef0d53c818a1853cec06137514d8",
+    "model.tris": "4c21864acae3439fc60b3ffb33301aea858f74f101874d620ce3d790eb79da9e",
+    "model.vertices": "b9e024a9cfc8a80bb6e63ad34056897f1ca4de2889f6dea20e855f2947fbc906",
+    "model.edges": "32118cd3b47c05304414b8eecb28824f43a651ba5a71a74b2b1b6a92d9e84b06",
+    "model.tetras": "62ca53c22c04cb828ccd908cfc7b8b7a712c4bae2b178f8588776f5ae4dbf46c"
+  }
+}
