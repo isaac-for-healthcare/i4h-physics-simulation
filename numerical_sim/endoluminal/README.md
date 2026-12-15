@@ -130,8 +130,9 @@ body.region_properties.restore(envs=[0])
 ```
 
 Region names come from the loaded sidecar. Episode reset preserves material edits.
-See [usage and integration](../DOCUMENTATION.md) for units, state access and coupling,
-and [catheter and guidewire validation](../validation/accuracy/endoluminal-catheter-guidewire/REPORT.md) for measured results.
+See [usage and integration](../DOCUMENTATION.md) for units, state access and coupling.
+For validation results, see the [CT phantom comparison](../validation/accuracy/endoluminal-catheter-guidewire/REPORT.md)
+and the [shaft bending solver comparison](../validation/parity/endoluminal-guidewire-bending/REPORT.md).
 
 The opt-in numerical coupling integration with routed control, reset/history
 contracts and release gates is documented in

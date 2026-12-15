@@ -8,7 +8,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-REPORT = Path(__file__).resolve().parents[1] / "REPORT.md"
+REPORT = Path(__file__).resolve().parents[3] / "parity/endoluminal-guidewire-bending/REPORT.md"
 
 
 def main():

@@ -1,6 +1,11 @@
 # Reproducing catheter and guidewire validation
 
-[Validation report](../REPORT.md). These checkout-based scripts use the workspace RodDirect solver. They include the experimental inputs, reference geometry, saved predictions, three-dimensional error metrics and report figures. Commands below start in `numerical_sim/`. Reruns write to this validation folder.
+These scripts use the workspace RodDirect solver to reproduce the
+[CT phantom comparison](../REPORT.md) and the
+[shaft bending parity study](../../../parity/endoluminal-guidewire-bending/REPORT.md). The shared directory includes experimental inputs, reference geometry, saved
+predictions and three-dimensional error metrics. Run the commands below from
+`numerical_sim/`. The plotting script saves the shaft comparison figure with
+the parity report.
 
 ## Published-table reproduction criterion
 
@@ -93,13 +98,13 @@ uv run --locked --with matplotlib python "$V/figures.py"
 The figure command uses the two saved fine-step force traces, the coarse-step baselines and saved phantom predictions. It produces both overview figures and the nine instrument overlays. RMS and endpoint distances use all three spatial axes. The silhouettes show the registered x–z projection.
 
 Regenerate the separate i4h/SOFA/Newton VBD reporting-point comparison from the
-rounded values in the report table, without running a simulation:
+rounded values in the [shaft bending table](../../../parity/endoluminal-guidewire-bending/REPORT.md#shaft-bending) without running a simulation:
 
 ```bash
 uv run --locked --with matplotlib python "$V/plot_shaft_comparison.py"
 ```
 
-This produces `figures/shaft-solver-comparison.png`. The historical
+This produces the [shaft comparison figure](../../../parity/endoluminal-guidewire-bending/figures/shaft-solver-comparison.png). The historical
 `guidewire-bending.png` compares i4h traces with Harrison's digitized points;
 it is a different figure.
 
