@@ -25,10 +25,10 @@ class RodControls:
 
 
 class RegionProperties:
-    def __init__(self, membership, edge, tables, defaults, rest_len=None, rest_darboux=None):
+    def __init__(self, membership, edge, tables, defaults, rest_len=None, rest_darboux=None, variant_of_env=None):
         self.membership, self.edge, self.tables = membership, edge, tables
         self.defaults = {name: np.array(values, dtype=np.float32) for name, values in defaults.items()}  # per region
-        self.rest_len, self.rest_darboux = rest_len, rest_darboux
+        self.rest_len, self.rest_darboux, self.variant_of_env = rest_len, rest_darboux, variant_of_env
 
     def validate(self, values):
         for name, table in values.items():
@@ -42,13 +42,16 @@ class RegionProperties:
             angles = np.hypot(cx, cy) * self.rest_len[None]
             if np.any(angles >= np.pi):
                 raise ValueError('curvature edge rotation must be below pi')
-            # Check the composed quaternion, including curvature that cancels an authored bend, for every variant.
+            # Check the composed quaternion, including curvature that cancels an authored bend, against each
+            # env's own variant: the kernel reads rest_darboux[variant_of_env[env]].
             factor = np.divide(np.sin(angles / 2), angles, out=np.full_like(angles, .5), where=angles != 0)
-            for rd in np.asarray(self.rest_darboux, np.float64).reshape(-1, *self.rest_darboux.shape[-2:]):
-                w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=1)))
-                composed_w = w[None] * np.cos(angles / 2) - (rd[None, :, 0] * cx + rd[None, :, 1] * cy) * self.rest_len[None] * factor
-                if np.any(composed_w <= 0):
-                    raise ValueError('combined authored and curvature edge rotation must be below pi')
+            variants = np.asarray(self.rest_darboux, np.float64).reshape(-1, *self.rest_darboux.shape[-2:])
+            env_variant = np.zeros(len(cx), np.int32) if self.variant_of_env is None else self.variant_of_env
+            rd = variants[env_variant]
+            w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=-1)))
+            composed_w = w * np.cos(angles / 2) - (rd[..., 0] * cx + rd[..., 1] * cy) * self.rest_len[None] * factor
+            if np.any(composed_w <= 0):
+                raise ValueError('combined authored and curvature edge rotation must be below pi')
 
     def edit(self, changes, region, envs=None):
         """Between steps only. Validate the entire edit before writing any table."""
