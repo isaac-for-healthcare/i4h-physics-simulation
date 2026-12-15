@@ -9,10 +9,12 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import patheffects
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.cm import ScalarMappable
 from matplotlib.collections import LineCollection, PolyCollection
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
+from PIL import Image
 
 STUDY = Path(__file__).resolve().parents[2]
 REPRO = STUDY / "repro"
@@ -69,7 +71,7 @@ def outline(ax, points, faces, color):
     ax.add_collection(LineCollection(points[edges[count == 1], :2], colors=color, linewidths=1.0, zorder=0))
 
 
-def geometry(ax, points, faces, pinned, patch):
+def geometry(ax, points, faces, pinned, patch, mesh_lines=True):
     visible, normals = front_surface(points, faces)
     # Colour each face by the majority of its vertices and mark the nodes.
     fixed = np.isin(visible, pinned).sum(axis=1) >= 2
@@ -81,9 +83,16 @@ def geometry(ax, points, faces, pinned, patch):
     spec = np.clip(normals @ unit(light + [0, 0, 1]), 0, 1) ** 18
     colors = np.clip(base * (0.55 + 0.61 * intensity[:, None]) + 0.14 * spec[:, None], 0, 1)
     ax.add_collection(
-        PolyCollection(points[visible, :2], facecolors=colors, edgecolors="#472c344d", linewidths=0.31)
+        PolyCollection(
+            points[visible, :2],
+            facecolors=colors,
+            edgecolors="#472c344d" if mesh_lines else "face",
+            linewidths=0.31 if mesh_lines else 0.7,
+        )
     )
     for ids, fill, edge, size in [(pinned, "#8de3d7", "#075f68", 5), (patch, "#ffe370", "#773605", 13)]:
+        if len(ids) == 0:
+            continue
         show = np.intersect1d(ids, visible.ravel())
         ax.scatter(*points[show, :2].T, s=size, c=fill, edgecolors=edge, lw=0.38, zorder=2)
 
@@ -191,6 +200,121 @@ def comparison(states, faces):
     plt.close(fig)
 
 
+def animate(rest, states, faces, pinned, patch, u):
+    """Illustrate the protocol by interpolating mesh vertices between saved states."""
+    settled, loaded = states["i4h PBD"]
+    reference = states["Newton VBD"][1]
+    errors = np.linalg.norm(loaded - reference, axis=1)
+    rms = np.sqrt(np.mean(errors**2))
+    steps = [
+        (
+            "Fix part of the liver",
+            "Hold the teal region in place.\nThe rest of the liver can move.",
+            f"{len(pinned):,} fixed surface markers",
+        ),
+        (
+            "Let gravity act",
+            "Wait for the liver to settle.\nEach of the eight patch loads\nstarts from this shape.",
+            "Grey outline · original shape",
+        ),
+        (
+            "Move one patch",
+            f"Move the {len(patch)} gold markers together.\nHold them in place while the rest\nof the liver settles again.",
+            f"Patch 6 · {np.linalg.norm(u):.2f} mm movement",
+        ),
+        (
+            "Compare the shapes",
+            f"Compare the 3D positions of all\n{len(rest):,} matching surface markers\nin i4h and Newton VBD.",
+            f"{rms:.3f} mm RMS   ·   {errors.max():.3f} mm maximum",
+        ),
+    ]
+    fig = plt.figure(figsize=(9.6, 3.9), dpi=100, facecolor="white")
+    renderer = FigureCanvasAgg(fig)
+    ax = fig.add_axes([0.01, 0.08, 0.49, 0.91])
+    frames, durations = [], []
+
+    def draw(step, points, duration):
+        ax.clear()
+        canvas(ax)
+        title, body, note = steps[step]
+        for artist in list(fig.texts):
+            artist.remove()
+        fig.text(0.545, 0.815, f"STEP {step + 1} OF 4", fontsize=11, color=TEAL, weight="bold")
+        fig.text(0.545, 0.66, title, fontsize=20, color=INK, weight="bold")
+        fig.text(0.545, 0.57, body, fontsize=13.5, color=MUTED, va="top", linespacing=1.45)
+        fig.text(0.545, 0.195, note, fontsize=12, color=TEAL, weight="bold")
+        fig.text(0.545, 0.082, "Motion between saved states is illustrative.", fontsize=10.5, color=MUTED)
+        for i, bar in enumerate(bars):
+            bar.set_color(TEAL if i <= step else "#dbe6eb")
+        if step < 3:
+            geometry(ax, points, faces, pinned, patch if step == 2 else [], mesh_lines=False)
+            scale(ax)
+        if step == 1:
+            outline(ax, rest, faces, "#879aaa")
+            ax.annotate(
+                "",
+                xy=(-141, 13),
+                xytext=(-141, 68),
+                arrowprops=dict(arrowstyle="-|>", color=INK, lw=2.5, mutation_scale=18),
+            )
+            ax.text(-149, 78, "Gravity", size=11, weight="bold", color=INK)
+        elif step == 2:
+            outline(ax, settled, faces, "#879aaa")
+            start = settled[patch, :2].mean(axis=0)
+            arrow = ax.annotate(
+                "",
+                xy=start + u[:2],
+                xytext=start,
+                zorder=5,
+                arrowprops=dict(arrowstyle="-|>", lw=2.3, color=INK, shrinkA=0, shrinkB=0, mutation_scale=13),
+            )
+            arrow.arrow_patch.set_path_effects([patheffects.withStroke(linewidth=4.5, foreground="white")])
+        elif step == 3:
+            # Colour each triangle by the mean 3D position error at its vertices.
+            visible, _ = front_surface(points, faces)
+            colors = CMAP(Normalize(0, errors.max())(errors[visible].mean(axis=1)))
+            ax.add_collection(
+                PolyCollection(points[visible, :2], facecolors=colors, edgecolors="face", linewidths=0.7)
+            )
+            ax.text(-134, -80, "Position error", color=INK, fontsize=11, weight="bold")
+            ax.imshow(np.linspace(0, 1, 256)[None, :], cmap=CMAP, extent=(-134, -14, -99, -90))
+            ax.text(-134, -113, "0 mm", color=MUTED, fontsize=10)
+            ax.text(-14, -113, f"{errors.max():.2f} mm", ha="right", color=MUTED, fontsize=10)
+        renderer.draw()
+        image = Image.fromarray(np.asarray(renderer.buffer_rgba())[:, :, :3])
+        frames.append(image)
+        durations.append(duration)
+
+    bars = [
+        Line2D([0.545 + i * 0.102, 0.638 + i * 0.102], [0.905] * 2, lw=3, solid_capstyle="butt")
+        for i in range(4)
+    ]
+    for bar in bars:
+        fig.add_artist(bar)
+    fig.add_artist(Line2D([0.508] * 2, [0.11, 0.91], color="#dbe6eb", lw=1.25))
+    draw(0, rest, 2400)
+    for step, start, end in [(1, rest, settled), (2, settled, loaded)]:
+        draw(step, start, 550)
+        for t in np.linspace(0, 1, 21)[1:-1]:
+            draw(step, start + (end - start) * t, 60)
+        draw(step, end, 2200)
+    draw(3, loaded, 4000)
+    # Share a palette while the mesh moves. Reserve a separate one for the error map.
+    samples = np.concatenate([np.asarray(frame)[::4, ::4] for frame in frames[:-1]])
+    palette = Image.fromarray(samples).quantize(colors=240, method=Image.Quantize.MAXCOVERAGE)
+    frames[:-1] = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames[:-1]]
+    frames[-1] = frames[-1].quantize(colors=256)
+    frames[0].save(
+        FIGURES / "liver-protocol.gif",
+        save_all=True,
+        append_images=frames[1:],
+        duration=durations,
+        loop=0,
+        disposal=1,
+    )
+    plt.close(fig)
+
+
 def main():
     protocol = json.loads((REPRO / "data/protocol.json").read_text())
     with np.load(REPRO / "data/liver_ref_h12.npz") as mesh:
@@ -226,6 +350,7 @@ def main():
         states[name] = settled, loaded
     setup(rest, states["i4h PBD"][0], faces, protocol["pinned"], patch["patch"], u)
     comparison(states, faces)
+    animate(rest, states, faces, protocol["pinned"], patch["patch"], u)
 
 
 if __name__ == "__main__":

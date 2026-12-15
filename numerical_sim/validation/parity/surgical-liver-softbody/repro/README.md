@@ -28,8 +28,9 @@ the candidate scores, selected gains, per-state verdicts, reference hashes,
 commit, dependency versions, settings and settling durations. NPZ files export
 rest, gravity-equilibrium and final marker positions in metres, row i = marker i.
 
-Exit 0 requires all nine states to settle and meet the report's four limits;
-exit 1 records a completed comparison that failed those requirements. Invalid
+Exit 0 requires all nine states to settle and meet the four
+[historical regression limits](../REPORT.md#historical-regression-limits).
+Exit 1 records a completed comparison that failed those requirements. Invalid
 inputs or nonfinite states stop the run with an error. Reaching a time cap does
 not count as convergence. Nonfinite candidates are not silently discarded.
 The same gain pair must be used for all states of a reference. Inspect the
@@ -57,10 +58,11 @@ subset and the held-out subset.
 
 ### Redrawing the figures
 
-The [rendering script](scripts/render_setup.py) draws the
-[setup](../figures/liver-setup.png) and [four solver views](../figures/liver-solver-views.png)
-from the saved positions. It extracts 3,968 boundary triangles from the
-tetrahedral mesh and checks their vertices against the 1,986 surface markers.
+The [rendering script](scripts/render_setup.py) uses saved positions to draw
+the [animation](../figures/liver-protocol.gif), [setup diagram](../figures/liver-setup.png)
+and [four solver views](../figures/liver-solver-views.png). It extracts the
+3,968 boundary triangles from the tetrahedral mesh and checks their vertices
+against the 1,986 surface markers.
 Run from `numerical_sim/` without rerunning the simulations.
 
 ```bash
@@ -74,8 +76,16 @@ colour in the four solver views gives the mean of its three vertices’
 3D displacement magnitudes. The views use the same camera and show the
 deformation at its original scale.
 
+For the animation, the script linearly interpolates each i4h marker between
+the rest, gravity and loaded positions. Playback timing is illustrative.
+The last frame colours the i4h surface by the mean 3D position error at each
+triangle’s vertices. It calculates the RMS and maximum errors directly from
+all 1,986 saved i4h and Newton VBD marker pairs for patch 6.
+
 To redraw the [heatmap](../figures/liver-parity.png) from the per-state CSV,
 run the [plotting script](scripts/plot_results.py) from `numerical_sim/`.
+Each metric’s colour scale runs from zero to its largest recorded error
+across all three references and all applicable states.
 
 ```bash
 uv run --no-project --with matplotlib python validation/parity/surgical-liver-softbody/repro/scripts/plot_results.py
@@ -93,7 +103,7 @@ applies the same conversion to the i4h rest coordinates and requires all
 1,986 transformed markers to be distinct and match the archived markers
 exactly in their original order. Only the starting coordinates undergo this
 check. The error calculations use the original final and gravity-equilibrium
-positions. The FEBio and SOFA checks and all acceptance limits are unchanged.
+positions. The FEBio and SOFA checks and all historical regression limits are unchanged.
 
 ## Frozen references and regeneration
 

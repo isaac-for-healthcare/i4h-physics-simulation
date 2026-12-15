@@ -34,7 +34,7 @@ def plot(source, destination):
         # Separate the four held-out loads from the calibration columns.
         return 226 + 106 * i + 21 * (i >= 5)
 
-    cm = LinearSegmentedColormap.from_list("limits", ["#f3f7f9", "#d2e8eb", "#92c6cf", "#216e81", "#104e66"])
+    cm = LinearSegmentedColormap.from_list("errors", ["#f3f7f9", "#d2e8eb", "#92c6cf", "#216e81", "#104e66"])
     text(33, 41, "Liver deformation errors by loading state", 22, "bold")
     text(
         33,
@@ -49,21 +49,23 @@ def plot(source, destination):
     for i in range(9):
         text(column(i) + 50, 162, "Gravity" if i == 0 else f"Patch {i}", 11.5, "bold", ink, "center")
     groups = [
-        ("rms_mm", "Position RMS", 5),
-        ("max_mm", "Maximum position error", 11),
-        ("increment_rms_mm", "RMS error in additional displacement", 2),
-        ("increment_max_mm", "Maximum error in additional displacement", 8),
+        ("rms_mm", "Position RMS error"),
+        ("max_mm", "Maximum position error"),
+        ("increment_rms_mm", "Incremental displacement RMS error"),
+        ("increment_max_mm", "Maximum incremental displacement error"),
     ]
-    for g, (key, title, lim) in enumerate(groups):
+    for g, (key, title) in enumerate(groups):
         y = 204 + g * 163
+        peak = max(float(row[key]) for row in data.values() if row[key])
         text(34, y, title, 13, "bold")
-        text(1195, y, "Limit  " + str(lim) + " mm", 11.5, "bold", muted, "right")
+        text(1195, y, f"Peak  {peak:.3f} mm", 11.5, "bold", muted, "right")
         for j, ref in enumerate(["Newton VBD", "FEBio", "SOFA"]):
             yy = y + 36 + j * 37
             text(35, yy, ref, 11.5)
-            for i in range(9):
-                v = data[ref, i][key]
-                pct = float(v) / lim if v else 0
+            values = [data[ref, i][key] for i in range(9)]
+            row_peak = max(float(v) for v in values if v)
+            for i, v in enumerate(values):
+                pct = float(v) / peak if v and peak else 0
                 color = cm(pct) if v else "#f5f6f7"
                 ax.add_patch(
                     FancyBboxPatch(
@@ -78,21 +80,21 @@ def plot(source, destination):
                 text(
                     column(i) + 50,
                     yy,
-                    f"{float(v):.2f}" if v else "—",
+                    f"{float(v):.3f}" if v else "—",
                     11.7,
-                    "bold" if pct > 0.90 else "normal",
+                    "bold" if v and float(v) == row_peak else "normal",
                     ("#ffffff" if pct > 0.660 else ink) if v else "#6d7e87",
                     "center",
                 )
-    text(34, 854, "Share of limit", 11.5, "bold", muted)
+    text(34, 854, "Error scale", 11.5, "bold", muted)
     for n in range(250):
         ax.add_patch(Rectangle((222 + n, 847), 1.2, 14, color=cm(n / 249), lw=0))
-    text(210, 854, "0%", 10, c=muted, align="right")
-    text(484, 854, "100%", 10, c=muted)
+    text(210, 854, "0 mm", 10, c=muted, align="right")
+    text(484, 854, "Peak", 10, c=muted)
     text(
         1195,
         854,
-        "Darker cells are closer to the limit. Each metric has its own limit.",
+        "Each metric has its own scale. Bold marks the largest error in each row.",
         11,
         c=muted,
         align="right",

@@ -2,15 +2,17 @@
 kind: parity
 domain: surgical
 status: measured
-summary: The default i4h PBD gains met the error limits for all nine liver loading states against each of Newton VBD, FEBio and SOFA.
+summary: Across nine liver loading states, i4h’s mean RMS position error ranged from 3.844 to 3.851 mm against Newton VBD, FEBio and SOFA.
 ---
 
 # Liver deformation parity with Newton VBD, FEBio and SOFA
 
-We compared the deformation of a simulated liver in i4h with archived
-simulations from Newton VBD, FEBio and SOFA. **All 27 comparisons passed**,
-including the 12 comparisons on loads held out of calibration. Each reference
-independently selected the default i4h gains for this liver model.
+We compared the positions of 1,986 liver surface markers in i4h with those
+in three reference simulations. Across nine loading states, the root mean
+square (RMS) position error averaged **3.851 mm against Newton VBD** and
+**3.844 mm against both FEBio and SOFA**. The largest difference at a
+single marker was **10.783 mm**. All three comparisons showed the largest
+RMS error on patch 6, a load we held out of calibration.
 
 ## Experimental setup
 
@@ -20,12 +22,13 @@ states, we moved a small patch of the liver surface in a prescribed direction
 and measured the resulting deformation. Each patch started from gravity
 equilibrium, so the displacements did not accumulate.
 
-![The liver mesh before and after gravity settling, with the fixed region in teal and patch 6 in gold.](figures/liver-setup.png)
+![The liver settles under gravity, patch 6 moves, and i4h and Newton VBD surface positions are compared.](figures/liver-protocol.gif)
 
-**Figure 1.** The i4h liver before loading (left) and after settling under
-gravity (right). The grey outline shows the original shape. We held 391
-surface markers fixed (teal). For patch 6, we then moved the 37 gold
-markers together by 19.96 mm in the direction of the arrow.
+**Figure 1.** We held 391 surface markers fixed (teal), then moved the 37
+markers of patch 6 (gold) by 19.96 mm. The animation interpolates between
+the saved rest, gravity and loaded shapes to illustrate the sequence.
+The final frame maps the distance between corresponding i4h and Newton VBD
+markers using their saved 3D positions. [View the still diagram](figures/liver-setup.png).
 
 | Parameter | Value |
 | --- | --- |
@@ -67,17 +70,19 @@ We selected the gains using gravity and patches 1–4. The fit accounted for
 both final marker positions and movement from gravity equilibrium.
 **Patches 5–8 were held out** and played no part in selecting the gains.
 
-| Parameter or result | Newton VBD | FEBio | SOFA |
+| Parameter | Newton VBD | FEBio | SOFA |
 | --- | ---: | ---: | ---: |
 | Selected spring gain | 1.0 | 1.0 | 1.0 |
 | Selected volume gain | 1.0 | 1.0 | 1.0 |
 | i4h substeps per frame | 8 | 8 | 8 |
 | i4h iterations per substep | 8 | 8 | 8 |
-| Mean position RMS error across nine states (mm) | 3.851 | 3.844 | 3.844 |
 
-For each reference, the default gains in the [i4h liver case](../../../surgical/src/i4h_surgical/cases/liver_h12.yaml)
-were the only pair in the search that passed every state. The mean above
-gives each state equal weight.
+All three fits selected the default gains in the
+[i4h liver case](../../../surgical/src/i4h_surgical/cases/liver_h12.yaml).
+The [calibration script](repro/scripts/calibrate_pbd.py) ranks settled fits
+by the sum of their mean relative RMS errors in position and incremental
+displacement.
+The historical regression limits play no part in selecting the gains.
 
 ## Parity results
 
@@ -88,44 +93,71 @@ gives each state equal weight.
   equilibrium from its loaded positions, then compared the displacement
   vectors at markers that were neither fixed nor driven.
 
-For each state we calculated the root mean square (RMS) and the largest
-individual marker error. The table shows the **worst value** across nine
-states for position and eight patch loads for incremental displacement.
+We calculated the RMS error across markers for each state, then averaged
+those values with equal weight per state. Position errors cover all nine
+states. Incremental errors cover the eight patch loads. The held-out means
+cover patches 5–8 only.
 
-| Metric | Acceptance limit | Newton VBD | FEBio | SOFA |
-| --- | ---: | ---: | ---: | ---: |
-| Position RMS error (mm) | ≤ 5 | 4.677 | 4.745 | 4.745 |
-| Maximum position error (mm) | ≤ 11 | 10.783 | 10.591 | 10.591 |
-| Incremental displacement RMS error (mm) | ≤ 2 | 1.834 | 1.956 | 1.956 |
-| Maximum incremental displacement error (mm) | ≤ 8 | 7.667 | 7.321 | 7.322 |
-| States passed | 9/9 | **9/9** | **9/9** | **9/9** |
-| Held-out states passed | 4/4 | **4/4** | **4/4** | **4/4** |
+| Measured error (mm) | Newton VBD | FEBio | SOFA |
+| --- | ---: | ---: | ---: |
+| Mean position RMS | 3.851 | 3.844 | 3.844 |
+| Mean position RMS on held-out loads | 3.952 | 3.968 | 3.968 |
+| Highest position RMS | 4.677 | 4.745 | 4.745 |
+| Largest position error at one marker | 10.783 | 10.591 | 10.591 |
+| Mean incremental displacement RMS | 0.803 | 0.815 | 0.815 |
+| Mean incremental displacement RMS on held-out loads | 0.843 | 0.879 | 0.879 |
+| Highest incremental displacement RMS | 1.834 | 1.956 | 1.956 |
+| Largest incremental displacement error at one marker | 7.667 | 7.321 | 7.322 |
 
-![Heatmap of all three comparisons by loading state. Patch 6 has the largest RMS errors for every solver.](figures/liver-parity.png)
+**Patch 6** imposed the largest movement (19.96 mm). It produced the
+highest RMS errors in both position and incremental displacement against
+every reference. **Patch 1** produced the largest individual marker errors
+against Newton VBD, at 10.783 mm for position and 7.667 mm for incremental
+displacement.
 
-**Figure 3.** Each cell shows the error in millimetres. Darker cells are
-closer to that metric’s limit. Gravity alone has no incremental displacement.
-The [per-state results](raw/liver-parity-by-state.csv) retain full precision.
+![Errors in millimetres for each loading state and reference, with calibration loads separated from held-out loads.](figures/liver-parity.png)
 
-**Patch 6** imposed the largest translation (19.96 mm) and produced the
-highest RMS errors against all three references. For FEBio and SOFA, its
-incremental displacement RMS error reached 1.956 mm, just 0.044 mm below
-the 2 mm limit. The largest individual position error was 10.783 mm against
-Newton VBD on patch 1.
+**Figure 3.** Darker cells indicate larger errors within each metric.
+Bold numbers mark the largest error in each row. Gravity alone has no
+incremental displacement. The [per-state results](raw/liver-parity-by-state.csv)
+retain full precision.
+
+## Historical regression limits
+
+The [original benchmark](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/c5a168a3bd09e67da0f071a76a8bb986cfb2e8d3/numerical_sim/validation/parity/surgical-liver-softbody/REPORT.md#calibration-and-comparison)
+carried forward the error range of an earlier experiment so that future
+runs could detect a loss of agreement with the reference solvers.
+
+| Metric | Worst historical error (mm) | Historical regression limit (mm) |
+| --- | ---: | ---: |
+| Position RMS error | 4.745 | 5 |
+| Maximum position error | 10.783 | 11 |
+| Incremental displacement RMS error | 1.956 | 2 |
+| Maximum incremental displacement error | 7.667 | 8 |
+
+We checked the limits against the October–November 2026 runs with both
+PBD gains set to 1.0. For each metric, the table shows the largest error
+across all states and all three references in the [archived results](https://github.com/isaac-for-healthcare/i4h-physics-simulation/blob/361c2f1b34deaa0148e86d8f4c833308754f4f8d/numerical_sim/validation/parity/surgical-liver-softbody/raw/pbd-reference-comparison.json).
+Rounding each value up to the next whole millimetre reproduces all four
+limits. We inferred this rounding rule from the data. The original benchmark
+documents the purpose of the limits but gives no rounding formula.
+
+The current worst errors match the historical values to three decimal places.
+This shows that i4h reproduced the earlier level of agreement on these loads.
+It leaves open how much error a particular surgical task can tolerate.
 
 ## Scope and reproduction
 
-These engineering limits measure agreement between simulations. The study
-does not establish accuracy against physical liver measurements or cover
-contact, cutting or the complete surgical scene. Changes to mesh, scale,
-mass, boundary conditions or solver schedule can affect effective stiffness
-and require recalibration.
+The study compares simulations. It does not establish accuracy against
+physical liver measurements or cover contact, cutting or the complete
+surgical scene. Changes to mesh, scale, mass, boundary conditions or solver
+schedule can affect effective stiffness and require recalibration.
 
 We ran i4h at revision [82fbc97](https://github.com/isaac-for-healthcare/i4h-physics-simulation/commit/82fbc97dc1c4ce340e3c6f55566b61c2ff2c2844)
 against the [archived reference states](repro/MANIFEST.json) from October–November
 2026. The Newton comparison used the corrected rest-coordinate check described
 in the [reproduction instructions](repro/README.md). The correction leaves
-the simulated deformations and acceptance limits unchanged.
+the simulated deformations and historical regression limits unchanged.
 
 [Summary by calibration and held-out states](raw/liver-parity-summary.csv) ·
 [Newton VBD fit](raw/vbd/calibration.json) · [FEBio fit](raw/febio/calibration.json) ·
