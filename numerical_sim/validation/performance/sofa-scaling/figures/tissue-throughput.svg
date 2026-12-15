@@ -295,40 +295,40 @@ L 519.286094 277.242125
    </g>
    <g id="legend_1">
     <g id="line2d_44">
-     <path d="M 146.834453 334.851879
-L 155.834453 334.851879
-L 164.834453 334.851879
+     <path d="M 149.295391 334.851879
+L 158.295391 334.851879
+L 167.295391 334.851879
 " style="fill: none; stroke: #1b64b0; stroke-width: 2; stroke-linecap: square"/>
      <g>
-      <use xlink:href="#m633bee7b63" x="155.834453" y="334.851879" style="fill: #1b64b0; stroke: #ffffff"/>
+      <use xlink:href="#m633bee7b63" x="158.295391" y="334.851879" style="fill: #1b64b0; stroke: #ffffff"/>
      </g>
     </g>
     <g id="text_14">
-     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17293c" x="172.034453" y="338.001879" transform="rotate(-0 172.034453 338.001879)">i4h · GPU</text>
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17293c" x="174.495391" y="338.001879" transform="rotate(-0 174.495391 338.001879)">i4h · GPU</text>
     </g>
     <g id="line2d_45">
-     <path d="M 231.532891 334.851879
-L 240.532891 334.851879
-L 249.532891 334.851879
+     <path d="M 233.993828 334.851879
+L 242.993828 334.851879
+L 251.993828 334.851879
 " style="fill: none; stroke: #007b64; stroke-width: 2; stroke-linecap: square"/>
      <g>
-      <use xlink:href="#m7598f82631" x="240.532891" y="334.851879" style="fill: #007b64; stroke: #ffffff; stroke-linejoin: miter"/>
+      <use xlink:href="#m7598f82631" x="242.993828" y="334.851879" style="fill: #007b64; stroke: #ffffff; stroke-linejoin: miter"/>
      </g>
     </g>
     <g id="text_15">
-     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17293c" x="256.732891" y="338.001879" transform="rotate(-0 256.732891 338.001879)">Newton VBD · GPU</text>
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17293c" x="259.193828" y="338.001879" transform="rotate(-0 259.193828 338.001879)">VBD · 8 iterations</text>
     </g>
     <g id="line2d_46">
-     <path d="M 358.792891 334.851879
-L 367.792891 334.851879
-L 376.792891 334.851879
+     <path d="M 356.331953 334.851879
+L 365.331953 334.851879
+L 374.331953 334.851879
 " style="fill: none; stroke: #c44c20; stroke-width: 2; stroke-linecap: square"/>
      <g>
-      <use xlink:href="#m50a8f11367" x="367.792891" y="334.851879" style="fill: #c44c20; stroke: #ffffff; stroke-linejoin: miter"/>
+      <use xlink:href="#m50a8f11367" x="365.331953" y="334.851879" style="fill: #c44c20; stroke: #ffffff; stroke-linejoin: miter"/>
      </g>
     </g>
     <g id="text_16">
-     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17293c" x="383.992891" y="338.001879" transform="rotate(-0 383.992891 338.001879)">SOFA · CPU</text>
+     <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #17293c" x="381.531953" y="338.001879" transform="rotate(-0 381.531953 338.001879)">SOFA · CPU</text>
     </g>
    </g>
   </g>

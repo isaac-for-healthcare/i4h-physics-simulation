@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Draw the three-solver scaling figures from the timing files and final centerlines in raw/."""
+"""Draw performance, iteration and shape figures from raw/."""
 
 from __future__ import annotations
 
@@ -13,14 +13,23 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import ticker
+from plot_catheter import plot_study
 
 SCENES = {"aorta": "Catheter in the aorta", "tissue": "Gallbladder tissue and instruments"}
 SOLVERS = {
     "i4h": ("i4h · GPU", "#1b64b0", "o"),
-    "vbd": ("Newton VBD · GPU", "#007b64", "s"),
+    "vbd128": ("VBD · 128 iterations", "#007b64", "s"),
     "sofa": ("SOFA · CPU", "#c44c20", "^"),
 }
 INK, MUTED, GRID, SURFACE = "#17293c", "#506071", "#dbe2e9", "#ffffff"
+
+
+def series(key, scene="aorta"):
+    if key == "vbd":
+        if scene == "aorta":
+            return "VBD · 1 iteration", "#7952a1", "D"
+        return "VBD · 8 iterations", "#007b64", "s"
+    return SOLVERS[key]
 
 
 def load(path: Path) -> dict[int, dict]:
@@ -72,10 +81,11 @@ def plot_scene(data, scene, out):
                     color=MUTED,
                     fontsize=9,
                 )
-        for key, (label, color, marker) in SOLVERS.items():
+        for key in data:
+            label, color, marker = series(key, scene)
             xs = sorted(data[key])
             rows = [data[key][n] for n in xs]
-            ys = [r["env_frames_per_s"] if throughput else 1e3 / r["frame_ms_p50"] for r in rows]
+            ys = [r["env_frames_per_s"] if throughput else r.get("frame_fps", 1e3 / r["frame_ms_p50"]) for r in rows]
             ax.plot(
                 xs,
                 ys,
@@ -87,32 +97,28 @@ def plot_scene(data, scene, out):
                 markeredgewidth=1,
                 label=label,
             )
-        ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=3)
+        ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper center", bbox_to_anchor=(0.5, -0.19), ncol=len(data))
         save(fig, out / f"{scene}-{metric}.svg")
 
 
 def plot_ratios(results, out):
-    fig, panels = plt.subplots(1, 2, figsize=(11.6, 3.65))
-    fig.subplots_adjust(wspace=0.27)
-    for ax, key, title in zip(panels, ("vbd", "sofa"), ("i4h / Newton VBD", "i4h / SOFA"), strict=True):
-        axes(ax, sorted(results["aorta"][key]), title, "Throughput ratio")
+    fig, panels = plt.subplots(1, 2, figsize=(12, 3.85))
+    fig.subplots_adjust(wspace=0.25)
+    for ax, (scene, data) in zip(panels, results.items(), strict=True):
+        axes(ax, sorted(data["i4h"]), SCENES[scene], "i4h throughput / other throughput")
         ax.axhline(1, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
-        for (scene, data), color, marker in zip(results.items(), ("#245fa6", "#894d9e"), ("o", "D"), strict=True):
+        for key in data:
+            if key == "i4h":
+                continue
+            label, color, marker = series(key, scene)
             xs = sorted(set(data["i4h"]) & set(data[key]))
             ys = [data["i4h"][n]["env_frames_per_s"] / data[key][n]["env_frames_per_s"] for n in xs]
-            ax.plot(xs, ys, color=color, marker=marker, linewidth=2, markersize=6, label=SCENES[scene])
-        ax.yaxis.set_major_locator(ticker.LogLocator(base=10, subs=(1, 2, 5), numticks=12))
+            ax.plot(xs, ys, color=color, marker=marker, linewidth=2, markersize=6, label=label)
+        ax.yaxis.set_major_locator(ticker.LogLocator(base=10, subs=(1, 2, 5), numticks=15))
         ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}×"))
         ax.yaxis.set_minor_formatter(ticker.NullFormatter())
-    fig.legend(
-        *panels[0].get_legend_handles_labels(),
-        frameon=False,
-        fontsize=10,
-        labelcolor=INK,
-        loc="upper center",
-        bbox_to_anchor=(0.5, -0.06),
-        ncol=2,
-    )
+        ax.legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper center",
+                  bbox_to_anchor=(0.5, -0.22), ncol=len(data)-1, columnspacing=1.1, handlelength=1.4)
     save(fig, out / "speedup.svg")
 
 
@@ -140,26 +146,15 @@ def plot_centerlines(results, out):
     profile.set(xlim=(1, 191), ylim=(0, 57), xlabel="Segment from root to tip", ylabel="Length (mm)")
     profile.set_xticks([1, 32, 64, 96, 128, 160, 191])
     profile.set_yticks([0, 10, 20, 30, 40, 50])
-    for key in ("i4h", "vbd"):
+    for key in ("i4h", "vbd", "vbd128"):
         q = np.asarray(json.loads((results / f"{key}-centerline.json").read_text()))
-        label, color, marker = SOLVERS[key]
-        ls = "-" if key == "i4h" else "--"
+        label, color, marker = series(key)
+        ls = "--" if key == "vbd128" else "-"
         ax.plot(q[:, 0], q[:, 2], ls=ls, color=color, linewidth=2.5, clip_on=True)
         ax.plot(q[-1, 0], q[-1, 2], marker=marker, ms=6, color=color)
-        ax.annotate(
-            label.split(" ·")[0] + " tip",
-            q[-1, [0, 2]],
-            xytext=(10, 4) if key == "vbd" else (-12, -6),
-            textcoords="offset points",
-            color=color,
-            ha="left" if key == "vbd" else "right",
-            va="bottom" if key == "vbd" else "top",
-            fontsize=10,
-            weight="bold",
-        )
         lengths = 1000 * np.linalg.norm(np.diff(q, axis=0), axis=1)
-        profile.plot(np.arange(1, len(q)), lengths, color=color, ls=ls, linewidth=2, label=label.split(" ·")[0])
-    profile.legend(frameon=False, ncol=2, loc="lower left", fontsize=9)
+        profile.plot(np.arange(1, len(q)), lengths, color=color, ls=ls, linewidth=2, label=label)
+    profile.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.28), fontsize=9)
     for panel in (ax, profile):
         panel.set_axisbelow(True)
         panel.spines[["top", "right"]].set_visible(False)
@@ -180,10 +175,12 @@ def main():
     matplotlib.rcParams.update({"svg.fonttype": "none", "svg.hashsalt": "i4h-scaling", "font.family": "DejaVu Sans"})
     results = {}
     for scene in SCENES:
-        results[scene] = {key: load(args.results / f"{key}-{scene}.json") for key in SOLVERS}
+        keys = ("i4h", "vbd", "vbd128", "sofa") if scene == "aorta" else ("i4h", "vbd", "sofa")
+        results[scene] = {key: load(args.results / f"{key}-{scene}.json") for key in keys}
         plot_scene(results[scene], scene, args.out)
     plot_ratios(results, args.out)
     plot_centerlines(args.results, args.out)
+    plot_study(args.results, args.out, save)
 
 
 if __name__ == "__main__":

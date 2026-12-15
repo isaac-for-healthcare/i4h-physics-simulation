@@ -28,7 +28,7 @@ import time
 
 
 def measure(case: str, envs: int, frames: int, warmup: int, controls: str, seed: int, device: str,
-            vbd: bool = False, centerline: str | None = None) -> dict:
+            vbd: bool = False, centerline: str | None = None, *, rod_iterations: int = 1, positions=None) -> dict:
     import numpy as np
     import warp as wp
     from i4h_host.composition import load_case, read_case
@@ -37,10 +37,15 @@ def measure(case: str, envs: int, frames: int, warmup: int, controls: str, seed:
     dev = wp.get_device(device)
     base = wp.get_mempool_used_mem_current(dev)
     sim = load_case(read_case(case), device=device, envs=envs)
+    if rod_iterations < 1 or (rod_iterations != 1 and (not vbd or case != "aorta_static")):
+        raise ValueError("Only the VBD catheter benchmark supports a custom positive rod iteration count")
     if vbd:
         from vbd_backend import install
 
         backend = install(sim)
+        if case == "aorta_static":
+            # Keep one control/contact projection per substep. Capture only the extra internal solves.
+            backend.solver.iterations = rod_iterations
     sim.prepare()
     wp.synchronize()
     rng = np.random.default_rng(seed)
@@ -80,13 +85,17 @@ def measure(case: str, envs: int, frames: int, warmup: int, controls: str, seed:
         "warp_MB": round((wp.get_mempool_used_mem_high(dev) - base) / 1e6, 1),
         "gpu_used_MiB": round((total - free) / 2**20, 0), "device": dev.name, "finite": finite,
     }
+    row.update(substeps=sim.substeps, iterations=sim.iterations, seed=seed)
     if vbd:
-        row.update(substeps=sim.substeps, iterations=sim.iterations, seed=seed)
+        if case == "aorta_static":
+            row["iterations"] = backend.solver.iterations
         row.update(backend.diagnostics(sim.scene.q.numpy()))
     if centerline and envs == 1:
         with open(centerline, "w") as f:
             json.dump(sim.scene.q.numpy().tolist(), f, indent=1)
             f.write("\n")
+    if positions is not None:
+        np.save(positions, sim.scene.q.numpy().reshape(envs, -1, 3))
     return row
 
 
