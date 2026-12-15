@@ -1,0 +1,1387 @@
+{
+  "reference": "vbd",
+  "reference_sha256": {
+    "test_0.npz": "7122fa68b3008fd680e366cf086f87988b3e824d08631e67b12290438e4a9570",
+    "test_1.npz": "8e8621bbc44c84f8a5a4113e59b4a8f6194cbe4e8cf17e232ad8fff08cc7b320",
+    "test_2.npz": "06450487132726ed12713212cc787024fd61c561fdf61d5d5619c19a3987b58b",
+    "test_3.npz": "cd4c3dc45c64aae67bde74fed538940d0e4ce573521a38c187148e6a418aff87",
+    "test_4.npz": "6e334c8c5f7410b9ec88d212f5c557c707dedcc7a7d5d42866bca54c2150898d",
+    "test_5.npz": "d2fd7d12333a3766fe7bc76af2d355a9cc18166a80877ac5997d3f3f6cdc8c2c",
+    "test_6.npz": "0d3a16d64f4019ea191407cdf0c25d9dad8b3764f0cb791670c13aa22788b8ae",
+    "test_7.npz": "fdb7a7071553d35968ddeaefbfa469a1d9ffad5d87c41236e186b76bf2c80dee",
+    "test_8.npz": "749604c65f2ed42db85cb5eed1777c60cef464fe1a861b0e86bcf4c38f7a69a0"
+  },
+  "commit": "82fbc97dc1c4ce340e3c6f55566b61c2ff2c2844",
+  "fit_states": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "held_out_states": [
+    5,
+    6,
+    7,
+    8
+  ],
+  "limits": {
+    "rms_mm": 5.0,
+    "max_mm": 11.0,
+    "increment_rms_mm": 2.0,
+    "increment_max_mm": 8.0
+  },
+  "config": {
+    "sim": {
+      "device": "cuda:0",
+      "dt": 0.016666666666666666,
+      "substeps": 8,
+      "iterations": 8,
+      "envs": 9,
+      "gravity": [
+        0.0,
+        -9.81,
+        0.0
+      ]
+    },
+    "assets": {
+      "liver": {
+        "type": "tet_vtu",
+        "path": "${DATA}/liver/liver_h12.vtu",
+        "density": 1060.0,
+        "pins": [
+          {
+            "type": "sphere",
+            "center": [
+              0.043204,
+              0.049667,
+              -0.161994
+            ],
+            "radius": 0.138611
+          }
+        ],
+        "parts": {
+          "liver": {
+            "spring": 1.0,
+            "volume": 1.0,
+            "visual": {
+              "set": "${DATA}/textures/liver"
+            }
+          }
+        }
+      }
+    },
+    "systems": [
+      {
+        "type": "particles",
+        "damping": 0.97,
+        "max_velocity": 5.0
+      },
+      {
+        "type": "tet",
+        "body": "liver",
+        "model": "pbd"
+      }
+    ]
+  },
+  "selected": {
+    "spring": 1.0,
+    "volume": 1.0,
+    "objective": 0.4001878659966634,
+    "fit_settled": true,
+    "states": [
+      {
+        "state": 0,
+        "rms_mm": 3.767727990707027,
+        "max_mm": 9.234879393618257,
+        "relative_rms": 0.16091023620956163,
+        "within_limits": true,
+        "settled": true,
+        "passed": true
+      },
+      {
+        "state": 1,
+        "rms_mm": 4.0990880132566065,
+        "max_mm": 10.783423819912901,
+        "relative_rms": 0.19187603502060538,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 1.4642715179646035,
+          "max_mm": 7.667113981441022,
+          "relative_rms": 0.35464799364353916
+        },
+        "passed": true
+      },
+      {
+        "state": 2,
+        "rms_mm": 3.5949055993285963,
+        "max_mm": 8.32777602544176,
+        "relative_rms": 0.16607769827336616,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 0.5059946892759828,
+          "max_mm": 1.9063078655734726,
+          "relative_rms": 0.13276398021755936
+        },
+        "passed": true
+      },
+      {
+        "state": 3,
+        "rms_mm": 3.7874025576352084,
+        "max_mm": 9.197119872003839,
+        "relative_rms": 0.16020239161889868,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 0.1898947456558924,
+          "max_mm": 1.1625541064936697,
+          "relative_rms": 0.24342707511569792
+        },
+        "passed": true
+      },
+      {
+        "state": 4,
+        "rms_mm": 3.6075067536714704,
+        "max_mm": 9.645793169246037,
+        "relative_rms": 0.14532744373250933,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 0.8900307275806508,
+          "max_mm": 2.6985116580810846,
+          "relative_rms": 0.21039737112590412
+        },
+        "passed": true
+      },
+      {
+        "state": 5,
+        "rms_mm": 3.7994854404517286,
+        "max_mm": 9.121739984248716,
+        "relative_rms": 0.17049508919593054,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 0.6576805519805624,
+          "max_mm": 3.298670460611317,
+          "relative_rms": 0.19722338370507397
+        },
+        "passed": true
+      },
+      {
+        "state": 6,
+        "rms_mm": 4.676703696906507,
+        "max_mm": 10.42301759158157,
+        "relative_rms": 0.21579909502980005,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 1.8338936593541453,
+          "max_mm": 6.283062944869709,
+          "relative_rms": 0.289635006253603
+        },
+        "passed": true
+      },
+      {
+        "state": 7,
+        "rms_mm": 3.6278292358741138,
+        "max_mm": 8.409031600548902,
+        "relative_rms": 0.1539822315848257,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 0.6407416522672988,
+          "max_mm": 2.256697836293983,
+          "relative_rms": 0.28238304642071255
+        },
+        "passed": true
+      },
+      {
+        "state": 8,
+        "rms_mm": 3.7024209740048235,
+        "max_mm": 9.244527214706459,
+        "relative_rms": 0.16450027918798682,
+        "within_limits": true,
+        "settled": true,
+        "increment": {
+          "rms_mm": 0.23771195377600868,
+          "max_mm": 1.213244757070959,
+          "relative_rms": 0.11732964499589245
+        },
+        "passed": true
+      }
+    ]
+  },
+  "candidates": [
+    {
+      "spring": 0.5,
+      "volume": 0.1,
+      "objective": 1.4570340735077085,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 20.01695050659238,
+          "max_mm": 41.935983678515456,
+          "relative_rms": 0.8548738768178606,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 21.671290308276248,
+          "max_mm": 50.60265722795713,
+          "relative_rms": 1.014421072366521,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 3.628823062674727,
+            "max_mm": 14.477517666113057,
+            "relative_rms": 0.8789044946076079
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 20.61935529104671,
+          "max_mm": 47.674191511611525,
+          "relative_rms": 0.9525744061978577,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.6953861186385306,
+            "max_mm": 6.489115567786645,
+            "relative_rms": 0.4448390741770863
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 20.024896819076297,
+          "max_mm": 41.54066270385508,
+          "relative_rms": 0.8470280920813298,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.40514480688829363,
+            "max_mm": 6.553990587807898,
+            "relative_rms": 0.519357262879966
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 19.676083017144375,
+          "max_mm": 42.172124109334135,
+          "relative_rms": 0.7926457364605226,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.7589363836995884,
+            "max_mm": 9.59501308553989,
+            "relative_rms": 0.41580091522689966
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 20.009431055413994,
+          "max_mm": 44.66641051029087,
+          "relative_rms": 0.8978873023782479,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.4348001592917556,
+            "max_mm": 4.840118758828083,
+            "relative_rms": 0.4302638134941573
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 21.590936484601187,
+          "max_mm": 42.09848396554031,
+          "relative_rms": 0.9962796140591103,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 3.0016913770230653,
+            "max_mm": 9.30602248499519,
+            "relative_rms": 0.4740705091164569
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 20.02252171751218,
+          "max_mm": 42.23843204437954,
+          "relative_rms": 0.8498505237045141,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.1878000974240128,
+            "max_mm": 4.741455584260569,
+            "relative_rms": 0.5234787045020863
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 19.99606484389595,
+          "max_mm": 42.31968817634786,
+          "relative_rms": 0.8884344250902265,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.49962037085433497,
+            "max_mm": 3.1585185356914303,
+            "relative_rms": 0.24660215783801934
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "spring": 0.5,
+      "volume": 0.5,
+      "objective": 1.0781875427789682,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 16.5044211013572,
+          "max_mm": 32.17232617224218,
+          "relative_rms": 0.7048625337263541,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 16.859295160648887,
+          "max_mm": 33.302665473599056,
+          "relative_rms": 0.789174250029669,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.8349033318147197,
+            "max_mm": 7.781537444127425,
+            "relative_rms": 0.44441538141949044
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 16.94918853482072,
+          "max_mm": 36.59733270661699,
+          "relative_rms": 0.7830197877769237,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.292535517951672,
+            "max_mm": 5.0155180264810015,
+            "relative_rms": 0.339138262856811
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 16.500983501972808,
+          "max_mm": 31.773396726512555,
+          "relative_rms": 0.6979709658142571,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.24837328631005176,
+            "max_mm": 1.237913530741372,
+            "relative_rms": 0.31839102453572093
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 16.092995341707713,
+          "max_mm": 32.21035088717417,
+          "relative_rms": 0.6483020087569734,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.3204340439327478,
+            "max_mm": 3.5748461618195044,
+            "relative_rms": 0.3121418654205085
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 16.555423138070292,
+          "max_mm": 33.96745559855396,
+          "relative_rms": 0.7428948969116407,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.1527215868587826,
+            "max_mm": 4.283091294509963,
+            "relative_rms": 0.3456748890407976
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 17.777215691057517,
+          "max_mm": 34.095416368348445,
+          "relative_rms": 0.8203015001393761,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 2.183100765744286,
+            "max_mm": 5.534867066932514,
+            "relative_rms": 0.34478684230866147
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 16.433523470044697,
+          "max_mm": 32.40582605490176,
+          "relative_rms": 0.6975164629294859,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.7853895088312571,
+            "max_mm": 2.847859717789874,
+            "relative_rms": 0.34613120802409925
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 16.53896013332851,
+          "max_mm": 33.00314654959317,
+          "relative_rms": 0.7348336611405495,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.3414977924832711,
+            "max_mm": 2.1521106219930344,
+            "relative_rms": 0.16855616271068247
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "spring": 0.5,
+      "volume": 1.0,
+      "objective": 0.9664521010510065,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 15.065858376042003,
+          "max_mm": 28.856868310623703,
+          "relative_rms": 0.6434251187899056,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 15.166232025138656,
+          "max_mm": 28.756378784735762,
+          "relative_rms": 0.7099229042594263,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.5715630617013425,
+            "max_mm": 7.375605588567417,
+            "relative_rms": 0.380634110462942
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 15.414821661411912,
+          "max_mm": 31.47025821760424,
+          "relative_rms": 0.7121350005129053,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.1102809548381845,
+            "max_mm": 4.233055689615887,
+            "relative_rms": 0.29131791666625756
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 15.063372166062184,
+          "max_mm": 28.906379087224153,
+          "relative_rms": 0.6371618041984601,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.2204644583944222,
+            "max_mm": 1.347257154019522,
+            "relative_rms": 0.282614550963777
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 14.65696729464582,
+          "max_mm": 27.954523185099582,
+          "relative_rms": 0.5904520033494165,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.1707788194761164,
+            "max_mm": 2.908125508289535,
+            "relative_rms": 0.27676436122295917
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 15.110664626536023,
+          "max_mm": 29.22351028306437,
+          "relative_rms": 0.678063951997866,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.060923632747646,
+            "max_mm": 4.086736932397554,
+            "relative_rms": 0.31814677820875253
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 16.234780034310315,
+          "max_mm": 32.050628886643025,
+          "relative_rms": 0.7491282464034349,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.956180703440745,
+            "max_mm": 4.893036756180598,
+            "relative_rms": 0.3089483446241771
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 14.978455730715972,
+          "max_mm": 28.30506919752958,
+          "relative_rms": 0.6357565059300382,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6829103051391123,
+            "max_mm": 2.434281829763283,
+            "relative_rms": 0.30096731141934985
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 15.106050893994011,
+          "max_mm": 28.8147718696209,
+          "relative_rms": 0.6711688397772986,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.28728665797360886,
+            "max_mm": 1.510512557941748,
+            "relative_rms": 0.14179868137326226
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "spring": 1.0,
+      "volume": 0.1,
+      "objective": 0.5783060157281636,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 5.113177823590631,
+          "max_mm": 11.845370315210568,
+          "relative_rms": 0.2183710324643331,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 5.345116206641166,
+          "max_mm": 12.299886056675854,
+          "relative_rms": 0.2502019232419156,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 2.2781645058875197,
+            "max_mm": 10.452691640033729,
+            "relative_rms": 0.5517736712696644
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 5.046363894790312,
+          "max_mm": 11.804424081887447,
+          "relative_rms": 0.2331322693016251,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.7862210019310227,
+            "max_mm": 3.064548723170205,
+            "relative_rms": 0.2062903658067198
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 5.161431358446017,
+          "max_mm": 11.895650399742555,
+          "relative_rms": 0.2183220915170209,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.2936497161562413,
+            "max_mm": 2.967236416669644,
+            "relative_rms": 0.3764311185418555
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 5.0015783039627735,
+          "max_mm": 11.956281928850663,
+          "relative_rms": 0.20148724290069173,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.1908847063273347,
+            "max_mm": 4.434099197263445,
+            "relative_rms": 0.2815172597539459
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 5.051821463641242,
+          "max_mm": 11.78621254463063,
+          "relative_rms": 0.2266914203369146,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.7904570991098148,
+            "max_mm": 4.389208061395205,
+            "relative_rms": 0.2370400391050976
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 6.93740583453588,
+          "max_mm": 15.85544213605002,
+          "relative_rms": 0.3201156194559799,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 3.610661157274578,
+            "max_mm": 9.935908257291398,
+            "relative_rms": 0.5702478230036311
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 5.051712622140744,
+          "max_mm": 11.931905310199527,
+          "relative_rms": 0.2144185771453592,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.9873191809667402,
+            "max_mm": 3.5382322793321848,
+            "relative_rms": 0.4351241988474361
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 5.068828216848999,
+          "max_mm": 11.814921544153972,
+          "relative_rms": 0.2252103860371334,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.27807950249239966,
+            "max_mm": 3.9638256662313878,
+            "relative_rms": 0.13725422213647445
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "spring": 1.0,
+      "volume": 0.5,
+      "objective": 0.43367053253117677,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 4.182330864948295,
+          "max_mm": 9.777038984471151,
+          "relative_rms": 0.17861688769604714,
+          "within_limits": true,
+          "settled": true,
+          "passed": true
+        },
+        {
+          "state": 1,
+          "rms_mm": 4.245566514571857,
+          "max_mm": 9.602897699936689,
+          "relative_rms": 0.19873261237567458,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.4159474349388992,
+            "max_mm": 8.119566511057187,
+            "relative_rms": 0.34294385347590656
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 4.029469715389291,
+          "max_mm": 9.726092268533966,
+          "relative_rms": 0.1861537214549037,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6046284179496617,
+            "max_mm": 2.325725127807554,
+            "relative_rms": 0.1586437111316403
+          },
+          "passed": true
+        },
+        {
+          "state": 3,
+          "rms_mm": 4.201291745298358,
+          "max_mm": 9.794848907906903,
+          "relative_rms": 0.17770938664248553,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.21553063764182306,
+            "max_mm": 1.4161829901520415,
+            "relative_rms": 0.2762898601420167
+          },
+          "passed": true
+        },
+        {
+          "state": 4,
+          "rms_mm": 4.009419163627479,
+          "max_mm": 9.673923739512995,
+          "relative_rms": 0.1615183775634258,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.99249783458448,
+            "max_mm": 3.1148515297951995,
+            "relative_rms": 0.2346199167891142
+          },
+          "passed": true
+        },
+        {
+          "state": 5,
+          "rms_mm": 4.1775261951935265,
+          "max_mm": 9.708294653730242,
+          "relative_rms": 0.18745898949495016,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6925992166626163,
+            "max_mm": 3.5210039780677937,
+            "relative_rms": 0.20769469410389668
+          },
+          "passed": true
+        },
+        {
+          "state": 6,
+          "rms_mm": 5.348996179212601,
+          "max_mm": 12.293813345095174,
+          "relative_rms": 0.24682096827204947,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 2.2701996217403337,
+            "max_mm": 7.866773497724952,
+            "relative_rms": 0.3585427531666451
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 4.0593727755978,
+          "max_mm": 9.82558458478207,
+          "relative_rms": 0.17229898051434284,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.7447557095479916,
+            "max_mm": 2.608425282363347,
+            "relative_rms": 0.32822337264512264
+          },
+          "passed": true
+        },
+        {
+          "state": 8,
+          "rms_mm": 4.125434352664086,
+          "max_mm": 9.738481200653185,
+          "relative_rms": 0.1832949595817814,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.23784670494672777,
+            "max_mm": 1.4843082246049932,
+            "relative_rms": 0.11739615535337389
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "spring": 1.0,
+      "volume": 1.0,
+      "objective": 0.4001878659966634,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 3.767727990707027,
+          "max_mm": 9.234879393618257,
+          "relative_rms": 0.16091023620956163,
+          "within_limits": true,
+          "settled": true,
+          "passed": true
+        },
+        {
+          "state": 1,
+          "rms_mm": 4.0990880132566065,
+          "max_mm": 10.783423819912901,
+          "relative_rms": 0.19187603502060538,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.4642715179646035,
+            "max_mm": 7.667113981441022,
+            "relative_rms": 0.35464799364353916
+          },
+          "passed": true
+        },
+        {
+          "state": 2,
+          "rms_mm": 3.5949055993285963,
+          "max_mm": 8.32777602544176,
+          "relative_rms": 0.16607769827336616,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.5059946892759828,
+            "max_mm": 1.9063078655734726,
+            "relative_rms": 0.13276398021755936
+          },
+          "passed": true
+        },
+        {
+          "state": 3,
+          "rms_mm": 3.7874025576352084,
+          "max_mm": 9.197119872003839,
+          "relative_rms": 0.16020239161889868,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.1898947456558924,
+            "max_mm": 1.1625541064936697,
+            "relative_rms": 0.24342707511569792
+          },
+          "passed": true
+        },
+        {
+          "state": 4,
+          "rms_mm": 3.6075067536714704,
+          "max_mm": 9.645793169246037,
+          "relative_rms": 0.14532744373250933,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.8900307275806508,
+            "max_mm": 2.6985116580810846,
+            "relative_rms": 0.21039737112590412
+          },
+          "passed": true
+        },
+        {
+          "state": 5,
+          "rms_mm": 3.7994854404517286,
+          "max_mm": 9.121739984248716,
+          "relative_rms": 0.17049508919593054,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6576805519805624,
+            "max_mm": 3.298670460611317,
+            "relative_rms": 0.19722338370507397
+          },
+          "passed": true
+        },
+        {
+          "state": 6,
+          "rms_mm": 4.676703696906507,
+          "max_mm": 10.42301759158157,
+          "relative_rms": 0.21579909502980005,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.8338936593541453,
+            "max_mm": 6.283062944869709,
+            "relative_rms": 0.289635006253603
+          },
+          "passed": true
+        },
+        {
+          "state": 7,
+          "rms_mm": 3.6278292358741138,
+          "max_mm": 8.409031600548902,
+          "relative_rms": 0.1539822315848257,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6407416522672988,
+            "max_mm": 2.256697836293983,
+            "relative_rms": 0.28238304642071255
+          },
+          "passed": true
+        },
+        {
+          "state": 8,
+          "rms_mm": 3.7024209740048235,
+          "max_mm": 9.244527214706459,
+          "relative_rms": 0.16450027918798682,
+          "within_limits": true,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.23771195377600868,
+            "max_mm": 1.213244757070959,
+            "relative_rms": 0.11732964499589245
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "spring": 1.5,
+      "volume": 0.1,
+      "objective": 0.5356739176344394,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 5.270892151926599,
+          "max_mm": 20.92444788272453,
+          "relative_rms": 0.2251066168506706,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 4.852628136037105,
+          "max_mm": 19.489464722431226,
+          "relative_rms": 0.22714882997413277,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.899576225101658,
+            "max_mm": 10.826211982046283,
+            "relative_rms": 0.46007921942080415
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 4.983578696092108,
+          "max_mm": 19.96487341592233,
+          "relative_rms": 0.23023171433645964,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6771950381508943,
+            "max_mm": 2.503650403616416,
+            "relative_rms": 0.1776838977838698
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 5.192866134194184,
+          "max_mm": 20.626147482475783,
+          "relative_rms": 0.21965174321847736,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.28013268645865597,
+            "max_mm": 2.1821001549164225,
+            "relative_rms": 0.3591035669438889
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 5.3909781038990365,
+          "max_mm": 20.863152771362085,
+          "relative_rms": 0.21717410958696853,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.0591606932987636,
+            "max_mm": 4.1892064117957055,
+            "relative_rms": 0.2503785752158278
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 5.5672075323574415,
+          "max_mm": 22.70242853738739,
+          "relative_rms": 0.24981844507046938,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.8887211615339706,
+            "max_mm": 4.856824852652614,
+            "relative_rms": 0.26650718820892483
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 5.722671032825377,
+          "max_mm": 20.806127947860883,
+          "relative_rms": 0.26406360335675033,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 3.9616391116961163,
+            "max_mm": 9.8304228864653,
+            "relative_rms": 0.625679336987686
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 5.240548889129822,
+          "max_mm": 20.103424650774922,
+          "relative_rms": 0.22243368146934211,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.9628832066607448,
+            "max_mm": 3.4741716221607866,
+            "relative_rms": 0.42435495223709296
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 5.175992767043877,
+          "max_mm": 20.931893955107135,
+          "relative_rms": 0.22997175665108713,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.3254477905979659,
+            "max_mm": 3.637698071137925,
+            "relative_rms": 0.16063421771181755
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "spring": 1.5,
+      "volume": 0.5,
+      "objective": 0.50732061075354,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 5.755477276714757,
+          "max_mm": 22.641163609200117,
+          "relative_rms": 0.24580203517323113,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 6.2293284989563915,
+          "max_mm": 24.250997419454936,
+          "relative_rms": 0.29159140993194077,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.4144892162971552,
+            "max_mm": 7.5386792589097285,
+            "relative_rms": 0.3425906714948031
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 5.567339605236932,
+          "max_mm": 22.163958167990362,
+          "relative_rms": 0.25720034131538416,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6083659595146931,
+            "max_mm": 2.4176802850242685,
+            "relative_rms": 0.15962437536570992
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 5.688890243691511,
+          "max_mm": 22.39885945204612,
+          "relative_rms": 0.24063294271677477,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.2310706038341823,
+            "max_mm": 1.4006696742389502,
+            "relative_rms": 0.2962106246925942
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 5.879918517726706,
+          "max_mm": 22.69865942637374,
+          "relative_rms": 0.23687094325381453,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.9017961265683148,
+            "max_mm": 2.9754993813310393,
+            "relative_rms": 0.21317863354813613
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 6.0128383588176275,
+          "max_mm": 24.02747416038175,
+          "relative_rms": 0.2698153285160216,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.847957991372875,
+            "max_mm": 3.8916159951111045,
+            "relative_rms": 0.25428324403799457
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 5.683865424889603,
+          "max_mm": 22.541607828701945,
+          "relative_rms": 0.2622729799567345,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 2.5333641925502484,
+            "max_mm": 8.586323928970844,
+            "relative_rms": 0.40010550775902415
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 5.692233781432761,
+          "max_mm": 21.853840620905547,
+          "relative_rms": 0.2416053246663792,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.7643045288224273,
+            "max_mm": 2.7957251333419872,
+            "relative_rms": 0.33683878748682894
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 5.664884891495983,
+          "max_mm": 22.649916538641445,
+          "relative_rms": 0.25169346024174816,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.307919371601133,
+            "max_mm": 1.9771718596876497,
+            "relative_rms": 0.15198255697045002
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "spring": 1.5,
+      "volume": 1.0,
+      "objective": 0.5219926120052387,
+      "fit_settled": true,
+      "states": [
+        {
+          "state": 0,
+          "rms_mm": 6.165117672600308,
+          "max_mm": 23.93044111389162,
+          "relative_rms": 0.2632967516244984,
+          "within_limits": false,
+          "settled": true,
+          "passed": false
+        },
+        {
+          "state": 1,
+          "rms_mm": 6.994753753072493,
+          "max_mm": 26.802368560695786,
+          "relative_rms": 0.3274205412873701,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 1.5355170458494927,
+            "max_mm": 7.409765055418234,
+            "relative_rms": 0.3719037301722214
+          },
+          "passed": false
+        },
+        {
+          "state": 2,
+          "rms_mm": 6.046940939165609,
+          "max_mm": 23.807864437788687,
+          "relative_rms": 0.27935699701243133,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.5733115925814476,
+            "max_mm": 2.364312498222511,
+            "relative_rms": 0.15042673480405952
+          },
+          "passed": false
+        },
+        {
+          "state": 3,
+          "rms_mm": 6.108299681514113,
+          "max_mm": 23.733718599299152,
+          "relative_rms": 0.25837343741841834,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.20936677486921676,
+            "max_mm": 1.2157360001556134,
+            "relative_rms": 0.2683883719730441
+          },
+          "passed": false
+        },
+        {
+          "state": 4,
+          "rms_mm": 6.2918432226722505,
+          "max_mm": 24.030631142925927,
+          "relative_rms": 0.25346521970778896,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.8110263249532497,
+            "max_mm": 2.662537392182252,
+            "relative_rms": 0.1917212534312244
+          },
+          "passed": false
+        },
+        {
+          "state": 5,
+          "rms_mm": 6.392630788194863,
+          "max_mm": 25.279843144186113,
+          "relative_rms": 0.2868578320701113,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.835188771800003,
+            "max_mm": 3.8162878732199603,
+            "relative_rms": 0.25045404658970316
+          },
+          "passed": false
+        },
+        {
+          "state": 6,
+          "rms_mm": 6.002272358383326,
+          "max_mm": 23.844606564679303,
+          "relative_rms": 0.2769653642838857,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 2.0127966053497706,
+            "max_mm": 7.2571051094341374,
+            "relative_rms": 0.31788994656485287
+          },
+          "passed": false
+        },
+        {
+          "state": 7,
+          "rms_mm": 6.091260102792895,
+          "max_mm": 23.174972797796446,
+          "relative_rms": 0.25854188904943587,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.6685099763802274,
+            "max_mm": 2.436542436674362,
+            "relative_rms": 0.29462090223866916
+          },
+          "passed": false
+        },
+        {
+          "state": 8,
+          "rms_mm": 6.077965607986662,
+          "max_mm": 23.951116999217287,
+          "relative_rms": 0.27004682785364037,
+          "within_limits": false,
+          "settled": true,
+          "increment": {
+            "rms_mm": 0.30964218347118894,
+            "max_mm": 1.7153497476946131,
+            "relative_rms": 0.1528329008505009
+          },
+          "passed": false
+        }
+      ]
+    }
+  ],
+  "settle_seconds": 2,
+  "steady_seconds": 1,
+  "passed": true,
+  "versions": {
+    "newton": "1.9.0",
+    "warp-lang": "1.19.0",
+    "numpy": "2.4.6"
+  }
+}

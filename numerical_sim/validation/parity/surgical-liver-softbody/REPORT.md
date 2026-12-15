@@ -1,57 +1,112 @@
 ---
 kind: parity
 domain: surgical
-status: calibration protocol
-summary: Calibrate default softbody PBD gains against separate Newton VBD, FEBio and SOFA references at a fixed mesh and solver schedule.
+status: measured
+summary: The default i4h PBD gains met the error limits for all nine liver loading states against each of Newton VBD, FEBio and SOFA.
 ---
 
-# Liver softbody: calibrating PBD against reference solvers
+# Liver deformation parity with Newton VBD, FEBio and SOFA
 
-The default softbody model, including `chole_tet_med`, is **PBD with edge-distance
-and tetrahedral-volume constraints**. Its `spring` and `volume` values are gains,
-not Young's modulus and Poisson's ratio. They require manual tuning against a
-reference for the **same geometry, mesh, scale, mass, boundary conditions,
-substeps and constraint iterations**. Changing the schedule changes effective
-stiffness and requires recalibration.
+We compared the deformation of a simulated liver in i4h with archived
+simulations from Newton VBD, FEBio and SOFA. **All 27 comparisons passed**,
+including the 12 comparisons on loads held out of calibration. Each reference
+independently selected the default i4h gains for this liver model.
 
-This benchmark supplies the case, reference marker positions, loading protocol,
-comparison method and engineering limits for **NVBug 7048535**. It compares with
-reference simulations; measured anatomical deformation is outside its scope.
+## Experimental setup
 
-## Reference experiment
+We fixed part of the liver in place and let the rest settle under gravity.
+This gave the first of nine loading states. For each of the other eight
+states, we moved a small patch of the liver surface in a prescribed direction
+and measured the resulting deformation. Each patch started from gravity
+equilibrium, so the displacements did not accumulate.
 
-| Item | Definition |
+| Parameter | Value |
 | --- | --- |
-| Case | `liver_h12`: 1.5 L liver, 12 mm mesh, 3,842 nodes; identical geometry in every backend |
-| Inputs | E = 5,287.924 Pa, ν = 0.45, density = 1,060 kg/m³; literature porcine liver material input |
-| Constraints | Pin sphere fixed; gravity (0, −9.81, 0) m/s²; eight independent surface-patch translations of 5.50–19.96 mm |
-| Markers | 1,986 corresponding original surface nodes; exact fixed/driven IDs and vectors in [protocol.json](repro/data/protocol.json) |
-| References | Separate frozen Newton 1.6.1 VBD (20×40), FEBio 4.12 neo-Hookean tet4, and SOFA v25.12 neo-Hookean tet4 states |
-| PBD schedule | 60 Hz, default 8 substeps × 8 constraint iterations, density-lumped masses, particle damping 0.97 |
-| Loading | Gravity settling; then 0.25 s displacement ramp, 3 s hold and settling; < 0.1 mm maximum nodal motion per second, 30 s cap per settling phase |
+| Geometry | `liver_h12`, 1.5 L liver, 12 mm tetrahedral mesh, 3,842 nodes |
+| Measurement points | 1,986 corresponding surface markers in every solver |
+| Reference material | Young’s modulus 5,287.924 Pa, Poisson’s ratio 0.45, density 1,060 kg/m³ |
+| Boundary conditions | Nodes inside a fixed sphere held in place, gravity of 9.81 m/s² along −y |
+| Patch displacement | 5.50–19.96 mm across eight independent loads |
+| Reference solvers | Newton 1.6.1 VBD (20 substeps, 40 iterations), FEBio 4.12 and SOFA v25.12 (neo-Hookean tetrahedra) |
+| i4h solver | Position-based dynamics (PBD) at 60 Hz, density-lumped masses, particle damping 0.97 |
 
-## Calibration and comparison
+In i4h we applied each patch displacement over 0.25 s, held it for 3 s and
+allowed the liver to settle. For both gravity and patch loading, every node
+had to move less than 0.1 mm over a one-second interval within 30 s.
+All selected runs met this criterion. The [loading protocol](repro/data/protocol.json)
+specifies the fixed markers, driven patches and displacement vectors.
 
-The [sample script and commands](repro/README.md) search candidate `spring` and
-`volume` gains **separately for each reference**. They fit gravity and patch
-states 1–4, then evaluate all nine states, including held-out patches 5–8.
-Inspect the selected gains and deformation before applying them to a case.
-This liver-only fit does not qualify the full chole scene, its other tissues,
-contact, cutting, or a differently scaled mesh.
+## Calibration
 
-Per-state RMS is `sqrt(mean(||x_PBD − x_ref||²))`; maximum error is the largest
-marker error. Patch-increment errors compare each solver's movement from its
-own gravity equilibrium on free, undriven markers. The engineering comparison
-limits are **RMS ≤ 5 mm and maximum ≤ 11 mm at every state; patch-increment
-RMS ≤ 2 mm and maximum ≤ 8 mm at every patch state**. These bounds retain the
-previous experiment's regression envelope; they are not clinical tolerances.
-The script reports each state and fails if a bound is exceeded or settling is
-not reached. A fit is not guaranteed to pass. No current-release calibration
-pass is claimed here; the bundled references originate from October–November
-2026. Data provenance and regeneration commands are in the reproduction folder.
+The PBD `spring` gain controls edge length and the `volume` gain controls
+tetrahedral volume. These numerical gains depend on the mesh and solver
+settings. We evaluated all nine combinations of `spring` (0.5, 1.0, 1.5)
+and `volume` (0.1, 0.5, 1.0) separately for each reference.
 
-## Next release
+We selected the gains using gravity and patches 1–4. The fit accounted for
+both final marker positions and movement from gravity equilibrium.
+**Patches 5–8 were held out** and played no part in selecting the gains.
 
-We will likely move toward **XPBD and/or VBD and/or neural physics solvers** in
-the next release. The selection remains subject to accuracy, convergence and
-integration checks. PBD remains the current default.
+| Parameter or result | Newton VBD | FEBio | SOFA |
+| --- | ---: | ---: | ---: |
+| Selected spring gain | 1.0 | 1.0 | 1.0 |
+| Selected volume gain | 1.0 | 1.0 | 1.0 |
+| i4h substeps per frame | 8 | 8 | 8 |
+| i4h iterations per substep | 8 | 8 | 8 |
+| Mean position RMS error across nine states (mm) | 3.851 | 3.844 | 3.844 |
+
+For each reference, the default gains in the [i4h liver case](../../../surgical/src/i4h_surgical/cases/liver_h12.yaml)
+were the only pair in the search that passed every state. The mean above
+gives each state equal weight.
+
+## Parity results
+
+- **Position error** is the distance between corresponding i4h and reference
+  markers in the final shape. We used all 1,986 surface markers.
+- **Incremental displacement error** measures how much the two solvers differ
+  in their response to a patch load. We subtracted each solver’s own gravity
+  equilibrium from its loaded positions, then compared the displacement
+  vectors at markers that were neither fixed nor driven.
+
+For each state we calculated the root mean square (RMS) and the largest
+individual marker error. The table shows the **worst value** across nine
+states for position and eight patch loads for incremental displacement.
+
+| Metric | Acceptance limit | Newton VBD | FEBio | SOFA |
+| --- | ---: | ---: | ---: | ---: |
+| Position RMS error (mm) | ≤ 5 | 4.677 | 4.745 | 4.745 |
+| Maximum position error (mm) | ≤ 11 | 10.783 | 10.591 | 10.591 |
+| Incremental displacement RMS error (mm) | ≤ 2 | 1.834 | 1.956 | 1.956 |
+| Maximum incremental displacement error (mm) | ≤ 8 | 7.667 | 7.321 | 7.322 |
+| States passed | 9/9 | **9/9** | **9/9** | **9/9** |
+| Held-out states passed | 4/4 | **4/4** | **4/4** | **4/4** |
+
+![Heatmap of all three comparisons by loading state. Patch 6 has the largest RMS errors for every solver.](figures/liver-parity.png)
+
+**Figure 1.** Each cell shows the error in millimetres. Darker cells are
+closer to that metric’s limit. Gravity alone has no incremental displacement.
+The [per-state results](raw/liver-parity-by-state.csv) retain full precision.
+
+**Patch 6** imposed the largest translation (19.96 mm) and produced the
+highest RMS errors against all three references. For FEBio and SOFA, its
+incremental displacement RMS error reached 1.956 mm, just 0.044 mm below
+the 2 mm limit. The largest individual position error was 10.783 mm against
+Newton VBD on patch 1.
+
+## Scope and reproduction
+
+These engineering limits measure agreement between simulations. The study
+does not establish accuracy against physical liver measurements or cover
+contact, cutting or the complete surgical scene. Changes to mesh, scale,
+mass, boundary conditions or solver schedule can affect effective stiffness
+and require recalibration.
+
+We ran i4h at revision [82fbc97](https://github.com/isaac-for-healthcare/i4h-physics-simulation/commit/82fbc97dc1c4ce340e3c6f55566b61c2ff2c2844)
+against the [archived reference states](repro/MANIFEST.json) from October–November
+2026. The Newton comparison used the corrected rest-coordinate check described
+in the [reproduction instructions](repro/README.md). The correction leaves
+the simulated deformations and acceptance limits unchanged.
+
+[Summary by calibration and held-out states](raw/liver-parity-summary.csv) ·
+[Newton VBD fit](raw/vbd/calibration.json) · [FEBio fit](raw/febio/calibration.json) ·
+[SOFA fit](raw/sofa/calibration.json)

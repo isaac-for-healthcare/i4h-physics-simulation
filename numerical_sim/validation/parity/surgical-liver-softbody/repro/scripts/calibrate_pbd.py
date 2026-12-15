@@ -115,10 +115,21 @@ def metric(delta, displacement):
             "relative_rms": float(np.sqrt(np.mean(e**2)) / scale)}
 
 
-def score(result, ref, proto):
+def score(result, ref, proto, reference):
     rows = []
     for i, test in enumerate(proto["tests"]):
-        if not np.allclose(result["x0"][i], ref[i]["x0"], rtol=0, atol=1e-7):
+        if reference == "vbd":
+            # newton_run.py places each case 0.5 m apart on x in float32 and
+            # subtracts its world offset in float64 when exporting coordinates.
+            # Require exact rest-marker equality after that same conversion.
+            # The final/equilibrium coordinates and all metrics are untouched.
+            offset = np.array([0.5 * i, 0., 0.], dtype=np.float32)
+            local = result["x0"][i]
+            world = local.astype(np.float32) + offset
+            expected = world.astype(np.float64) - offset.astype(np.float64)
+            if len(np.unique(expected, axis=0)) != 1986 or not np.array_equal(expected, ref[i]["x0"]):
+                raise ValueError("Newton rest positions or marker ordering differ after the world transform")
+        elif not np.allclose(result["x0"][i], ref[i]["x0"], rtol=0, atol=1e-7):
             raise ValueError("reference rest positions or marker ordering differ")
         row = {"state": i, **metric(result["x"][i] - ref[i]["x"], ref[i]["x"] - ref[i]["x0"])}
         row["within_limits"] = row["rms_mm"] <= LIMITS["rms_mm"] and row["max_mm"] <= LIMITS["max_mm"]
@@ -161,7 +172,7 @@ def main():
     best = None
     for spring, volume in itertools.product(a.spring, a.volume):
         result = simulate(proto, spring, volume, a.substeps, a.iterations)
-        rows = score(result, ref, proto)
+        rows = score(result, ref, proto, a.reference)
         # Fit 0-4 only; states 5-8 never select gains.
         objective = float(np.mean([r["relative_rms"] for r in rows[:5]]) +
                           np.mean([r["increment"]["relative_rms"] for r in rows[1:5]]))
