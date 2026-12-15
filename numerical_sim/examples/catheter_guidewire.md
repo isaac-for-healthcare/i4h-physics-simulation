@@ -92,10 +92,9 @@ performance/robustness tradeoff, not an exact nonpenetration guarantee.
 
 Acceptable residuals must still be defined and checked for the particular scene,
 scale, timestep and use. Expected numerical error does not justify arbitrary
-penetration or silently relaxing a failed gate. The startup correction passes
-the documented quiet-start checks, but deeper full-speed insertion remains
-unqualified. The [coupled-contact report](../experiments/endoluminal-coupled-startup/REPORT.md)
-retains both strict-gate results and an explicit provisional-tolerance experiment.
+penetration or silently relaxing a failed gate. The corrected setup passed the
+stationary startup checks. During deeper insertion at full speed in the static
+aorta case, vessel wall penetration exceeded the test tolerance.
 
 To drive the independent controls from a host:
 
