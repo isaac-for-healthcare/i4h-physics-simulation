@@ -21,4 +21,4 @@ where = ["src"]
 include = ["i4h_endoluminal*"]
 
 [tool.setuptools.package-data]
-"i4h_endoluminal" = [ "cases/aorta_static.yaml", "cases/aorta_centreline.yaml", "cases/aorta_centreline_reach.yaml", "cases/aorta_shell.yaml", "cases/aorta_shell_reach.yaml", "cases/aorta_static_reach.yaml", "data/instrument_regions.yaml", "data/vascular_templates.yaml"]
+"i4h_endoluminal" = [ "cases/aorta_static.yaml", "cases/aorta_static_head.yaml", "cases/aorta_centreline.yaml", "cases/aorta_centreline_reach.yaml", "cases/aorta_shell.yaml", "cases/aorta_shell_reach.yaml", "cases/aorta_static_reach.yaml", "data/instrument_regions.yaml", "data/vascular_templates.yaml"]

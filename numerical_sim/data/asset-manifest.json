@@ -936,6 +936,18 @@
     ]
   },
   {
+    "path": "numerical_sim/data/vessels/AortaWithVesselsStaticHead.usdc",
+    "sha256": "9248e3871d07296314e310d948fd9e255aee99fbafab1948d5e4ad48a4a01214",
+    "size": 1087431,
+    "source": "AortaWithVesselsStatic.usdc joined to Static vessels03 from VascularVR AllVessels.fbx",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "approved",
+    "evidence": [
+      "Creator confirmed authorship of the head vessels and approved Apache-2.0 redistribution on 2026-12-15. The base aorta is listed separately in this manifest."
+    ]
+  },
+  {
     "path": "numerical_sim/data/vessels/DynamicAorta.usdc",
     "sha256": "51974f8259452e7edcaf0758d92fc6268699a6f02ece490ef8782fd55311c639",
     "size": 959868,
