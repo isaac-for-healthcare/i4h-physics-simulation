@@ -19,6 +19,12 @@ Researchers at Imperial College London used a physical silicone vascular
 phantom manufactured by Elastrat (Geneva, Switzerland). The phantom reproduces
 the geometry of the abdominal aorta and its arterial branches.
 
+![Elastrat phantom with the insertion point at lower right and the iliac arteries, aortic bifurcation, descending aorta and maximum insertion depth labelled.](figures/elastrat-phantom-luboz-2010.jpg)
+
+**Figure 1.** Physical Elastrat silicone vascular phantom used for catheter and
+guidewire validation, showing the anatomical landmarks and instrument insertion
+point. Source: [Luboz et al. (2010)](https://www.hamlynsymposium.org/wp-content/uploads/2021/08/Proceedings_HSMR10.pdf#page=66).
+
 The researchers inserted six commercial guidewires and three commercial
 catheters individually into the phantom. They imaged each instrument using
 computed tomography (CT) at three insertion depths. The tip positions
