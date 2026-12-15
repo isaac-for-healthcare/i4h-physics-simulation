@@ -105,7 +105,13 @@ Bentson guidewire had a centreline RMS error of 5.21 mm at this depth.
 
 *Projection onto the CT x–z plane at the deepest insertion. The circle marks the measured tip and the cross marks the simulated tip. The table reports three-dimensional errors.*
 
-| Instrument | Iliac RMS (mm) | Aortic RMS (mm) | Left renal RMS (mm) | Left renal tip error (mm) |
+Each RMS column represents a different insertion depth, named for the
+anatomical landmark reached by the instrument tip in the CT scan. At each
+depth, we calculated the centreline RMS error over the **entire inserted
+length** of the instrument. The final column reports tip position error
+separately for the deepest insertion, at the left renal artery origin.
+
+| Instrument | RMS at iliac insertion (mm) | RMS at aortic insertion (mm) | RMS at renal insertion (mm) | Tip error at renal insertion (mm) |
 | --- | ---: | ---: | ---: | ---: |
 | Cook Straight | 2.21 | 1.95 | 2.77 | 2.38 |
 | Cook Safe-T-J | 2.30 | 2.45 | 3.34 | 6.61 |
