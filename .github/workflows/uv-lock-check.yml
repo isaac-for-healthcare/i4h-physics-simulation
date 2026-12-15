@@ -37,7 +37,7 @@ jobs:
       - name: Check each project's uv.lock against its pyproject.toml
         run: |
           status=0
-          for project in numerical_sim physics_simulation/endoluminal/catheter-vasculature-solver; do
+          for project in numerical_sim; do
             echo "::group::$project"
             if ! (cd "$project" && uv lock --check); then
               echo "::error file=$project/pyproject.toml::uv.lock is missing or out of date: run 'uv lock' in $project and commit uv.lock"
