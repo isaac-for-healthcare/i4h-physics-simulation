@@ -20,6 +20,13 @@ states, we moved a small patch of the liver surface in a prescribed direction
 and measured the resulting deformation. Each patch started from gravity
 equilibrium, so the displacements did not accumulate.
 
+![The liver mesh before and after gravity settling, with the fixed region in teal and patch 6 in gold.](figures/liver-setup.png)
+
+**Figure 1.** The i4h liver before loading (left) and after settling under
+gravity (right). The grey outline shows the original shape. We held 391
+surface markers fixed (teal). For patch 6, we then moved the 37 gold
+markers together by 19.96 mm in the direction of the arrow.
+
 | Parameter | Value |
 | --- | --- |
 | Geometry | `liver_h12`, 1.5 L liver, 12 mm tetrahedral mesh, 3,842 nodes |
@@ -35,6 +42,19 @@ allowed the liver to settle. For both gravity and patch loading, every node
 had to move less than 0.1 mm over a one-second interval within 30 s.
 All selected runs met this criterion. The [loading protocol](repro/data/protocol.json)
 specifies the fixed markers, driven patches and displacement vectors.
+
+### Patch 6 across the four solvers
+
+![Loaded liver surfaces in i4h PBD, Newton VBD, FEBio and SOFA. Movement is more localised around patch 6 in i4h.](figures/liver-solver-views.png)
+
+**Figure 2.** We rendered the saved surface positions for patch 6 with the
+same camera and scale. Colour shows how far the surface moved from each
+solver’s gravity equilibrium (grey outline). The i4h panel uses the run
+compared with Newton VBD.
+
+Movement was more localised in i4h. Of the 1,558 surface markers that were
+neither fixed nor driven, 123 moved at least 10 mm in i4h, compared with
+209 in Newton VBD and 214 in both FEBio and SOFA.
 
 ## Calibration
 
@@ -83,7 +103,7 @@ states for position and eight patch loads for incremental displacement.
 
 ![Heatmap of all three comparisons by loading state. Patch 6 has the largest RMS errors for every solver.](figures/liver-parity.png)
 
-**Figure 1.** Each cell shows the error in millimetres. Darker cells are
+**Figure 3.** Each cell shows the error in millimetres. Darker cells are
 closer to that metric’s limit. Gravity alone has no incremental displacement.
 The [per-state results](raw/liver-parity-by-state.csv) retain full precision.
 

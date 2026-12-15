@@ -55,6 +55,25 @@ errors and settling motion. The [summary CSV](../raw/liver-parity-summary.csv)
 identifies the worst state for each metric over all states, the calibration
 subset and the held-out subset.
 
+### Redrawing the figures
+
+The [rendering script](scripts/render_setup.py) draws the
+[setup](../figures/liver-setup.png) and [four solver views](../figures/liver-solver-views.png)
+from the saved positions. It extracts 3,968 boundary triangles from the
+tetrahedral mesh and checks their vertices against the 1,986 surface markers.
+Run from `numerical_sim/` without rerunning the simulations.
+
+```bash
+uv run --no-project --with matplotlib python validation/parity/surgical-liver-softbody/repro/scripts/render_setup.py
+```
+
+The script reads `test_6.npz` from [the i4h run](../raw/vbd/) and each
+[reference](results/). It takes gravity equilibrium from `x_settled` for
+i4h, Newton VBD and SOFA, and from `test_0.npz` for FEBio. Each triangle’s
+colour in the four solver views gives the mean of its three vertices’
+3D displacement magnitudes. The views use the same camera and show the
+deformation at its original scale.
+
 To redraw the [heatmap](../figures/liver-parity.png) from the per-state CSV,
 run the [plotting script](scripts/plot_results.py) from `numerical_sim/`.
 
