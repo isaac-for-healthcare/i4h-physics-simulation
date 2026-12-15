@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="840" height="478" viewBox="0 0 840 478" role="img" aria-labelledby="title desc">
+  <title id="title">Three-point bending of a catheter or guidewire shaft</title>
+  <desc id="desc">A straight 60 mm shaft section rests on two sliding guides 40 mm apart.
+    Each end overhangs by 10 mm. The loading nose moves down at 20 mm per minute,
+    displacing the midpoint by 5 mm in 15 seconds. The dashed line marks the starting position.</desc>
+  <defs>
+    <g id="guide" stroke="#526375" stroke-width="1.6" stroke-linejoin="round" fill="#e8eef2">
+      <path d="M-3 14 L-16 36 H16 L3 14 Z"/>
+      <circle cy="14" r="10"/>
+      <circle cy="14" r="2.6" fill="#526375" stroke="none"/>
+      <path d="M-22 36 H22 M-13 36 l-5 6 M-4 36 l-5 6 M5 36 l-5 6 M14 36 l-5 6" fill="none"/>
+    </g>
+  </defs>
+  <rect width="840" height="478" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#223647" text-anchor="middle">
+    <!-- Unloaded shaft. The drawing scale is 12 units per millimetre. -->
+    <g stroke="#617183" stroke-width="1.4" fill="none">
+      <path d="M60 39 H780 M60 32 V46 M780 32 V46"/>
+      <path d="M60 87 H780 M60 80 V94 M180 80 V94 M660 80 V94 M780 80 V94"/>
+      <path d="M60 51 V77 M780 51 V77 M60 98 V112 M180 98 V112 M660 98 V112 M780 98 V112"
+            stroke-dasharray="3 4"/>
+    </g>
+    <text x="420" y="28" font-weight="bold">60 mm shaft section</text>
+    <text x="120" y="75">10 mm</text>
+    <text x="420" y="75">40 mm span</text>
+    <text x="720" y="75">10 mm</text>
+    <use xlink:href="#guide" x="180" y="122"/>
+    <use xlink:href="#guide" x="660" y="122"/>
+    <path d="M60 122 H780" stroke="#006d77" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="420" cy="122" r="6" fill="#bd4916"/>
+    <path d="M420 132 V147" stroke="#bd4916" stroke-width="1.8"/>
+    <text x="420" y="168" fill="#a53c10">Midpoint</text>
+    <text x="180" y="189">Sliding guide</text>
+    <text x="660" y="189">Sliding guide</text>
+    <path d="M32 215 H808" stroke="#d1dce2" stroke-width="1.5"/>
+
+    <!-- Loaded shaft. The ends slide inward as the section bends. -->
+    <text x="420" y="250" font-weight="bold" fill="#a53c10">Loading nose</text>
+    <path d="M405 265 H435 V395 A15 15 0 0 1 405 395 Z" fill="#fce5d8" stroke="#bd4916" stroke-width="2"/>
+    <path d="M377 269 V330 M369 320 L377 330 L385 320" fill="none" stroke="#bd4916"
+          stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="355" y="305" text-anchor="end" fill="#a53c10" font-weight="bold">20 mm/min</text>
+    <path d="M60 354 H780" stroke="#617183" stroke-dasharray="7 6" stroke-width="1.8"/>
+    <text x="566" y="339" fill="#526375">Starting position</text>
+    <use xlink:href="#guide" x="180" y="354"/>
+    <use xlink:href="#guide" x="660" y="354"/>
+    <path d="M75.9 315 L180 354 C260 384 340 414 420 414 S580 384 660 354 L764.1 315"
+          fill="none" stroke="#006d77" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="420" cy="414" r="6" fill="#bd4916"/>
+    <g stroke="#bd4916" stroke-width="1.7" fill="none">
+      <path d="M432 414 H490 M470 354 H490 M480 354 V414"/>
+      <path d="M476 361 L480 354 L484 361 M476 407 L480 414 L484 407"/>
+    </g>
+    <text x="493" y="384" text-anchor="start" font-weight="bold" fill="#a53c10">5 mm</text>
+    <path d="M420 424 V437" stroke="#bd4916" stroke-width="1.8"/>
+    <text x="420" y="459" fill="#a53c10">Midpoint after 15 s</text>
+  </g>
+</svg>

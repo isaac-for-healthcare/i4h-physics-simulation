@@ -18,6 +18,11 @@ tip positions measured against CT scans, see the
 We modelled a 60 mm section of each shaft on two sliding guides 40 mm apart.
 The loading nose pushed the midpoint down 5 mm at 20 mm/min.
 
+![Three-point bending of a 60 mm shaft section on guides 40 mm apart, before loading and after 5 mm of midpoint travel.](figures/three-point-bending.svg)
+
+*The shaft slides through the guides as it bends. The dashed line marks its
+starting position. At 20 mm/min, the midpoint travels 5 mm in 15 seconds.*
+
 All three solvers used the same bending rigidity (EI) for each shaft. The i4h
 fixture solves both guide reactions and the nose reaction together with the rod
 at a **1 ms substep and two iterations**.
