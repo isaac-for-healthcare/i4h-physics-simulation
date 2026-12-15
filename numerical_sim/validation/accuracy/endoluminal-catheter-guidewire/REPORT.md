@@ -14,10 +14,14 @@ positions seen on CT.
 
 ## Shaft bending
 
-We placed a 60 mm shaft across two sliding guides 40 mm apart and moved its
-midpoint at 20 mm/min to 5 mm. All three solvers used the same bending rigidity
-(EI) for each shaft. The i4h fixture solves both guide reactions and the nose
-reaction together with the rod at a **1 ms substep and two iterations**.
+We compared the forces predicted by three solvers in a simulated three-point
+bending test. For each catheter and guidewire, we modelled a 60 mm section of
+the shaft supported by two sliding guides 40 mm apart. The loading nose pushed
+the midpoint down at 20 mm/min until it had moved 5 mm.
+
+All three solvers used the same bending rigidity (EI) for each shaft. The i4h
+fixture solves both guide reactions and the nose reaction together with the rod
+at a **1 ms substep and two iterations**.
 [Coupled fixture and reproduction commands](repro/rod_coupled_gpu/README.md)
 
 For the guidewires, we derived EI from the published initial force slope over
