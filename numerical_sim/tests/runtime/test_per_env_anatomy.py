@@ -11,6 +11,8 @@ from i4h_endoluminal.loaders import LOADERS
 from i4h_endoluminal.loaders.centreline import add_centreline_tree
 from i4h_endoluminal.systems import SYSTEMS
 from i4h_host.composition import load_case
+from i4h_physics.loaders.rod import add_rod
+from i4h_physics.scene import Scene
 from i4h_physics.systems.rods.rod_pbd import variant_colors
 
 MODES = [('cuda:0', False), ('cuda:0', True)]
@@ -185,3 +187,13 @@ def test_explicit_padding_reconstructs_a_selected_patient():
     cfg["assets"]["lumen"]["variants"][0]["radius"] = .1
     with pytest.raises(ValueError, match="unknown keys"):
         load_case(cfg, loaders={**LOADERS, "centreline_tree": lumen}, systems=SYSTEMS)
+
+
+def test_translated_variants_share_first_variants_straight_rest_lengths():
+    scene = Scene("cpu", 2)
+    body = add_rod(scene, "rod", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 101, 0.0075, 1e-3,
+                   variants=[{"start": (0.0, 0.0, 0.0)}, {"start": (0.68, 0.0, 0.0)}])
+    straight = np.zeros((101, 3), np.float32)
+    straight[:, 0] = np.arange(101, dtype=np.float32) * 0.0075
+    expected = np.linalg.norm(np.diff(straight, axis=0), axis=1).astype(np.float32)
+    np.testing.assert_array_equal(body.rod.rest_len, np.repeat(expected[None], 2, axis=0))
