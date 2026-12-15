@@ -1,6 +1,6 @@
 # Validation
 
-Results, data and reproduction material for how well the simulator matches reality, how it compares with other simulators, and how fast it runs. Each study is a folder with a `REPORT.md` and, as needed, `figures/`, `repro/` and `raw/`. The front matter at the top of each `REPORT.md` gives its kind, domain, status and a one-line summary.
+These studies measure accuracy against reference values, agreement with other simulators, repeatability across runs and computational performance. Each study is a folder with a `REPORT.md` and, as needed, `figures/`, `repro/` and `raw/`. The front matter at the top of each `REPORT.md` gives its kind, domain, status and a one-line summary.
 
 To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 
@@ -8,6 +8,7 @@ To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 | --- | --- |
 | [accuracy](accuracy/) | Does the simulator match ground truth (measurements, CT, analytic values)? |
 | [parity](parity/) | Does the simulator agree with another simulator on the same inputs? |
+| [repeatability](repeatability/) | How consistent are repeated runs with the same inputs and settings? |
 | [performance](performance/) | How fast is it, and how does it scale? |
 
 ## Studies
@@ -17,9 +18,9 @@ To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
 | [endoluminal-catheter-guidewire](accuracy/endoluminal-catheter-guidewire/REPORT.md) | accuracy | endoluminal | Catheter and guidewire centrelines in the Elastrat phantom against CT; per-instrument RMS and tip error. Figures in `figures/`. |
 | [endoluminal-rod-mechanics](accuracy/endoluminal-rod-mechanics/REPORT.md) | accuracy | endoluminal | Catheter shaft extension, bending and twist compared with beam theory. Maximum response error was below 0.18% across 18 small-load configurations. |
 | [endoluminal-guidewire-bending](parity/endoluminal-guidewire-bending/REPORT.md) | parity | endoluminal | Three-point bend force of 15 shafts in i4h, SOFA and Newton VBD; i4h within 0.42% of SOFA. Data in the [catheter and guidewire study](accuracy/endoluminal-catheter-guidewire/repro/). |
-| [endoluminal-repeatability](parity/endoluminal-repeatability/REPORT.md) | parity | endoluminal | Twenty independent vessel runs; variation in regional peak displacement and sampled node positions, scoped to GPU and execution mode. |
 | [coupled-probe-xpbd](parity/coupled-probe-xpbd/REPORT.md) | parity | coupling | Loaded XPBD probe timestep refinement with an unchanged 5% bound and a tissue/contact iteration study. |
 | [surgical-liver-softbody](parity/surgical-liver-softbody/REPORT.md) | parity | surgical | Calibrate default PBD distance/volume gains against separate Newton VBD, FEBio and SOFA references at a fixed mesh and solver schedule. |
+| [endoluminal-repeatability](repeatability/endoluminal-repeatability/REPORT.md) | repeatability | endoluminal | Regional peak vessel displacement and sampled node positions across 10 runs with CUDA graphs and 10 with eager execution. |
 | [sofa-scaling](performance/sofa-scaling/REPORT.md) | performance | endoluminal, surgical | i4h against SOFA throughput and frame rate versus parallel environments, aorta and gallbladder tissue. Charts in `figures/`. |
 
 ## Elsewhere

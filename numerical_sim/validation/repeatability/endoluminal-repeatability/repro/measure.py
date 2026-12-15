@@ -4,7 +4,7 @@
 """NVBug 7048561: independent-process variation of regional peak displacement.
 
 From numerical_sim/:
-uv run python validation/parity/endoluminal-repeatability/repro/measure.py --output /path/to/evidence
+uv run python validation/repeatability/endoluminal-repeatability/repro/measure.py --output /path/to/evidence
 Every trial is a separate process. No acceptance threshold is inferred or changed.
 """
 

@@ -1,5 +1,5 @@
 ---
-kind: parity
+kind: repeatability
 domain: endoluminal
 status: measured; acceptance criterion approved 2026-12-09
 summary: Twenty independent 600-step runs on RTX PRO 6000 Blackwell; regional peak-displacement spread reaches 4.65e-4 scene units, while sampled node positions differ by up to 8.05e-3.
@@ -127,9 +127,10 @@ lockfile, and per-trial package origins are in the
 that the hashed sources, assets and generated case were unchanged throughout.
 The exact measurement script used in the campaign is preserved as
 [measured-source.txt](raw/2026-12-09/measured-source.txt); its hash matches the
-measurement-script entry in the manifest. The submitted script has subsequent
-lint-only formatting changes. The analysis adds the approved acceptance check;
-no physics inputs or measured trial arrays were changed.
+measurement-script entry in the manifest. The archive retains the paths used during
+the original runs. The current measurement script includes formatting changes
+and an updated example command. The analysis adds the approved acceptance check.
+The physics inputs and measured trial arrays are unchanged.
 
 ## Reproduce and inspect
 
@@ -137,9 +138,9 @@ From `numerical_sim/`, using the pinned environment:
 
 ```bash
 uv sync --locked --group dev
-uv run python validation/parity/endoluminal-repeatability/repro/measure.py \
+uv run python validation/repeatability/endoluminal-repeatability/repro/measure.py \
   --output .tmp_tests/7048561-new-run --trials 10
-uv run python validation/parity/endoluminal-repeatability/repro/analyze.py \
+uv run python validation/repeatability/endoluminal-repeatability/repro/analyze.py \
   .tmp_tests/7048561-new-run --output .tmp_tests/7048561-new-run/readback.json
 ```
 
