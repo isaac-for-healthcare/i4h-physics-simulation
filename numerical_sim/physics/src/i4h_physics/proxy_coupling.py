@@ -266,7 +266,7 @@ def follow_proxies(
     body_qd: wp.array(dtype=wp.spatial_vector),
     body_com: wp.array(dtype=wp.vec3),
     body: wp.array2d(dtype=wp.int32),
-    offset: wp.array(dtype=wp.transform),
+    offset: wp.array2d(dtype=wp.transform),
     target: wp.array(dtype=wp.int32),
     env_xform: wp.array(dtype=wp.transform),
     integrate: wp.int32,
@@ -287,7 +287,7 @@ def follow_proxies(
         q = wp.transform(com - wp.quat_rotate(r1, body_com[b]), r1)
     out_q[b] = q
     out_qd[b] = qd
-    mount_pose[env, target[m]] = wp.transform_inverse(env_xform[env]) * (q * offset[m])
+    mount_pose[env, target[m]] = wp.transform_inverse(env_xform[env]) * (q * offset[env, m])
 
 
 @wp.kernel

@@ -308,7 +308,7 @@ class CoupledSolver(SolverBase):
 def drive_mounts(
     body_q: wp.array(dtype=wp.transform),
     body: wp.array2d(dtype=wp.int32),
-    offset: wp.array(dtype=wp.transform),
+    offset: wp.array2d(dtype=wp.transform),
     target: wp.array(dtype=wp.int32),
     env_xform: wp.array(dtype=wp.transform),
     world_mask: wp.array(dtype=wp.bool),
@@ -317,7 +317,7 @@ def drive_mounts(
     env, m = wp.tid()
     if world_mask and not world_mask[env]:
         return
-    mount_pose[env, target[m]] = wp.transform_inverse(env_xform[env]) * (body_q[body[env, m]] * offset[m])
+    mount_pose[env, target[m]] = wp.transform_inverse(env_xform[env]) * (body_q[body[env, m]] * offset[env, m])
 
 
 @wp.kernel

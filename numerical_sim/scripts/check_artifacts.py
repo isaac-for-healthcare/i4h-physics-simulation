@@ -23,6 +23,8 @@ for name in packages:
                 files = [(i.name, i.size) for i in archive.getmembers() if i.isfile()]
             source_roots = {path.split("/src/", 1)[1].split("/")[0] for path, _ in files if "/src/" in path}
             assert source_roots <= {package, f"{package}.egg-info"}, (artifact, source_roots)
+        if name == "endoluminal":
+            assert any(path.endswith("i4h_endoluminal/navigation_capabilities.json") for path, _ in files), artifact
         for path, size in files:
             assert "i4h_sim/" not in path and "numerical_sim/data/" not in path, (artifact, path)
             if "/data/" in path:

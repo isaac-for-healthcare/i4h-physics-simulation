@@ -114,6 +114,23 @@ def runtime(a, m, captured=False, state=None, control=None):
                            state=state, control=control, step=advance)
 
 
+def test_per_world_mount_offsets_preserve_each_authored_introducer():
+    offsets = [((.01 * (e + 1), .02, -.03), (0., 0., 0., 1.)) for e in range(3)]
+    a, _, model = authored(mounts={'a': {'body': 'holder', 'offset': {'per_env': offsets}}}, two_way=False)
+    run = runtime(a, model)
+    run.mounts.drive(run.state)
+    group = run.mounts.groups[0]
+    slot = int(group.target.numpy()[0])
+    np.testing.assert_allclose(group.control.mount_pose.numpy()[:, slot],
+                               np.array([(*p, *q) for p, q in offsets]), atol=1e-6)
+    peer = group.control.mount_pose.numpy().copy()
+    run.state.body_q.fill_(wp.transform((3., 4., 5.), wp.quat_identity()))
+    run.mounts.drive(run.state, wp.array([False, True, False], dtype=bool, device='cpu'))
+    np.testing.assert_array_equal(group.control.mount_pose.numpy()[[0, 2]], peer[[0, 2]])
+    with pytest.raises(ValueError, match='one transform per environment'):
+        authored(mounts={'a': {'body': 'holder', 'offset': {'per_env': offsets[:1]}}})
+
+
 @pytest.mark.parametrize("device,captured", MODES)
 @pytest.mark.parametrize("two_way", [False, True])
 def test_defaults_declarations_aliases_and_unchanged_binding(device, captured, two_way, monkeypatch):

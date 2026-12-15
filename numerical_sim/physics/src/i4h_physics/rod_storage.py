@@ -155,10 +155,23 @@ class Record:
         return f
 
     def live(self, key, value):
-        value = np.asarray(value, np.float32)
-        self.settings[key] = value.shape, value.tobytes()
-        data = np.broadcast_to(value, (self.scene_ref().envs,) + value.shape).copy()
-        self.add(key, Owner.MODEL, wp.float32, data, runtime=True, width=value.size if value.ndim else 1, group="world")
+        data = live_rows(self.scene_ref(), value)
+        self.settings[key] = data.shape, data.tobytes()
+        self.add(key, Owner.MODEL, wp.float32, data, runtime=True,
+                 width=int(np.prod(data.shape[1:])) if data.ndim > 1 else 1, group="world")
+
+
+def live_rows(scene, value):
+    """Keep shared scalar/vector inputs; explicitly tagged rows author one value per environment."""
+    if isinstance(value, dict):
+        if set(value) != {'per_env'}:
+            raise ValueError("live values accept only the per_env mapping")
+        data = np.asarray(value['per_env'], np.float32)
+        if data.ndim < 1 or len(data) != scene.envs or not np.isfinite(data).all():
+            raise ValueError("per_env values must have one finite row per environment")
+        return data.copy()
+    value = np.asarray(value, np.float32)
+    return np.broadcast_to(value, (scene.envs,) + value.shape).copy()
 
 
 def alias(scene, owner, name, value):
@@ -174,7 +187,7 @@ def bind_record(system, record):
     scene = system.scene
     scene.storage.check()
     for key, expected in record.settings.items():
-        value = np.asarray(getattr(system, key), np.float32)
+        value = live_rows(scene, getattr(system, key))
         if (value.shape, value.tobytes()) != expected:
             raise ValueError(f"{system.id}.{key}: declaration settings changed; reconstruct the model")
     fields = SimpleNamespace()
@@ -348,7 +361,7 @@ def initialize_inertia(model, *, scene_ref, record):
     )
     fields = model_fields(model, record)
     fields.inertia_local.assign(
-        cylinder_inv_inertia(proxy, body, model_fields(model, record.shared).rest_len.numpy()[0], record.inner_radius).reshape(-1, 3)
+        cylinder_inv_inertia(proxy, body, model_fields(model, record.shared).rest_len.numpy()[body.variant_of_env], record.inner_radius).reshape(-1, 3)
     )
 
 
@@ -492,7 +505,7 @@ def bind_material(system, backend):
         system.edge,
         {key: getattr(system, "region_" + key) for key in r.defaults},
         r.defaults,
-        body.rod.rest_len[0] if backend == "direct" else None,
+        body.rod.rest_len if backend == "direct" else None,
         body.rod.rest_darboux if backend == "direct" else None,
         body.variant_of_env,
     )

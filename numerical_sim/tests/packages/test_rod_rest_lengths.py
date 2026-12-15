@@ -31,3 +31,16 @@ def test_explicit_rest_lengths_remain_shared_across_translated_variants():
     body = add_rod(Scene("cpu", 2), "rod", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 101, 0.0075, 1e-3,
                    rest_lengths=expected, variants=[{}, {"start": (0.68, 0.0, 0.0)}])
     np.testing.assert_array_equal(body.rod.rest_len, np.repeat(expected[None], 2, axis=0))
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_translated_variants_share_default_material_with_independent_overrides(explicit):
+    overrides = [{}, {"start": (0.68, 0.0, 0.0)}]
+    if explicit:
+        overrides.append({"rest_lengths": [0.004] * 191, "mass": 0.003})
+    body = add_rod(Scene("cpu", len(overrides)), "rod", (-0.0175, 0, 0), (1, 0, 0),
+                   192, 0.0025, 1e-3, mass=0.002, variants=overrides)
+    np.testing.assert_array_equal(body.rod.rest_len[0], body.rod.rest_len[1])
+    if explicit:
+        np.testing.assert_array_equal(body.rod.rest_len[2], np.full(191, 0.004, np.float32))
+        np.testing.assert_allclose(body.rest.inv_mass[2, 1:], 1 / 0.003)
