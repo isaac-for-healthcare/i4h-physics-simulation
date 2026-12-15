@@ -135,11 +135,14 @@ def test_padded_topology_and_colors():
             assert len(nodes) == len(set(nodes.tolist()))  # a color never shares a node
 
 
-def test_translated_variants_share_placement_independent_rest_lengths():
+def test_translated_variants_share_first_variants_straight_rest_lengths():
     scene = Scene("cpu", 2)
     body = add_rod(scene, "rod", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 101, 0.0075, 1e-3,
                    variants=[{"start": (0.0, 0.0, 0.0)}, {"start": (0.68, 0.0, 0.0)}])
-    np.testing.assert_array_equal(body.rod.rest_len, np.full((2, 100), 0.0075, np.float32))
+    straight = np.zeros((101, 3), np.float32)
+    straight[:, 0] = np.arange(101, dtype=np.float32) * 0.0075
+    expected = np.linalg.norm(np.diff(straight, axis=0), axis=1).astype(np.float32)
+    np.testing.assert_array_equal(body.rod.rest_len, np.repeat(expected[None], 2, axis=0))
 
 
 def test_variant_validation():
