@@ -7,11 +7,13 @@
 For NVBug 7198269, a rerun reproduces a published table when **every reported
 output rounds to the same value at the table's displayed decimal precision**.
 This is a reporting criterion, not a measured repeatability bound, a numerical
-accuracy tolerance, or a full-trace equivalence claim.
+accuracy tolerance, or a full-trace equivalence claim. One output is compared
+differently: a regenerated Newton VBD force, described under
+[Regenerated Newton VBD forces](#regenerated-newton-vbd-forces).
 
 | Reported output | Decimal places | Reporting increment | Half increment |
 | --- | ---: | ---: | ---: |
-| Shaft force, N (all three solvers) | 3 | 0.001 N | 0.0005 N |
+| Shaft force, N (i4h, SOFA and the archived Newton VBD curves) | 3 | 0.001 N | 0.0005 N |
 | Elastrat centreline RMS and tip error, mm | 2 | 0.01 mm | 0.005 mm |
 
 Round to nearest with ties to even. For an unambiguous decimal comparison, use
@@ -30,17 +32,20 @@ Apply the criterion as follows:
    Displacement and other input columns are prescribed settings, not outputs
    to vary within a rounding bin.
 2. For shaft forces, use the coupled fixture's `force_N` in `comparison.csv` for
-   i4h. Interpolate the archived or regenerated SOFA and VBD displacement/force
-   curves at the same reporting displacement, as `rod_coupled_gpu/sweep.py` does.
-   Compare each of the six published rows and all three solver force columns.
+   i4h. Interpolate the archived or regenerated SOFA displacement/force curves
+   and the archived Newton VBD curves at the same reporting displacement, as
+   `rod_coupled_gpu/sweep.py` does. Compare each of the six published rows and
+   all three solver force columns. Compare regenerated Newton VBD curves as
+   described under [Regenerated Newton VBD forces](#regenerated-newton-vbd-forces).
 3. For the Elastrat table, use `rms_mm` at scan suffixes 1, 2 and 3, and
    `tip_error_mm` at suffix 3. Use `guidewires_profiled/results.csv` for the six
    guidewires and `catheters/results.csv` for the three catheters. All 27 scan
    rows must be present, finite and have `matched=True`. A complete `all`
    campaign additionally includes the 18 uniform-guidewire rows (45 total).
 4. Report pass only when every required output cell matches. Report missing,
-   nonfinite, unmatched or differently rounded values as failures; do not
-   replace the baseline or change the precision to make a rerun pass.
+   nonfinite, unmatched or differently rounded values as failures, and a
+   regenerated Newton VBD force outside its tolerance; do not replace the
+   baseline or change the precision or the tolerance to make a rerun pass.
 
 The reported solver-to-solver percentage differences and CT errors describe
 the archived campaign; they are not rerun acceptance thresholds. Historical
@@ -50,6 +55,30 @@ A table match alone does not qualify changed inputs, cross-device full traces,
 mesh containment, or physical accuracy. The runners currently produce data;
 this section defines the review criterion and does not add an automatic gate.
 Preserve the committed baseline before rerunning commands that overwrite it.
+
+### Regenerated Newton VBD forces
+
+For NVBug 7241844: the report's Newton VBD column comes from the archive
+`rod_coupled_gpu/reference_curves.npz`, and the archive stays the source of the
+published values. Native Newton VBD runs on the GPU, and a rerun of the
+[Newton VBD commands](#newton-vbd-and-xpbd) does not give the same forces on
+every platform. A platform repeats its own forces on every rerun, but
+platforms differ from each other by enough to change a force's third decimal.
+
+A regenerated Newton VBD force must be within **0.5%** of the archived Newton VBD
+force of the same shaft at the same reporting displacement:
+`abs(regenerated / archived - 1) <= 0.005`. It is not required to round to the
+published value. Interpolate both curves at the reporting displacement, as for
+the other columns, and do not round before comparing.
+
+The six archived Newton VBD table values were reproduced exactly on Linux x86_64
+with an NVIDIA RTX PRO 5000 Blackwell GPU. On the other platforms tried (Linux
+x86_64 with A40, L40, L40S and RTX 6000 Ada GPUs, and Linux aarch64 with GB300
+and GB10), regenerated forces differed from the archive by up to 0.16% over the
+15 shafts, so the tolerance is about three times the largest difference seen.
+It bounds platform differences of the same commands and inputs. It is not a
+solver accuracy claim, and it does not apply to SOFA or i4h, whose forces
+reproduce at the table's three decimals.
 
 ## Environment and quick check
 
@@ -119,7 +148,9 @@ On aarch64, use the committed SOFA results in place of the x86_64-only commands:
 
 The [published-table reproduction criterion](#published-table-reproduction-criterion)
 accepts the archived SOFA and VBD curves for the shaft table, so the table can
-be checked on aarch64. Only regenerating the SOFA traces needs x86_64.
+be checked on aarch64. Only regenerating the SOFA traces needs x86_64. Newton
+VBD curves regenerated on either architecture are compared with the archive
+within the [stated tolerance](#regenerated-newton-vbd-forces).
 
 ### Newton VBD and XPBD
 
