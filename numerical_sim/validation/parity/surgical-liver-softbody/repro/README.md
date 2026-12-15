@@ -91,6 +91,50 @@ across all three references and all applicable states.
 uv run --no-project --with matplotlib python validation/parity/surgical-liver-softbody/repro/scripts/plot_results.py
 ```
 
+### Gravity comparisons
+
+The [comparison script](scripts/compare_gravity.py) regenerates the
+[gravity tables](../raw/gravity-comparisons.csv) and [map](../figures/gravity-comparison.png)
+from saved positions without running a solver.
+
+```bash
+study=validation/parity/surgical-liver-softbody/repro
+uv run --no-project --with matplotlib python "$study/scripts/compare_gravity.py" --output /tmp/liver-gravity
+```
+
+The `pair` rows compare the final `x` arrays in `test_0.npz`. Each i4h
+comparison uses the fit for that reference. The other pairs compare the
+archived reference positions directly. The `schedule` rows compare four
+[gravity-only VBD runs](../raw/gravity-vbd.npz) with archived FEBio. Each
+prefix, such as `s8_i40_`, identifies the substeps and iterations for the
+saved rest and final surface coordinates in metres, settling residuals
+and original YAML configuration.
+
+The map uses the i4h run paired with FEBio, the 8 × 8 VBD run and the
+archived 20 × 40 VBD reference. With a common rest height and gravity
+along −y, the extra downward movement is the final FEBio y coordinate
+minus the other solver’s final y coordinate. Each face shows the mean
+across its three vertices. The regional means include all free markers
+on either side of the rest mesh (972 at x < 0 and 623 at x > 0), including
+those hidden from view.
+
+To repeat the four runs, use Newton 1.6.1 and Warp 1.17.0 with NumPy,
+PyYAML and CUDA. The [Newton driver](scripts/newton_run.py) writes to
+separate folders under `repro/results/`. Use fresh output folders to
+preserve previous runs.
+
+```bash
+study=validation/parity/surgical-liver-softbody/repro
+for substeps in 8 20; do
+  for iterations in 8 40; do
+    python "$study/scripts/newton_run.py" vbd --tests 0 \
+      --substeps "$substeps" --iterations "$iterations" --tag "gravity-$substeps-$iterations"
+  done
+done
+uv run --no-project --with matplotlib python "$study/scripts/compare_gravity.py" \
+  --runs "$study/results" --output /tmp/liver-gravity-rerun
+```
+
 ### Newton rest coordinates
 
 The [Newton driver](scripts/newton_run.py) spaces liver copies 0.5 m apart

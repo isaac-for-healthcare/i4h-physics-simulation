@@ -14,6 +14,10 @@ square (RMS) position error averaged **3.851 mm against Newton VBD** and
 single marker was **10.783 mm**. All three comparisons showed the largest
 RMS error on patch 6, a load we held out of calibration.
 
+The solvers already differed [under gravity alone](#deformation-under-gravity).
+Against FEBio, the RMS position error was **3.764 mm for i4h PBD** and
+**0.123 mm for Newton VBD** at their respective benchmark settings.
+
 ## Experimental setup
 
 We fixed part of the liver in place and let the rest settle under gravity.
@@ -81,8 +85,8 @@ All three fits selected the default gains in the
 [i4h liver case](../../../surgical/src/i4h_surgical/cases/liver_h12.yaml).
 The [calibration script](repro/scripts/calibrate_pbd.py) ranks settled fits
 by the sum of their mean relative RMS errors in position and incremental
-displacement.
-The historical regression limits play no part in selecting the gains.
+displacement. The historical regression limits play no part in selecting
+the gains.
 
 ## Parity results
 
@@ -121,6 +125,78 @@ displacement.
 Bold numbers mark the largest error in each row. Gravity alone has no
 incremental displacement. The [per-state results](raw/liver-parity-by-state.csv)
 retain full precision.
+
+## Deformation under gravity
+
+### Direct solver comparison
+
+Before moving a patch, we compared the settled 3D positions of all 1,986
+surface markers for every pair of solvers. The table uses the original
+benchmark runs, with 8 substeps and 8 iterations per substep for i4h PBD
+and 20 substeps and 40 iterations per substep for Newton VBD.
+
+| Solver pair | RMS difference (mm) | Largest marker difference (mm) |
+| --- | ---: | ---: |
+| i4h PBD vs Newton VBD | 3.768 | 9.235 |
+| i4h PBD vs FEBio | 3.764 | 9.084 |
+| i4h PBD vs SOFA | 3.765 | 9.084 |
+| Newton VBD vs FEBio | 0.123 | 0.655 |
+| Newton VBD vs SOFA | 0.123 | 0.655 |
+| FEBio vs SOFA | 0.00012 | 0.00132 |
+
+FEBio and SOFA predicted nearly identical shapes. We therefore used FEBio
+as the common reference for the following comparisons.
+
+### Effect of VBD substeps and iterations
+
+We ran Newton VBD 1.6.1 under gravity alone at 60 Hz, varying the number of
+substeps per frame and iterations per substep. We kept the mesh, material
+inputs, fixed nodes and gravity unchanged. The i4h row gives the original
+result for comparison.
+
+| Solver | Substeps per frame | Iterations per substep | RMS difference from FEBio (mm) |
+| --- | ---: | ---: | ---: |
+| i4h PBD | 8 | 8 | 3.764 |
+| Newton VBD | 8 | 8 | 2.070 |
+| Newton VBD | 8 | 40 | 0.179 |
+| Newton VBD | 20 | 8 | 0.190 |
+| Newton VBD | 20 | 40 | 0.123 |
+
+At 8 × 8, Newton VBD’s RMS difference from FEBio was **45% smaller** than
+i4h PBD’s. Increasing either VBD setting alone reduced the difference to
+below 0.2 mm. Matching the counts does not ensure equal computational cost.
+The [full-precision results](raw/gravity-comparisons.csv) distinguish the
+archived 20 × 40 reference from the separate 20 × 40 run in this table.
+
+### Where the liver sagged
+
+![Compared with FEBio, i4h sags more on the left and less on the right. Newton VBD at 20 × 40 closely matches FEBio on both sides.](figures/gravity-comparison.png)
+
+**Figure 4.** Colour shows the difference in **vertical movement** from
+FEBio on the original mesh. Orange indicates more downward movement and
+blue indicates less. The numbers average the free surface markers on
+each side of the dashed line at x = 0. The tables above use distances
+in all three dimensions.
+
+In this view, i4h sagged **2.43 mm more** than FEBio on the left and
+**1.73 mm less** on the right. Newton VBD at 8 × 8 sagged more on both
+sides. At 20 × 40, its mean vertical difference was under 0.1 mm on
+each side.
+
+### What might explain the difference?
+
+The [i4h PBD solver](../../../physics/src/i4h_physics/systems/mechanics/tet.py)
+repeatedly corrects edge lengths and tetrahedral volumes. The
+[Newton VBD driver](repro/scripts/newton_run.py) derives its elastic
+parameters from the same Young’s modulus and Poisson’s ratio used by
+[FEBio](repro/scripts/febio_run.py) and [SOFA](repro/scripts/sofa_run.py).
+
+**Hypothesis.** A single pair of PBD gains may make some regions of this
+mesh effectively too stiff and others too compliant relative to the
+neo-Hookean models. The opposite directions of the sag differences are
+consistent with this explanation. The VBD runs show that solver settings
+also affect agreement. These comparisons cannot isolate how much of the
+remaining difference comes from the material model or the numerical method.
 
 ## Historical regression limits
 
