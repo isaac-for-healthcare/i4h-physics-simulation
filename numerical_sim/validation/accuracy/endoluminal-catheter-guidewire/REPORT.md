@@ -7,16 +7,73 @@ summary: Simulated catheter and guidewire centrelines and tip positions compared
 
 # Catheter and guidewire validation
 
-We compared simulated centrelines and tip positions with CT scans of six
-guidewires and three catheters at three insertion depths in the Elastrat phantom.
-For the comparison of bending forces across solvers, see the
-[shaft bending parity report](../../parity/endoluminal-guidewire-bending/REPORT.md).
+## Experimental setup
 
-## Shape inside the Elastrat phantom
+This experiment evaluates how accurately the i4h physics simulator predicts
+the shape and tip position of catheters and guidewires during insertion into
+a vascular phantom.
 
-We inserted each virtual instrument into the registered silicone phantom under frictionless contact, using a common 25 mm/s feed without steering. For each scan, we matched the length beyond its entry plane within 0.27 mm. We kept the registration fixed and used no CT coordinates to steer the rod or fit its stiffness. The three depths correspond to the iliac bifurcation, aortic bifurcation and left renal artery origin. The public sync replay reproduced all 45 archived comparisons using the original open phantom mesh.
+### Physical experiment
 
-The six guidewires use measured stiffness profiles along the shaft. Cook Straight has an independent bench force curve giving an apparent EI of **246.65 N·mm²**. The other wires scale from this value under a common effective-section assumption. Guidewire contact diameter was set to 0.889 mm throughout. The curved tips use approximate unloaded geometry and a common assumed roll. The three catheter models use uniform shaft stiffness. Cordis has no matching CT scan.
+Researchers at Imperial College London used a physical silicone vascular
+phantom manufactured by Elastrat (Geneva, Switzerland). The phantom reproduces
+the geometry of the abdominal aorta and its arterial branches.
+
+The researchers inserted six commercial guidewires and three commercial
+catheters individually into the phantom. They imaged each instrument using
+computed tomography (CT) at three insertion depths. The tip positions
+corresponded to the following anatomical landmarks.
+
+1. Iliac bifurcation
+2. Aortic bifurcation
+3. Left renal artery origin
+
+The CT scans provided the three-dimensional centreline and tip position of
+each instrument at each depth, giving [27 experimental reference configurations](repro/elastrat/phantom/references/).
+[Korzeniowski et al. (2014)](https://doi.org/10.1007/978-3-319-12057-7_13)
+describe the phantom and scanning protocol in *Simulation of Catheters and
+Guidewires for Cardiovascular Interventions Using an Inextensible Cosserat Rod*,
+ISBMS 2014, pp. 112–121.
+
+### Simulation experiment
+
+We used a [digital reconstruction of the phantom](repro/elastrat/phantom/phantom.usdc)
+derived from the CT scans. We modelled each instrument as an elastic rod in
+i4h using experimental measurements and documented instrument dimensions.
+
+We inserted each virtual instrument through the corresponding phantom inlet
+and kept the alignment between the mesh and CT scans fixed. We used the CT
+centrelines to match insertion lengths and assess accuracy. We did not use
+them to steer the instruments or fit their stiffness.
+
+### Accuracy assessment
+
+We used two three-dimensional measurements to compare each simulated
+configuration with its CT reference.
+
+- **Centreline RMS error (mm)** is the root mean square of the distances from
+  each simulated node beyond the entry plane to its nearest measured CT sample.
+- **Tip position error (mm)** is the Euclidean distance between the simulated
+  and measured instrument tips.
+
+## Simulation parameters and results
+
+We advanced each instrument at 25 mm/s without steering and assumed
+frictionless contact with the phantom wall. In all 27 comparisons summarised
+in the table, the simulated length beyond the entry plane matched the
+measured length to within 0.27 mm.
+
+The six guidewires used measured stiffness profiles along the shaft. An
+independent bench force curve for Cook Straight gave an apparent bending
+rigidity (EI) of **246.65 N·mm²**. We scaled the other wires' rigidities from
+this value assuming a common effective cross-section. We used a contact
+diameter of 0.889 mm for all guidewires and approximated the unloaded shape
+of each curved tip with a common initial roll angle.
+
+The three catheter models used uniform shaft stiffness. We excluded Cordis
+from the CT comparison because it had no matching scan. The separate
+[shaft bending parity report](../../parity/endoluminal-guidewire-bending/REPORT.md)
+compares bending forces across solvers.
 
 ![Deepest CT insertion for Cook Straight, Bentson and Cook Beacon. Measured and simulated centrelines are overlaid on the registered phantom silhouette.](figures/phantom-insertion.png)
 
@@ -34,11 +91,23 @@ The six guidewires use measured stiffness profiles along the shaft. Cook Straigh
 | Terumo Straight 5 Fr | 2.05 | 2.16 | 6.13 | 11.59 |
 | Cook Beacon 5 Fr | 1.77 | 2.66 | 2.53 | 5.13 |
 
-**Centreline RMS** is the root mean square distance from each inserted simulated node to its nearest measured CT sample. **Tip error** is the direct distance between the simulated and scanned tips. Bentson illustrates the distinction: its deepest shaft RMS was 5.21 mm while its tip missed by 32.77 mm.
+Using a measured stiffness profile improved tip accuracy for some guidewires
+and reduced it for others. With uniform stiffness, Amplatz Super Stiff escaped
+the lumen at depths 2 and 3 and its deepest tip missed by 82.14 mm. With its
+measured profile, the deepest tip error fell to 11.07 mm. Bentson’s deepest
+tip error rose from 8.30 to 32.77 mm, even though the centreline RMS error
+with the measured profile was only 5.21 mm.
 
-The guidewire stiffness profile changed the outcome in both directions. With a uniform shaft, Amplatz Super Stiff escaped the lumen at depths 2 and 3 and its deepest tip missed by 82.14 mm. With its measured profile, the deepest tip error fell to 11.07 mm. Bentson’s deepest tip error rose from 8.30 to 32.77 mm. The surface check found all sampled simulated points inside the lumen in the 18 saved profiled-guidewire configurations and nine saved catheter configurations. This check covers the sampled frames in the reconstructed mesh.
+The surface check found all sampled simulated points inside the reconstructed
+lumen in the 18 saved profiled-guidewire configurations and nine saved catheter
+configurations. This check covers only the sampled frames.
 
 ## Reproduce the CT comparison
+
+The public sync replay reproduced all 45 archived comparisons using the
+original open phantom mesh. In addition to the comparisons in the table,
+the replay included 18 comparisons using uniform guidewire stiffness with
+the same guidewire scans.
 
 See the [environment setup](repro/README.md#environment-and-quick-check),
 [Elastrat run commands and results](repro/README.md#elastrat-phantom) and
@@ -48,7 +117,3 @@ To reproduce the table, each centreline RMS and tip error must round to the
 published value in millimetres at two decimal places. This
 [reporting criterion](repro/README.md#published-table-reproduction-criterion)
 does not set a physical accuracy tolerance or require byte-identical traces.
-
-Korzeniowski et al. describe the phantom and scan protocol in *Simulation of
-Catheters and Guidewires for Cardiovascular Interventions Using an Inextensible
-Cosserat Rod*, ISBMS 2014, pp. 112–121.
