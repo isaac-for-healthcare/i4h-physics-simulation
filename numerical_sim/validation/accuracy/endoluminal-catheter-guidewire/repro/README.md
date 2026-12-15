@@ -42,11 +42,14 @@ Apply the criterion as follows:
    `rod_coupled_gpu/sweep.py` does. Compare each of the six published rows and
    all three solver force columns. Compare regenerated Newton VBD curves as
    described under [Regenerated Newton VBD forces](#regenerated-newton-vbd-forces).
-3. For the Elastrat table, use `rms_mm` at scan suffixes 1, 2 and 3, and
-   `tip_error_mm` at suffix 3. Use `guidewires_profiled/results.csv` for the six
-   guidewires and `catheters/results.csv` for the three catheters. All 27 scan
-   rows must be present, finite and have `matched=True`. A complete `all`
-   campaign additionally includes the 18 uniform-guidewire rows (45 total).
+3. For the Elastrat [centreline RMS](../REPORT.md#centreline-rms-error) and
+   [tip position](../REPORT.md#tip-position-error) tables, compare both
+   `rms_mm` and `tip_error_mm` at all three scan suffixes (1, 2 and 3).
+   Use the [profiled guidewire results](elastrat/guidewires_profiled/results.csv)
+   for the six guidewires and the [catheter results](elastrat/catheters/results.csv)
+   for the three catheters. All 27 rows must be present, finite and have
+   `matched=True`. Check all 54 values at two decimal places in millimetres.
+   A complete `all` campaign also includes 18 uniform-guidewire rows (45 total).
 4. Report pass only when every required output cell matches. Report missing,
    nonfinite, unmatched or differently rounded values as failures, and a
    regenerated Newton VBD force outside its tolerance; do not replace the

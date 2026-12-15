@@ -95,33 +95,53 @@ matched the measured insertion length to within 0.27 mm.
 Across all 27 experimental configurations, the median centreline RMS error
 was **2.66 mm** and the median tip position error was **6.08 mm**.
 
-At the deepest insertion, corresponding to the left renal artery origin,
-tip position errors ranged from 1.75 mm for the Terumo Stiff Angled guidewire
-to 32.77 mm for the Bentson guidewire. A close match along much of the shaft
-can still leave the tip far from its measured position. For example, the
-Bentson guidewire had a centreline RMS error of 5.21 mm at this depth.
-
 ![Deepest CT insertion for Cook Straight, Bentson and Cook Beacon. Measured and simulated centrelines are overlaid on the registered phantom silhouette.](figures/phantom-insertion.png)
 
-*Projection onto the CT x–z plane at the deepest insertion. The circle marks the measured tip and the cross marks the simulated tip. The table reports three-dimensional errors.*
+*Projection onto the CT x–z plane at the deepest insertion. The circle marks
+the measured tip and the cross marks the simulated tip.*
 
-Each RMS column represents a different insertion depth, named for the
-anatomical landmark reached by the instrument tip in the CT scan. At each
-depth, we calculated the centreline RMS error over the **entire inserted
-length** of the instrument. The final column reports tip position error
-separately for the deepest insertion, at the left renal artery origin.
+Both tables report three-dimensional errors in millimetres. The three
+insertion depths correspond to the iliac bifurcation, aortic bifurcation
+and left renal artery origin in the CT scans.
 
-| Instrument | RMS at iliac insertion (mm) | RMS at aortic insertion (mm) | RMS at renal insertion (mm) | Tip error at renal insertion (mm) |
-| --- | ---: | ---: | ---: | ---: |
-| Cook Straight | 2.21 | 1.95 | 2.77 | 2.38 |
-| Cook Safe-T-J | 2.30 | 2.45 | 3.34 | 6.61 |
-| Cook Rosen | 2.70 | 1.66 | 2.35 | 6.54 |
-| Amplatz Super Stiff | 3.45 | 3.98 | 2.89 | 11.07 |
-| Bentson | 5.43 | 5.74 | 5.21 | 32.77 |
-| Terumo Stiff Angled | 3.48 | 2.92 | 2.34 | 1.75 |
-| Terumo Straight 4 Fr | 2.28 | 2.35 | 5.68 | 13.69 |
-| Terumo Straight 5 Fr | 2.05 | 2.16 | 6.13 | 11.59 |
-| Cook Beacon 5 Fr | 1.77 | 2.66 | 2.53 | 5.13 |
+#### Centreline RMS error
+
+At each depth, we calculated the RMS error over the **entire inserted length**
+of the instrument.
+
+| Instrument | Iliac insertion (mm) | Aortic insertion (mm) | Left renal insertion (mm) |
+| --- | ---: | ---: | ---: |
+| Cook Straight | 2.21 | 1.95 | 2.77 |
+| Cook Safe-T-J | 2.30 | 2.45 | 3.34 |
+| Cook Rosen | 2.70 | 1.66 | 2.35 |
+| Amplatz Super Stiff | 3.45 | 3.98 | 2.89 |
+| Bentson | 5.43 | 5.74 | 5.21 |
+| Terumo Stiff Angled | 3.48 | 2.92 | 2.34 |
+| Terumo Straight 4 Fr | 2.28 | 2.35 | 5.68 |
+| Terumo Straight 5 Fr | 2.05 | 2.16 | 6.13 |
+| Cook Beacon 5 Fr | 1.77 | 2.66 | 2.53 |
+
+#### Tip position error
+
+At each depth, we compared the simulated tip position with the tip position
+measured on CT.
+
+| Instrument | Iliac insertion (mm) | Aortic insertion (mm) | Left renal insertion (mm) |
+| --- | ---: | ---: | ---: |
+| Cook Straight | 3.34 | 3.92 | 2.38 |
+| Cook Safe-T-J | 5.06 | 1.37 | 6.61 |
+| Cook Rosen | 7.12 | 2.96 | 6.54 |
+| Amplatz Super Stiff | 11.06 | 9.70 | 11.07 |
+| Bentson | 17.04 | 21.83 | 32.77 |
+| Terumo Stiff Angled | 8.93 | 7.27 | 1.75 |
+| Terumo Straight 4 Fr | 2.47 | 0.84 | 13.69 |
+| Terumo Straight 5 Fr | 0.68 | 1.85 | 11.59 |
+| Cook Beacon 5 Fr | 4.13 | 6.08 | 5.13 |
+
+Tip error varied with insertion depth. From the iliac to the left renal
+insertion, it rose from 17.04 mm to 32.77 mm for Bentson and fell from
+8.93 mm to 1.75 mm for Terumo Stiff Angled. At the deepest insertion,
+Bentson had a centreline RMS error of 5.21 mm despite its 32.77 mm tip error.
 
 ### Sensitivity to guidewire stiffness
 
@@ -147,15 +167,15 @@ covered only the sampled frames.
 ## Reproduce the CT comparison
 
 The public sync replay reproduced all 45 archived comparisons using the
-original open phantom mesh. In addition to the comparisons in the table,
-the replay included 18 comparisons using uniform guidewire stiffness with
-the same guidewire scans.
+original open phantom mesh. The two tables cover the same 27 configurations.
+The replay also included 18 comparisons using uniform guidewire stiffness
+with the same guidewire scans.
 
 See the [environment setup](repro/README.md#environment-and-quick-check),
 [Elastrat run commands and results](repro/README.md#elastrat-phantom) and
 [experimental inputs](repro/README.md#experimental-inputs-and-provenance).
 
-To reproduce the table, each centreline RMS and tip error must round to the
-published value in millimetres at two decimal places. This
-[reporting criterion](repro/README.md#published-table-reproduction-criterion)
+To reproduce both tables, all 27 centreline RMS errors and all 27 tip position
+errors must round to the published values in millimetres at two decimal places.
+This [reporting criterion](repro/README.md#published-table-reproduction-criterion)
 does not set a physical accuracy tolerance or require byte-identical traces.
