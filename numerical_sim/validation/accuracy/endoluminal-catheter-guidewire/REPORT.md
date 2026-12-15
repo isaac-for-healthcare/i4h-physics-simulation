@@ -47,6 +47,13 @@ We used a [digital reconstruction of the phantom](repro/elastrat/phantom/phantom
 derived from the CT scans. We modelled each instrument as an elastic rod in
 i4h using experimental measurements and documented instrument dimensions.
 
+![Digital Elastrat mesh with the inlet at lower right and tip positions at the iliac bifurcation, aortic bifurcation and left renal artery origin.](figures/elastrat-digital-phantom.png)
+
+**Figure 2.** Digital reconstruction of the Elastrat vascular phantom used in
+the i4h simulation. Orange markers indicate the measured Cook Straight
+guidewire tip positions at the three experimental insertion depths. The
+phantom inlet is shown at the lower right.
+
 We inserted each virtual instrument through the corresponding phantom inlet
 and kept the alignment between the mesh and CT scans fixed. We used the CT
 centrelines to match insertion lengths and assess accuracy. We did not use
@@ -64,22 +71,35 @@ configuration with its CT reference.
 
 ## Simulation parameters and results
 
-We advanced each instrument at 25 mm/s without steering and assumed
-frictionless contact with the phantom wall. In all 27 comparisons summarised
-in the table, the simulated length beyond the entry plane matched the
-measured length to within 0.27 mm.
+### Simulation parameters
 
-The six guidewires used measured stiffness profiles along the shaft. An
-independent bench force curve for Cook Straight gave an apparent bending
-rigidity (EI) of **246.65 N·mm²**. We scaled the other wires' rigidities from
-this value assuming a common effective cross-section. We used a contact
-diameter of 0.889 mm for all guidewires and approximated the unloaded shape
-of each curved tip with a common initial roll angle.
+We advanced each instrument at a constant speed of 25 mm/s without active
+steering and assumed frictionless contact with the phantom wall. Across all
+27 experimental configurations, the simulated length beyond the entry plane
+matched the measured insertion length to within 0.27 mm.
 
-The three catheter models used uniform shaft stiffness. We excluded Cordis
-from the CT comparison because it had no matching scan. The separate
-[shaft bending parity report](../../parity/endoluminal-guidewire-bending/REPORT.md)
-compares bending forces across solvers.
+- **Guidewires.** We derived stiffness profiles along each shaft from
+  experimental flexural modulus measurements. An independent bending test
+  established a reference bending rigidity (EI) of **246.65 N·mm²** for the
+  Cook Straight guidewire. We scaled the other guidewires’ rigidities relative
+  to this value assuming a common effective cross-section. All guidewires
+  used a contact diameter of 0.889 mm. We approximated the unloaded geometry
+  of the curved tips and assumed a common initial roll angle.
+- **Catheters.** We modelled each catheter with uniform shaft stiffness
+  derived from its [measured flexural modulus and cross-sectional dimensions](repro/imperial/catheter_bending/inputs.csv).
+  Three catheters had matching CT scans. We excluded the Cordis catheter
+  because no corresponding scan was available.
+
+### Quantitative results
+
+Across all 27 experimental configurations, the median centreline RMS error
+was **2.66 mm** and the median tip position error was **6.08 mm**.
+
+At the deepest insertion, corresponding to the left renal artery origin,
+tip position errors ranged from 1.75 mm for the Terumo Stiff Angled guidewire
+to 32.77 mm for the Bentson guidewire. A close match along much of the shaft
+can still leave the tip far from its measured position. For example, the
+Bentson guidewire had a centreline RMS error of 5.21 mm at this depth.
 
 ![Deepest CT insertion for Cook Straight, Bentson and Cook Beacon. Measured and simulated centrelines are overlaid on the registered phantom silhouette.](figures/phantom-insertion.png)
 
@@ -97,16 +117,26 @@ compares bending forces across solvers.
 | Terumo Straight 5 Fr | 2.05 | 2.16 | 6.13 | 11.59 |
 | Cook Beacon 5 Fr | 1.77 | 2.66 | 2.53 | 5.13 |
 
-Using a measured stiffness profile improved tip accuracy for some guidewires
-and reduced it for others. With uniform stiffness, Amplatz Super Stiff escaped
-the lumen at depths 2 and 3 and its deepest tip missed by 82.14 mm. With its
-measured profile, the deepest tip error fell to 11.07 mm. Bentson’s deepest
-tip error rose from 8.30 to 32.77 mm, even though the centreline RMS error
-with the measured profile was only 5.21 mm.
+### Sensitivity to guidewire stiffness
 
-The surface check found all sampled simulated points inside the reconstructed
-lumen in the 18 saved profiled-guidewire configurations and nine saved catheter
-configurations. This check covers only the sampled frames.
+We compared the six guidewires modelled with measured stiffness profiles
+against additional simulations with uniform shaft stiffness at the same
+three insertion depths.
+
+With uniform stiffness, the Amplatz Super Stiff guidewire escaped the vessel
+lumen at the second and third insertion depths. Using its measured stiffness
+profile reduced the deepest tip position error from 82.14 mm to 11.07 mm.
+For the Bentson guidewire, the deepest tip position error increased from
+8.30 mm to 32.77 mm.
+
+Measured stiffness profiles therefore did not consistently improve tip
+accuracy across instruments. Further work could examine how material
+properties, unloaded tip geometry and contact assumptions affect these errors.
+
+A geometric containment check confirmed that all sampled instrument points
+lay inside the reconstructed lumen in the 18 saved configurations with
+profiled guidewires and the nine saved catheter configurations. This check
+covered only the sampled frames.
 
 ## Reproduce the CT comparison
 
