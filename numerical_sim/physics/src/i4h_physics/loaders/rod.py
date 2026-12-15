@@ -105,7 +105,8 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
     retain the straight rod's material even when startup placement is curved.
     ``variants`` lists per-variant overrides of ``start``, ``direction``, ``startup_positions``,
     ``startup_frames``, ``rest_curvature``, ``rest_lengths`` and per-node ``mass``; env ``e``
-    uses variant ``e % len(variants)``. Count and radius are shared."""
+    uses variant ``e % len(variants)``. Count and radius are shared. Default rest lengths
+    use variant 0's float32 straight placement, preserving the validated material."""
     P = int(count)
     if P < 3:
         raise ValueError(f"rod {name!r}: count must be at least 3, got {P}")
@@ -127,6 +128,11 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
     geometry = [_rod_variant(name, P, segment_length, **{**base, **{k: v for k, v in override.items() if k != "mass"}})
                 for override in variants]
     positions, frames, rest_len, rest_darboux = (np.stack([g[k] for g in geometry]) for k in range(4))
+    # Share the validated variant-0 default across translated copies. Explicit
+    # material overrides remain independent of startup placement.
+    for i, override in enumerate(variants):
+        if override.get("rest_lengths", rest_lengths) is None:
+            rest_len[i] = geometry[0][5]
     inv_mass = np.repeat((1.0 / masses).astype(np.float32)[:, None], P, axis=1)
     inv_mass_q = np.ones(P, np.float32)
     if lock_root:
@@ -157,7 +163,7 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
 
 def _rod_variant(name, P, segment_length, *, rest_lengths, start, direction, startup_positions, startup_frames,
                  rest_curvature):
-    """``(positions, frames, rest_len, rest_darboux, direction)`` of one variant, validated."""
+    """``(positions, frames, rest_len, rest_darboux, direction, default_rest_len)`` of one variant, validated."""
     start = np.asarray(start, np.float32).reshape(3)
     direction = np.asarray(direction, np.float64).reshape(3)
     norm = float(np.linalg.norm(direction))
@@ -167,7 +173,7 @@ def _rod_variant(name, P, segment_length, *, rest_lengths, start, direction, sta
     positions = start[None] + np.arange(P, dtype=np.float32)[:, None] * float(segment_length) * direction[None]
     frames, rest_darboux = material_frames(positions)
     rest_len = np.linalg.norm(np.diff(positions, axis=0), axis=1).astype(np.float32)
-    # Material defaults remain straight, independently of startup placement.
+    default_rest_len = rest_len.copy()
     # Validate before allocating a body or any device buffers.
     def authored(value, shape, label):
         array = np.asarray(value, dtype=np.float32)
@@ -192,4 +198,4 @@ def _rod_variant(name, P, segment_length, *, rest_lengths, start, direction, sta
         rest_darboux = authored(rest_curvature, (P - 1, 3), "rest_curvature")
     if np.any(np.linalg.norm(rest_darboux.astype(np.float64), axis=-1) > 1.0):
         raise ValueError(f"rod {name!r}: rest_curvature must have vector norm <= 1")
-    return positions, frames, rest_len, rest_darboux, direction
+    return positions, frames, rest_len, rest_darboux, direction, default_rest_len

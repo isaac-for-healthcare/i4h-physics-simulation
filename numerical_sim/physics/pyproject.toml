@@ -9,7 +9,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12,<3.13"
-dependencies = ["warp-lang==1.19.0", "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0", "numpy>=1.23", "pyyaml>=6.0"]
+dependencies = ["warp-lang==1.19.0", "newton==1.9.0", "numpy>=1.23", "pyyaml>=6.0"]
 
 [project.optional-dependencies]
 coupled = ["mujoco-core==4.1.0", "mujoco-warp==4.1.0"]

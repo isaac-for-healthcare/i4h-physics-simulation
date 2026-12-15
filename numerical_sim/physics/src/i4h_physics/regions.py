@@ -25,10 +25,10 @@ class RodControls:
 
 
 class RegionProperties:
-    def __init__(self, membership, edge, tables, defaults, rest_len=None, rest_darboux=None):
+    def __init__(self, membership, edge, tables, defaults, rest_len=None, rest_darboux=None, variant_of_env=None):
         self.membership, self.edge, self.tables = membership, edge, tables
         self.defaults = {name: np.array(values, dtype=np.float32) for name, values in defaults.items()}  # per region
-        self.rest_len, self.rest_darboux = rest_len, rest_darboux
+        self.rest_len, self.rest_darboux, self.variant_of_env = rest_len, rest_darboux, variant_of_env
 
     def validate(self, values):
         for name, table in values.items():
@@ -39,13 +39,19 @@ class RegionProperties:
         if 'curvature_x' in self.tables:
             cx = (values['curvature_x'] if 'curvature_x' in values else self.tables['curvature_x'].numpy())[:, self.membership.edge]
             cy = (values['curvature_y'] if 'curvature_y' in values else self.tables['curvature_y'].numpy())[:, self.membership.edge]
-            lengths = np.broadcast_to(self.rest_len, cx.shape)
+            lengths = np.asarray(self.rest_len)
+            if self.variant_of_env is not None and lengths.ndim > 1:
+                lengths = lengths[self.variant_of_env]
+            lengths = np.broadcast_to(lengths, cx.shape)
             angles = np.hypot(cx, cy) * lengths
             if np.any(angles >= np.pi):
                 raise ValueError('curvature edge rotation must be below pi')
             # Match every environment's authored shape and material lengths.
             factor = np.divide(np.sin(angles / 2), angles, out=np.full_like(angles, .5), where=angles != 0)
-            rd = np.broadcast_to(np.asarray(self.rest_darboux, np.float64), (*cx.shape, 3))
+            rd = np.asarray(self.rest_darboux, np.float64)
+            if self.variant_of_env is not None:
+                rd = rd[self.variant_of_env]
+            rd = np.broadcast_to(rd, (*cx.shape, 3))
             w = np.sqrt(np.maximum(0, 1 - np.sum(rd * rd, axis=-1)))
             composed_w = w * np.cos(angles / 2) - (rd[..., 0] * cx + rd[..., 1] * cy) * lengths * factor
             if np.any(composed_w <= 0):
