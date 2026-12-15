@@ -1,0 +1,36 @@
+{
+  "bundle": "choly-astra-08",
+  "part": "fat",
+  "source": "v71/models/08/Fat.npz",
+  "source_vertices": 3787,
+  "render_vertices": 3270,
+  "triangles": 6536,
+  "mapping": "Rest-camera projection, bottom-left UV origin. Exact particle remap.",
+  "projection": {
+    "origin_px": [
+      360,
+      113
+    ],
+    "size_px": [
+      920,
+      1019
+    ],
+    "exact_source_texels": 71848,
+    "labels": [
+      2
+    ]
+  },
+  "texture_sha256": "17e92938c4060316fc0e6c96aeae6c0f94efd263e5883ccf8791ae261025c293",
+  "output_sha256": {
+    "model.render.tris": "05a31a7f1a461999916c16db9eb6c86e3ce4e02aecd640ad499268eff79172ad",
+    "model.render.particles": "854237d59331bdddc0d8fe5e3e871cbbb2d15f5a0a5f6a6f32a8c31c483a17bf",
+    "model.render.uvs": "4f93ad695867c3d6aceb152d39f6a62a83b7c6f2077af049d8aca5aedbacdcea"
+  },
+  "physics_sha256": {
+    "model.uvs": "17f3b05a8ad12d9e98c338f6f4ff9f4e11e14fbf0db403ac11d99946f45eafcd",
+    "model.tris": "809826ad81ee41ed55eb75b8e2c71964aced2d44eee955b0507fa664d7c36671",
+    "model.vertices": "4c755ce24b6a069aee3776f66e75dfb4a10f4218095d1b828f9356708631572f",
+    "model.edges": "1c59ba44abf9534715e1b7a908319c87c509a587a5c25ea5b540c52107c4edb4",
+    "model.tetras": "35f07dd5b4ba9ab53f8c9d6e32c0c18fc3face76d9a15d9cc67300d085f4941f"
+  }
+}

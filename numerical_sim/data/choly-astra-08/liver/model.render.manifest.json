@@ -1,0 +1,37 @@
+{
+  "bundle": "choly-astra-08",
+  "part": "liver",
+  "source": "v4/organs/08/Liver.npz",
+  "source_vertices": 6925,
+  "render_vertices": 5288,
+  "triangles": 10572,
+  "mapping": "Rest-camera projection, bottom-left UV origin. Exact particle remap.",
+  "projection": {
+    "origin_px": [
+      -135,
+      127
+    ],
+    "size_px": [
+      2017,
+      1384
+    ],
+    "exact_source_texels": 814491,
+    "labels": [
+      0,
+      5
+    ]
+  },
+  "texture_sha256": "8ee9e3351a6a73f3c7be68b4aa8f36903215100d93de60ffd115768e8e815004",
+  "output_sha256": {
+    "model.render.tris": "bc8b337641f91207b5db8ebd145a96bab6cd0dbd52902e69f4ff68cbdaf058ef",
+    "model.render.particles": "7d8cc1b5b6c927be03fe2540c79ceef6d765f6be33d28301de97cfda76cddcde",
+    "model.render.uvs": "c5103e55e1b4537b57120c503e78e8647528764b4ce74995037cb1174a701c9f"
+  },
+  "physics_sha256": {
+    "model.uvs": "4cd84432416635fcdd1859f24bc167aa126d2b6868d5f6106dab81c645d73fb9",
+    "model.tris": "bc8b337641f91207b5db8ebd145a96bab6cd0dbd52902e69f4ff68cbdaf058ef",
+    "model.vertices": "97cd1e92b673705711c521235a42b4fe486e464a0ab3740cacf87366a5ec1bc0",
+    "model.edges": "abf04b6cc1c6ea545a4e585849ebc1bb5ca5dc47fae1276646aa13ff9e66bab6",
+    "model.tetras": "875e8d0f555bb8881a0e29e931842468fd2c8bff9f7e94c746212e17dfd87f2b"
+  }
+}
