@@ -1,0 +1,69 @@
+{
+  "bundle": "choly-ultra",
+  "extraction": {
+    "coordinates": "mesh-local",
+    "usd_prim": "/root/LiverX4/Mesh_004"
+  },
+  "max_error": 1.0303917935963638e-06,
+  "output_sha256": {
+    "model.render.particles": "e664ae1919c6218ad1f485f733f53075e8ccf04ce4885cec49111021d2457164",
+    "model.render.tris": "21bbe050e35dfef8a4964a052bb417870fdedb1a90f4d79d2170072dec93d70a",
+    "model.render.uvs": "58a14664598501c5d70ac9f11b064145b36c8255e726fae21a53037e4260ce4a"
+  },
+  "part": "liver",
+  "physics_after": {
+    "model.edges": "d05616b1faa15234a4d7f77bd9412baeb20c98d8e1013fde5b4a8a6743e6a0ee",
+    "model.tetras": "58ad99f7e375f6d328b38a762ba5e20bc6d14ae6f0f0409455ba4f8d8290f27a",
+    "model.tris": "7c47cdcb759d3e48f691a182a28b190226659491d4bcfcef966e6e9d63bd0a74",
+    "model.uvs": "a24c498c8d15bca10583e3fe74c91ab8a976725a32b465ab42739c34d1707a72",
+    "model.vertices": "1243754c3e8f17772de5f9336550512e7efc91cb65abc873302c701d23e83808"
+  },
+  "physics_before": {
+    "model.edges": "d05616b1faa15234a4d7f77bd9412baeb20c98d8e1013fde5b4a8a6743e6a0ee",
+    "model.tetras": "58ad99f7e375f6d328b38a762ba5e20bc6d14ae6f0f0409455ba4f8d8290f27a",
+    "model.tris": "7c47cdcb759d3e48f691a182a28b190226659491d4bcfcef966e6e9d63bd0a74",
+    "model.uvs": "a24c498c8d15bca10583e3fe74c91ab8a976725a32b465ab42739c34d1707a72",
+    "model.vertices": "1243754c3e8f17772de5f9336550512e7efc91cb65abc873302c701d23e83808"
+  },
+  "physics_sha256": {
+    "model.edges": "d05616b1faa15234a4d7f77bd9412baeb20c98d8e1013fde5b4a8a6743e6a0ee",
+    "model.tetras": "58ad99f7e375f6d328b38a762ba5e20bc6d14ae6f0f0409455ba4f8d8290f27a",
+    "model.tris": "7c47cdcb759d3e48f691a182a28b190226659491d4bcfcef966e6e9d63bd0a74",
+    "model.uvs": "a24c498c8d15bca10583e3fe74c91ab8a976725a32b465ab42739c34d1707a72",
+    "model.vertices": "1243754c3e8f17772de5f9336550512e7efc91cb65abc873302c701d23e83808"
+  },
+  "prim": "/root/LiverX4/Mesh_004",
+  "render_vertices": 2124,
+  "source": "choly-ultra/chole_ultra_vis_X4.usdc",
+  "source_root": "data",
+  "source_sha256": "76a5d7f0ebc7f3b04571dd2aaafa139869044477f28dd75826c6a291f9ff5177",
+  "source_vertices": 1986,
+  "tolerance": 5e-06,
+  "transform": [
+    [
+      10.00000046846369,
+      2.980839328489789e-07,
+      1.21667886179184e-07,
+      0.0
+    ],
+    [
+      -1.0057813466607725e-07,
+      -0.6975677172229449,
+      9.975640763838808,
+      0.0
+    ],
+    [
+      -3.0584496788415613e-07,
+      9.975640763838802,
+      0.6975677172229388,
+      0.0
+    ],
+    [
+      0.017999999866929715,
+      4.336999882745527,
+      -3.2080000278448795,
+      1.0
+    ]
+  ],
+  "triangles": 3968
+}

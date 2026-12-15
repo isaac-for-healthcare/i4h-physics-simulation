@@ -1,0 +1,69 @@
+{
+  "bundle": "choly-ultra",
+  "extraction": {
+    "coordinates": "mesh-local",
+    "usd_prim": "/root/GallbladderWithArtery_X3_000/Mesh_003"
+  },
+  "max_error": 8.627143661834711e-07,
+  "output_sha256": {
+    "model.render.particles": "f61c84a8cbf0286645f8a48b2dd9ef9f393441950a69ef9be4b8e46aa8de27c8",
+    "model.render.tris": "d627220223f7a8d02d8ba5bb536b58feacb797c6955f76fa0fa1e27200d24267",
+    "model.render.uvs": "a910cbea3a7dc51c8b657a5ccaa7b3c9a705e48a84bdc7b8702dc24d8d065050"
+  },
+  "part": "gallbladder",
+  "physics_after": {
+    "model.edges": "ec4c9e3289271a358ccf819f37a8911f0a521e52347ca95a62e87968ada9bb15",
+    "model.tetras": "8ff659cd45ab6d8a1af2319d5532cc91170316a8d42de69dc47ca4ad1727146c",
+    "model.tris": "c84e758d09b2cb95b0b99da8b4a35ec0865613c068ca6519fa34b5bda093cb33",
+    "model.uvs": "d8d355241f31caf0acab808e8af3b66d5e0a6051bce8954ecf9089ba9dba7038",
+    "model.vertices": "bd027e845ff4a178a11f4b2d876c9d170608cad082abd254dcd7de5c207bb216"
+  },
+  "physics_before": {
+    "model.edges": "ec4c9e3289271a358ccf819f37a8911f0a521e52347ca95a62e87968ada9bb15",
+    "model.tetras": "8ff659cd45ab6d8a1af2319d5532cc91170316a8d42de69dc47ca4ad1727146c",
+    "model.tris": "c84e758d09b2cb95b0b99da8b4a35ec0865613c068ca6519fa34b5bda093cb33",
+    "model.uvs": "d8d355241f31caf0acab808e8af3b66d5e0a6051bce8954ecf9089ba9dba7038",
+    "model.vertices": "bd027e845ff4a178a11f4b2d876c9d170608cad082abd254dcd7de5c207bb216"
+  },
+  "physics_sha256": {
+    "model.edges": "ec4c9e3289271a358ccf819f37a8911f0a521e52347ca95a62e87968ada9bb15",
+    "model.tetras": "8ff659cd45ab6d8a1af2319d5532cc91170316a8d42de69dc47ca4ad1727146c",
+    "model.tris": "c84e758d09b2cb95b0b99da8b4a35ec0865613c068ca6519fa34b5bda093cb33",
+    "model.uvs": "d8d355241f31caf0acab808e8af3b66d5e0a6051bce8954ecf9089ba9dba7038",
+    "model.vertices": "bd027e845ff4a178a11f4b2d876c9d170608cad082abd254dcd7de5c207bb216"
+  },
+  "prim": "/root/GallbladderWithArtery_X3_000/Mesh_003",
+  "render_vertices": 2427,
+  "source": "choly-ultra/chole_ultra_vis_X4.usdc",
+  "source_root": "data",
+  "source_sha256": "76a5d7f0ebc7f3b04571dd2aaafa139869044477f28dd75826c6a291f9ff5177",
+  "source_vertices": 2072,
+  "tolerance": 5e-06,
+  "transform": [
+    [
+      9.999999231660818,
+      -4.62569413777732e-07,
+      -2.505730200203968e-07,
+      0.0
+    ],
+    [
+      2.176952880347449e-07,
+      -0.6975675668936788,
+      9.975639534527863,
+      0.0
+    ],
+    [
+      4.789217657512924e-07,
+      9.97563953452785,
+      0.6975675668936643,
+      0.0
+    ],
+    [
+      0.3516994390583257,
+      4.555145057774694,
+      -3.578673349448688,
+      1.0
+    ]
+  ],
+  "triangles": 4140
+}
