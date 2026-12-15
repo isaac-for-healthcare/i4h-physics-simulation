@@ -246,7 +246,7 @@ export VIEWER_ENV="$NUMERICAL/.venvs/tutorial-standalone"
 UV_PROJECT_ENVIRONMENT="$VIEWER_ENV" uv sync --project "$STANDALONE" --locked --extra usd --extra render
 uv pip install --python "$VIEWER_ENV/bin/python" --no-deps \
   "$NUMERICAL"/dist/i4h_{physics,surgical,endoluminal,assessment,host}-*.whl \
-  "newton @ git+https://github.com/newton-physics/newton.git@8cb799e785406b25c800de2a55a0599695e5d3a0" \
+  "newton==1.9.0" \
   "warp-lang==1.19.0"
 uv pip check --python "$VIEWER_ENV/bin/python"
 
@@ -260,7 +260,7 @@ the app's keyboard driver. Use `--steps 0` to keep its window open, `--render no
 for headless physics, `--eager` to disable graph capture, or `--envs 2` to replicate it.
 `--offscreen --save-frame /tmp/case.png` saves a Slang frame without opening a window.
 Invoke the environment's Python directly: another project sync would restore older
-packages. Keep the Newton URL equal to [physics/pyproject.toml](../physics/pyproject.toml).
+packages. Keep the Newton version equal to [physics/pyproject.toml](../physics/pyproject.toml).
 
 For Lab, first complete its [patched environment setup](../isaaclab/README.md#isaac-lab-compatibility)
 and simulator license setup. Install the six wheels without replacing host dependencies:

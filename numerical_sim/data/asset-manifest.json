@@ -1333,5 +1333,434 @@
     "evidence": [
       "Added with the converted dVRK USDs in 9cc565d; derived from the MIT dvrk_model sources and distributed under the retained data/instruments/dvrk/LICENSE."
     ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/chole_ultra_vis_X4.usdc",
+    "sha256": "76a5d7f0ebc7f3b04571dd2aaafa139869044477f28dd75826c6a291f9ff5177",
+    "size": 3311162,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/cystic_artery.cntr",
+    "sha256": "571aa2cfcbce0bda4062a654c46871d33e4857096e40f60d33c64b0243658075",
+    "size": 6009,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/cystic_duct.cntr",
+    "sha256": "cb2c20b69a0038470d6dfcffd572d3af75eb59c49b81cde52ae503c9c13bd169",
+    "size": 10700,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat-liver.connector",
+    "sha256": "bb1a63658405e3d4f14dcc2dccc054edbcfe757e8d0935a7f89202338159e917",
+    "size": 18349,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.edges",
+    "sha256": "525ec6cd551a5c344ef1298a1b3917173172d18cd367ac9d215bf63c9f6b0fd9",
+    "size": 366849,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.render.manifest.json",
+    "sha256": "6e2baf3866a2f675ba76a934c8eab5fa3fccda4ec439cc071043055469fe6674",
+    "size": 2600,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.render.particles",
+    "sha256": "758e887102c81cf4e92460f6eaeb2f44201cec9722e105e1e03682c87a75f34b",
+    "size": 37591,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.render.tris",
+    "sha256": "bfb64a5b01fcb0c5da9beaa6dc82bb6ab21579b0f9e90c5320cb92543077b4f6",
+    "size": 201574,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.render.uvs",
+    "sha256": "232bb604e4104f5ef77c4d3315ae8ccda2435e0d1b565ec507198bdc9f2f44a5",
+    "size": 185599,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.tetras",
+    "sha256": "a88cbfe60d693e6603147a782491fed0a36fec80d2510ca1375b6c965f90a8d8",
+    "size": 465660,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.tris",
+    "sha256": "61f85a5aa5a9d47bb0b39b683a468b1a243d329de6f64063cfa68de0baa3ae76",
+    "size": 200938,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.uvs",
+    "sha256": "0256564972e554b733751423f99d6896c81605a26837dbdcdaee5237b7711905",
+    "size": 137833,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/fat/model.vertices",
+    "sha256": "64cf48cd11d55cbcc56f1f0e1e01ca13afadcf514b378368e26e0d6cd8ae32e9",
+    "size": 198575,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder-fat.connector",
+    "sha256": "b42a2bc6d90a05e8187587211a2a69d3cebcc20dd6b2e28df610ac56c9bf4ec8",
+    "size": 340710,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.edges",
+    "sha256": "ec4c9e3289271a358ccf819f37a8911f0a521e52347ca95a62e87968ada9bb15",
+    "size": 102693,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.render.manifest.json",
+    "sha256": "1ba4269cb39116e018ed89a9705657993a5f2c1f02073f837ee97d51cde8b789",
+    "size": 2655,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.render.particles",
+    "sha256": "f61c84a8cbf0286645f8a48b2dd9ef9f393441950a69ef9be4b8e46aa8de27c8",
+    "size": 10841,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.render.tris",
+    "sha256": "d627220223f7a8d02d8ba5bb536b58feacb797c6955f76fa0fa1e27200d24267",
+    "size": 56376,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.render.uvs",
+    "sha256": "a910cbea3a7dc51c8b657a5ccaa7b3c9a705e48a84bdc7b8702dc24d8d065050",
+    "size": 58065,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.tetras",
+    "sha256": "8ff659cd45ab6d8a1af2319d5532cc91170316a8d42de69dc47ca4ad1727146c",
+    "size": 131388,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.tris",
+    "sha256": "c84e758d09b2cb95b0b99da8b4a35ec0865613c068ca6519fa34b5bda093cb33",
+    "size": 55418,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.uvs",
+    "sha256": "d8d355241f31caf0acab808e8af3b66d5e0a6051bce8954ecf9089ba9dba7038",
+    "size": 41295,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/gallbladder/model.vertices",
+    "sha256": "bd027e845ff4a178a11f4b2d876c9d170608cad082abd254dcd7de5c207bb216",
+    "size": 59475,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.edges",
+    "sha256": "d05616b1faa15234a4d7f77bd9412baeb20c98d8e1013fde5b4a8a6743e6a0ee",
+    "size": 93359,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.render.manifest.json",
+    "sha256": "6ab5d70b80468dc784797709454e96f5914c3e15db321396fecc64273b20ccbe",
+    "size": 2614,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.render.particles",
+    "sha256": "e664ae1919c6218ad1f485f733f53075e8ccf04ce4885cec49111021d2457164",
+    "size": 9468,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.render.tris",
+    "sha256": "21bbe050e35dfef8a4964a052bb417870fdedb1a90f4d79d2170072dec93d70a",
+    "size": 53085,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.render.uvs",
+    "sha256": "58a14664598501c5d70ac9f11b064145b36c8255e726fae21a53037e4260ce4a",
+    "size": 50973,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.tetras",
+    "sha256": "58ad99f7e375f6d328b38a762ba5e20bc6d14ae6f0f0409455ba4f8d8290f27a",
+    "size": 116210,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.tris",
+    "sha256": "7c47cdcb759d3e48f691a182a28b190226659491d4bcfcef966e6e9d63bd0a74",
+    "size": 52868,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.uvs",
+    "sha256": "a24c498c8d15bca10583e3fe74c91ab8a976725a32b465ab42739c34d1707a72",
+    "size": 39676,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/liver/model.vertices",
+    "sha256": "1243754c3e8f17772de5f9336550512e7efc91cb65abc873302c701d23e83808",
+    "size": 58200,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
+  },
+  {
+    "path": "numerical_sim/data/choly-ultra/textures/color_0C0C0C.exr",
+    "sha256": "0f1deae515062ceb0a218127d765ace9b2c7677790916b13146ebcc873000c00",
+    "size": 465,
+    "source": "Original production asset published in i4h-physics-simulation commit 26d712b2944d2e057923705e424c05a4036f9f1f",
+    "owner": "Przemyslaw Korzeniowski",
+    "license": "Apache-2.0",
+    "redistribution_status": "permitted",
+    "evidence": [
+      "numerical_sim/data/README.md: original production assets were created by Przemyslaw Korzeniowski and are licensed under Apache-2.0.",
+      "Published by Przemyslaw Korzeniowski in commit 26d712b2944d2e057923705e424c05a4036f9f1f."
+    ]
   }
 ]
