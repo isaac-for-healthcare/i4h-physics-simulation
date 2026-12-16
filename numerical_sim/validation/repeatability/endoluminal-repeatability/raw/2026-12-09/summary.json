@@ -486,7 +486,7 @@
         "newton": "1.9.0rc1",
         "usd-core": "26.5"
       },
-      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09"
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, sha256:be44d61351db99c4d8bb2880da87934e3f2d37af0a9b1de8d5984dcc68a8d516, 615.71.09"
     },
     "eager": {
       "trials": 10,
@@ -972,7 +972,7 @@
         "newton": "1.9.0rc1",
         "usd-core": "26.5"
       },
-      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09"
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, sha256:be44d61351db99c4d8bb2880da87934e3f2d37af0a9b1de8d5984dcc68a8d516, 615.71.09"
     }
   }
 }

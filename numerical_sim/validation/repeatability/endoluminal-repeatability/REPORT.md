@@ -116,6 +116,14 @@ The [recorded campaign](raw/2026-12-09/) includes [regional peaks](raw/2026-12-0
 [checksums](raw/2026-12-09/checksums.json) and the [source manifest](raw/2026-12-09/manifest.json).
 The retained readback predates the approval of the peak limit. Tracking reference NVBug 7048561.
 
+The [archived case](raw/2026-12-09/case.yaml) now includes the [vessel region definitions](raw/2026-12-09/aorta_regions.yaml)
+directly. It can move with the archive and uses `I4H_DATA` for the production assets.
+We replaced machine-specific paths with portable references, hashed the GPU identifier
+and refreshed the checksums. All 20 trial arrays and their measured values are unchanged.
+The manifest retains the original case hash alongside the portable case hash.
+The [original archive](https://github.com/isaac-for-healthcare/i4h-physics-simulation/tree/0018400d24e8e024f82b33a77bbde16af813a69f/numerical_sim/validation/repeatability/endoluminal-repeatability/raw/2026-12-09)
+preserves the files as recorded.
+
 ## Reproduction
 
 From `numerical_sim/` with production data and CUDA available, use the

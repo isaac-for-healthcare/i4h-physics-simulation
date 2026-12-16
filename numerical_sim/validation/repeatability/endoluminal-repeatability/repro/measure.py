@@ -47,11 +47,12 @@ def make_case(output):
     from i4h_host.composition import resolve_case
 
     config = yaml.safe_load(resolve_case("aorta_centreline").read_text())
-    sidecar = output / "aorta_regions.yaml"
-    sidecar.write_text(yaml.safe_dump({"schema_version": 1, "default": "unassigned",
-                                     "branches": {0: "branch_0", 1: "branch_1", 2: "branch_2"}}))
     config["assets"]["catheter"]["regions"] = "${DATA}/vessels/instrument_regions.yaml"
-    config["assets"]["aorta"]["centreline"]["regions"] = str(sidecar)
+    # The loader also accepts the mapping itself. Keep the case valid after the campaign is moved.
+    config["assets"]["aorta"]["centreline"]["regions"] = {
+        "schema_version": 1, "default": "unassigned",
+        "branches": {0: "branch_0", 1: "branch_1", 2: "branch_2"},
+    }
     materials = {"rod_direct": {"type": "rod_direct_material", "id": "catheter_material", "body": "catheter"},
                  "rod_pbd": {"type": "rod_pbd_material", "id": "vessel_material", "body": "aorta"}}
     providers = {(s["type"], s.get("body")) for s in config["systems"]}
@@ -73,9 +74,21 @@ def source_hashes(data):
     for package in ("physics", "endoluminal", "host", "surgical", "assessment"):
         paths.extend(sorted((WORKSPACE / package / "src").rglob("*.py")))
         paths.extend(sorted((WORKSPACE / package / "src").rglob("*.yaml")))
-    paths.extend(sorted((data / "vessels" / "aorta_centreline").rglob("*")))
-    paths += [data / "vessels" / "AortaWithVesselsStatic.usdc", data / "vessels" / "instrument_regions.yaml"]
-    return {str(p): digest(p) for p in paths if p.is_file()}
+    hashes = {p.relative_to(WORKSPACE).as_posix(): digest(p) for p in paths if p.is_file()}
+    assets = sorted((data / "vessels" / "aorta_centreline").rglob("*"))
+    assets += [data / "vessels" / "AortaWithVesselsStatic.usdc", data / "vessels" / "instrument_regions.yaml"]
+    hashes.update({"${DATA}/" + p.relative_to(data).as_posix(): digest(p) for p in assets if p.is_file()})
+    return hashes
+
+
+def gpu_metadata():
+    """Keep the same-device check without publishing hardware serials."""
+    info = command("nvidia-smi", "--query-gpu=name,uuid,driver_version", "--format=csv,noheader")
+    devices = []
+    for line in info.splitlines():
+        name, uuid, driver = line.rsplit(", ", 2)
+        devices.append(f"{name}, sha256:{hashlib.sha256(uuid.encode()).hexdigest()}, {driver}")
+    return "\n".join(devices)
 
 
 def worker(args):
@@ -135,7 +148,8 @@ def worker(args):
     packages = {n: importlib.metadata.version(n) for n in ("numpy", "warp-lang", "newton", "usd-core")}
     # Registry wheels carry the package version but have no direct installation URL.
     origin = importlib.metadata.distribution("newton").read_text("direct_url.json")
-    newton_origin = json.loads(origin) if origin else None
+    vcs = json.loads(origin).get("vcs_info") if origin else None
+    newton_origin = {"vcs_info": vcs} if vcs else None
     result = {"mode": args.mode, "trial": args.trial, "steps": args.steps, "envs": scene.envs,
               "dt": sim.dt, "substeps": sim.substeps, "iterations": sim.iterations,
               "graph_prepared": sim.graph is not None, "units": "scene_units", "finite_all_frames": True,
@@ -144,8 +158,8 @@ def worker(args):
               "node_counts": {name: len(idx) for name, idx in zip(names, nodes)},
               "initial_q_sha256": hashlib.sha256(initial.tobytes()).hexdigest(),
               "packages": packages, "newton_origin": newton_origin, "python": sys.version,
-              "gpu": command("nvidia-smi", "--query-gpu=name,uuid,driver_version", "--format=csv,noheader"),
-              "physics_source": i4h_physics.__file__}
+              "gpu": gpu_metadata(),
+              "physics_source": Path(i4h_physics.__file__).resolve().relative_to(WORKSPACE).as_posix()}
     write_json(target / "result.json", result)
     print(json.dumps(result, allow_nan=False), flush=True)
 
@@ -189,7 +203,7 @@ def summarize(output, modes, trials):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--data", type=Path, default=WORKSPACE / "data")
+    parser.add_argument("--data", type=Path, default=os.environ.get("I4H_DATA", WORKSPACE / "data"))
     parser.add_argument("--steps", type=int, default=600)
     parser.add_argument("--trials", type=int, default=10)
     parser.add_argument("--modes", nargs="+", choices=("captured", "eager"), default=["captured", "eager"])
@@ -207,13 +221,12 @@ def main():
     case = make_case(args.output)
     hashes = source_hashes(args.data)
     manifest = {"bug": "7048561", "trials_per_mode": args.trials, "modes": args.modes, "steps": args.steps,
-                "case_sha256": digest(case), "source_hashes": hashes, "argv": sys.argv,
+                "case_sha256": digest(case), "source_hashes": hashes,
                 "source_commit": command("git", "-C", str(WORKSPACE), "rev-parse", "HEAD"),
-                "dirty_files": command("git", "-C", str(WORKSPACE), "status", "--short"),
-                "host": platform.node(), "platform": platform.platform(), "python": sys.version,
+                "dirty": bool(command("git", "-C", str(WORKSPACE), "status", "--short")),
+                "platform": platform.platform(), "python": sys.version,
                 "gpu_start": command("nvidia-smi", "--query-gpu=name,driver_version,utilization.gpu,memory.used",
-                                     "--format=csv,noheader"),
-                "environment": {key: os.environ.get(key) for key in ("CUDA_VISIBLE_DEVICES", "WARP_CACHE_PATH")}}
+                                     "--format=csv,noheader")}
     write_json(args.output / "manifest.json", manifest)
     for mode in args.modes:
         for trial in range(1, args.trials + 1):
@@ -226,6 +239,12 @@ def main():
                 completed = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT, check=False)
             if completed.returncode:
                 raise RuntimeError(f"{mode} trial {trial} failed ({completed.returncode}); see {log}")
+            # Keep the original diagnostic log on failure. Successful logs accompany the portable case.
+            text = log.read_text()
+            for root, label in ((args.output, "${CAMPAIGN}"), (args.data, "${DATA}"), (WORKSPACE, "${WORKSPACE}"),
+                                (Path(sys.prefix), "${ENV}"), (Path.home(), "${HOME}")):
+                text = text.replace(str(root) + "/", label + "/")
+            log.write_text(text)
             print(f"Completed {mode} trial {trial}/{args.trials}", flush=True)
     if hashes != source_hashes(args.data) or manifest["case_sha256"] != digest(case):
         raise RuntimeError("source, assets or case changed during campaign")

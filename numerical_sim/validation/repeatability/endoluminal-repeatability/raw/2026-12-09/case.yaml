@@ -59,7 +59,13 @@ assets:
       inertia: 0.1
       endpoints_locked: true
       skinning: true
-      regions: /home/pkorzeniowsk/Projects/i4h/i4h-physics-simulation-worktrees/fix-7048561-repeatability/numerical_sim/.tmp_tests/7048561-20261209/aorta_regions.yaml
+      regions:
+        branches:
+          0: branch_0
+          1: branch_1
+          2: branch_2
+        default: unassigned
+        schema_version: 1
 systems:
 - type: particles
   damping: 0.99

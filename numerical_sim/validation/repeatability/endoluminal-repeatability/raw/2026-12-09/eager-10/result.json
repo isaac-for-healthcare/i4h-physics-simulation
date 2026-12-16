@@ -50,6 +50,6 @@
     }
   },
   "python": "3.12.12 (main, Feb 12 2026, 00:42:14) [Clang 21.1.4 ]",
-  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, GPU-08d9247f-2c80-02c7-7318-a092aee72c19, 615.71.09",
-  "physics_source": "/home/pkorzeniowsk/Projects/i4h/i4h-physics-simulation-worktrees/fix-7048561-repeatability/numerical_sim/physics/src/i4h_physics/__init__.py"
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, sha256:be44d61351db99c4d8bb2880da87934e3f2d37af0a9b1de8d5984dcc68a8d516, 615.71.09",
+  "physics_source": "physics/src/i4h_physics/__init__.py"
 }
