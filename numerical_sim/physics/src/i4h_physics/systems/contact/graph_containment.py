@@ -63,6 +63,11 @@ class GraphContainment(System):
     iterations: int = 4  # structural: projections per runner iteration (omniendo collision_iterations)
     capacity: int = 64  # structural: candidate slots per sample (omniendo candidate_capacity)
     candidates: bool = True  # structural: candidate cache (off = exact scan every projection)
+    # structural: with a linear lumen, also drop candidates whose gap at the build exceeds the sample's smallest gap by
+    # more than this many skins (0 = keep every edge in reach). Between builds the catheter and tree together move less
+    # than one skin and a tapered-capsule gap moves at most about twice that, so a window of four skins keeps every edge
+    # that can become the nearest, and the search finds the exact scan's winner.
+    gap_window_skins: float = 0.0
     spline: bool = True  # structural: cardinal-spline lumen instead of straight capsules
     tangent_scale: float = 0.35  # structural: cardinal spline tension
     newton_iterations: int = 4  # structural: Newton steps per spline seed
@@ -72,8 +77,8 @@ class GraphContainment(System):
     interior_deadband: float = 1.0  # live per env: fraction of free lumen radius without interior pull
     interior_stiffness: float = 0.0  # live per env: wire-only pull; linear containment only
 
-    structural = System.structural + ("iterations", "capacity", "candidates", "spline", "tangent_scale", "newton_iterations",
-                                      "two_way", "open_root")
+    structural = System.structural + ("iterations", "capacity", "candidates", "gap_window_skins", "spline", "tangent_scale",
+                                      "newton_iterations", "two_way", "open_root")
 
     @classmethod
     def output_layout(cls, scene, spec):
@@ -101,6 +106,9 @@ class GraphContainment(System):
         self.capacity = check_int("graph_containment.capacity", self.capacity, 1)
         self.newton_iterations = check_int("graph_containment.newton_iterations", self.newton_iterations, 0)
         self.tangent_scale = check_float("graph_containment.tangent_scale", self.tangent_scale)
+        self.gap_window_skins = check_float("graph_containment.gap_window_skins", self.gap_window_skins)
+        if self.gap_window_skins < 0.0:
+            raise ValueError("graph_containment.gap_window_skins must not be negative")
         for name in ("candidates", "spline", "two_way", "open_root"):
             setattr(self, name, check_bool(f"graph_containment.{name}", getattr(self, name)))
         tree = t.tree
@@ -190,9 +198,9 @@ class GraphContainment(System):
                   inputs=[self.skin, 1.0 + 0.5 * self.tangent_scale if self.spline else 1.0, self.max_distance, self.built],
                   outputs=[self.max_disp, self.rebuild], device=dev)
         wp.launch(build_candidates, dim=(E, n),
-                  inputs=[self.q_cath, self.Pc, n, self.q_tree, self.radius_tree, self.variant, self.edges, self.controls,
-                          self.neighbors, self.S, int(self.spline), self.tangent_scale, self.max_distance, self.skin,
-                          self.capacity, self.rebuild],
+                  inputs=[self.q_cath, self.radius_cath, self.Pc, n, self.q_tree, self.radius_tree, self.variant, self.edges,
+                          self.controls, self.neighbors, self.S, int(self.spline), self.tangent_scale, self.max_distance, self.skin,
+                          0.0 if self.spline else float(self.gap_window_skins), self.capacity, self.rebuild],
                   outputs=[self.cand_idx, self.cand_count, self.cand_overflow, self.ref_samples], device=dev)
         wp.launch(update_tree_reference, dim=(E, Pt), inputs=[self.q_tree, Pt, self.rebuild], outputs=[self.ref_tree], device=dev)
         wp.launch(finish_rebuild, dim=E, inputs=[self.max_distance, self.skin], outputs=[self.built, self.rebuild], device=dev)
@@ -368,6 +376,7 @@ def cardinal_curve_second_derivative(p0: wp.vec3, p1: wp.vec3, p2: wp.vec3, p3: 
 @wp.kernel
 def build_candidates(
     q_cath: wp.array2d(dtype=wp.vec3),
+    radius_cath: wp.array2d(dtype=wp.float32),
     Pc: wp.int32,
     samples: wp.int32,
     q_tree: wp.array2d(dtype=wp.vec3),
@@ -381,6 +390,7 @@ def build_candidates(
     tangent_scale: float,
     max_distance: wp.array(dtype=wp.float32),
     skin: wp.array(dtype=wp.float32),
+    gap_window_skins: float,
     capacity: wp.int32,
     rebuild: wp.array(dtype=wp.int32),
     cand_idx: wp.array(dtype=wp.int32),
@@ -395,11 +405,28 @@ def build_candidates(
     sample = env * samples + local
     ca, cb, t = sample_anchor(Pc, local)
     point = sample_point(q_cath, env, ca, cb, t)
+    gap_limit = float(1.0e30)
+    source_radius = radius_cath[env, ca] * (1.0 - t) + radius_cath[env, cb] * t
+    if gap_window_skins > 0.0:
+        # The scan nearest_linear_edge would run now; the window is measured from its winner's gap.
+        nearest = float(1.0e30)
+        for e in range(S):
+            edge = edges[v, e]
+            if edge[0] == edge[1]:
+                continue
+            valid, gap, tt, free_radius, gradient = linear_edge(q_tree, radius_tree, env, edge, point, source_radius)
+            if valid != 0 and gap < nearest:
+                nearest = gap
+        gap_limit = nearest + gap_window_skins * skin[env]
     count = int(0)
     for e in range(S):
         edge = edges[v, e]
         if edge[0] == edge[1]:  # a padded variant's spare edge
             continue
+        if gap_window_skins > 0.0:
+            valid, gap, tt, free_radius, gradient = linear_edge(q_tree, radius_tree, env, edge, point, source_radius)
+            if valid == 0 or gap > gap_limit:
+                continue
         a = q_tree[env, edge[0]]
         b = q_tree[env, edge[1]]
         axis = b - a
