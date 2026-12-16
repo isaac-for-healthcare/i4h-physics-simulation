@@ -165,7 +165,9 @@ class ProxyCoupledSolver(SolverCoupledProxy):
                  relaxation_max: float = 1.0, mass_scale: float = 1.0):
         if relaxation_mode not in RELAXATION_MODES:
             raise ValueError(f"relaxation mode must be one of {RELAXATION_MODES}, got {relaxation_mode!r}")
-        self._portable_configuration = dict(mounts=configuration(mounts, True)[0], mode=mode,
+        # Per-world offsets are included by ProxyFeedback from the bound model.
+        mount_labels = [entry[:2] for entry in configuration(mounts, True)[0]]
+        self._portable_configuration = dict(mounts=mount_labels, mode=mode,
             iterations=int(iterations), relaxation=float(relaxation), relaxation_mode=relaxation_mode,
             relaxation_min=float(relaxation_min), relaxation_max=float(relaxation_max), mass_scale=float(mass_scale))
         self.ours, self.mounts = ours, None
@@ -282,7 +284,7 @@ def follow_proxies(
     body_qd: wp.array(dtype=wp.spatial_vector),
     body_com: wp.array(dtype=wp.vec3),
     body: wp.array2d(dtype=wp.int32),
-    offset: wp.array(dtype=wp.transform),
+    offset: wp.array2d(dtype=wp.transform),
     target: wp.array(dtype=wp.int32),
     env_xform: wp.array(dtype=wp.transform),
     integrate: wp.int32,
@@ -303,7 +305,7 @@ def follow_proxies(
         q = wp.transform(com - wp.quat_rotate(r1, body_com[b]), r1)
     out_q[b] = q
     out_qd[b] = qd
-    mount_pose[env, target[m]] = wp.transform_inverse(env_xform[env]) * (q * offset[m])
+    mount_pose[env, target[m]] = wp.transform_inverse(env_xform[env]) * (q * offset[env, m])
 
 
 @wp.kernel

@@ -84,9 +84,12 @@ every other command runs and the committed SOFA results stand in for them; see
 
 For a new rerun, use the
 [published-table reproduction criterion](repro/README.md#published-table-reproduction-criterion):
-every force must round to the same printed value at three decimal places in N,
-and every tabulated CT error at two decimal places in mm. This is a reporting
-criterion, not a numerical accuracy or repeatability tolerance. The exact
+every i4h, SOFA and archived Newton VBD force must round to the same printed
+value at three decimal places in N, and every tabulated CT error at two decimal
+places in mm. A regenerated Newton VBD force is compared with the archived one
+instead and must be within 0.5% of it, because native VBD forces differ between
+platforms. This is a reporting criterion, not a numerical accuracy or
+repeatability tolerance. The exact
 replay statements above describe historical observations; new reruns need not
 produce byte-identical traces to reproduce the tables.
 

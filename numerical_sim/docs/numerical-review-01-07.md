@@ -1,11 +1,38 @@
 # Numerical simulation repair qualification: findings 01–07
 
 The maintained numerical repair series is on `repair/numerical-review-01-07` in
-Physics and Workflows. Sequential coupling remains the default. The integration
-and release gates remain open because fresh robot replay fails the existing
-bitwise-exact criterion, including on the unmodified merged GA Physics baseline.
+Physics and Workflows. Sequential coupling remains the default. Integration and
+release remain open pending the strict fresh robot replay checks.
 
-## Baselines and scope
+## Integration refresh, 16 December 2026
+
+The repair branches incorporate Physics `8628528` and Workflows `bb6b7eb`.
+The numerical-only navigation path uses schema 2. Use matching revisions for
+older recordings because the recorded state and source identity have changed.
+
+- Physics validates the selected world's resolved mount transforms and feedback
+  mask. A single shared offset can match a row from a heterogeneous batch.
+  The fixed and Aitken regressions transfer loaded state from the second of two
+  different rods into a singleton, compare the next step and reject a changed mount.
+- Workflows saves the selected anatomy, padded geometry, effective rest curvature,
+  resolved mount and actuator targets. Physics owns portable proxy loads. Raw
+  mapping buffers remain local to settling. The native qualification driver
+  records scene and navigation state together and uses Lab's `reset_to` for
+  fresh single-world HDF5 replay.
+- Focused Physics CPU and CUDA coverage yielded 399 passes and 16 skips.
+  The focused Workflows suite passed all 96 tests.
+- A native mounted-arm run with two different synthetic femoral patients
+  saved the second patient with a nonzero Aitken load. Fresh replay in one
+  world through Lab and direct restore into world 0 of the reversed pair
+  reproduced state and observations exactly. Maximum error over four control
+  steps was zero for catheter positions and all robot joints in both cases.
+  The unselected peer's recorded arrays were byte-identical across restore.
+  These synthetic results do not replace the original s0011 matrix.
+
+The full-suite, packaging and native results below describe the earlier GA
+baseline. They do not qualify the refreshed branches.
+
+## Original baselines and scope
 
 - Physics baseline: upstream `main`, `eb90380e08d1f6e333c2fd154dc2757dded6b3f8`.
 - Workflows baseline: upstream `main`, `4398e1549c0d18590843aaf94c2f0c56690f3cec`.

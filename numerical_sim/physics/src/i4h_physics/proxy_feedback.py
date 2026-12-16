@@ -56,6 +56,13 @@ class ProxyFeedback:
     def _headers(self, ids):
         rows = [np.tile(self.header, (len(ids), 1))]
         for group in self.solver.mounts.groups:
+            # Compare the selected patients only. A shared offset and the
+            # same row in a heterogeneous per_env table are equivalent.
+            offsets = group.offset.numpy()[ids]
+            if not np.isfinite(offsets).all():
+                raise ValueError('invalid proxy mount offset')
+            packed = np.ascontiguousarray(offsets, dtype='<f4').view(np.uint8)
+            rows.append(packed.reshape(len(ids), np.prod(packed.shape[1:])))
             enabled = group.feedback_enabled.numpy()[ids]
             if not np.isin(enabled, [0, 1]).all():
                 raise ValueError('invalid proxy feedback enable mask')

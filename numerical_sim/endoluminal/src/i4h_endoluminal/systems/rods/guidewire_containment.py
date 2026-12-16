@@ -68,6 +68,8 @@ class GuidewireContainment(System):
                 if getattr(control, "body", None) is not expected or control.targets.shape != (E,):
                     raise ValueError(f"guidewire_containment.{name} must control the corresponding rod")
                 setattr(self, target_name, control.targets)
+        if self.body.variants != 1 or self.catheter.variants != 1:
+            raise ValueError("guidewire_containment: the guidewire and catheter take a single geometry variant")
         # Chain arclength in the material/rest configuration (no assumption of equal edge lengths).
         self.wire_arc = wp.array(np.r_[0.0, np.cumsum(self.body.rod.rest_len[0])].astype(np.float32), dtype=float, device=dev)
         self.catheter_arc = wp.array(np.r_[0.0, np.cumsum(self.catheter.rod.rest_len[0])].astype(np.float32), dtype=float, device=dev)

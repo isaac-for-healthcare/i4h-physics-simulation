@@ -23,7 +23,7 @@ DT = 1.0 / 60
 KE = 1000.0
 
 
-def held(coupling="two_way", mass=1.0, routed=False):
+def held(coupling="two_way", mass=1.0, routed=False, placements=None):
     """``test_coupling.held_catheter`` with a holder of ``mass``: the catheter driver on a stiff vertical slide."""
     from i4h_endoluminal.rod_storage import declare_catheter_control
     from i4h_host.composition import build_systems as build
@@ -35,11 +35,18 @@ def held(coupling="two_way", mass=1.0, routed=False):
     route = [[0,0,1],[.02,0,1],[.02,.04,1]] if routed else None
     cfg["systems"][-1].update(track_path=route)
     cfg["sim"]["envs"] = len(ENV_XFORMS)
+    if placements is not None:
+        asset = cfg["assets"]["catheter"]
+        asset["variants"] = [dict(start=[x, 0., 1.], rest_lengths=[length]*(asset["count"]-1))
+                             for x, length in placements]
     scene = scene_of(cfg)
     declare_rod_direct(scene, 'catheter', system_id='rod')
     declare_catheter_control(scene, 'rod', track_length=0.0, tip_edges=2, track_path=route)
     rest_frame = tuple(float(x) for x in scene.body('catheter').rod.frames[0, 0])
     declared = {'catheter': {'body': 'driver', 'offset': ((0.0, 0.0, 0.0), rest_frame)}}
+    if placements is not None:
+        offsets = [((x, 0., 0.), rest_frame) for x, _ in placements]
+        declared["catheter"]["offset"] = offsets[0] if len(offsets) == 1 else {"per_env": offsets}
     declare_mounts(scene, declared, two_way=coupling == 'two_way')
     b = newton.ModelBuilder()
     from i4h_host.composition import maps
@@ -66,14 +73,12 @@ def held(coupling="two_way", mass=1.0, routed=False):
     systems = build(scene, cfg)
     ours = I4hSolver(model, scene, systems, state)
     Stepper(ours, **sim_settings(cfg)).prepare()
-    rest = tuple(float(x) for x in by_type(systems, "CatheterControl").mount_pose.numpy()[0, 0, 3:])
-    declared = {"catheter": {"body": "driver", "offset": ((0.0, 0.0, 0.0), rest)}}
     mounts = Mounts(model, scene, systems, declared, coupling == "two_way")
     return model, state, ours, mounts, declared
 
 
-def proxy_coupled(coupling="two_way", mass=1.0, routed=False, **kwargs):
-    model, state, ours, mounts, declared = held(coupling, mass, routed)
+def proxy_coupled(coupling="two_way", mass=1.0, routed=False, placements=None, **kwargs):
+    model, state, ours, mounts, declared = held(coupling, mass, routed, placements)
     solver = ProxyCoupledSolver(model, newton.solvers.SolverMuJoCo, ours, declared, **kwargs)
     solver.attach(mounts)
     return model, state, ours, solver
@@ -505,3 +510,33 @@ def test_swapped_loaded_episodes_match_the_next_uninterrupted_step(relaxation_mo
         run(solver, state, ours.control, 1)
     np.testing.assert_allclose(ours.scene.field('q', cc.body).numpy()[[1, 0]], expected_q, atol=1e-6, rtol=0)
     np.testing.assert_allclose(state.joint_q.numpy()[[1, 0]], expected_joint, atol=1e-6, rtol=0)
+
+
+@pytest.mark.parametrize('relaxation_mode', ['fixed', 'aitken'])
+def test_mixed_patient_proxy_replay_to_single_world(monkeypatch, relaxation_mode):
+    import sys
+
+    module = sys.modules[__name__]
+    identity = ((0., 0., 0.), (0., 0., 0., 1.))
+    monkeypatch.setattr(module, 'ENV_XFORMS', [identity, identity])
+    patients = [(0., .01), (.025, .009)]
+    _, state, ours, solver = proxy_coupled(placements=patients, relaxation_mode=relaxation_mode)
+    run(solver, state, ours.control, 20)
+    saved = ours.continuation.export_worlds([1])
+    assert np.any(saved['proxy_feedback_v1'])
+    with pytest.raises(ValueError, match='configuration/layout/frame'):
+        ours.continuation.import_worlds(saved, [0])
+    q, qd = state.joint_q.numpy()[1:].copy(), state.joint_qd.numpy()[1:].copy()
+    run(solver, state, ours.control, 1)
+    expected = state.particle_q.numpy().reshape(2, -1, 3)[1].copy()
+    expected_joint = state.joint_q.numpy()[1:].copy()
+
+    monkeypatch.setattr(module, 'ENV_XFORMS', [identity])
+    model, state, ours, target = proxy_coupled(placements=patients[1:], relaxation_mode=relaxation_mode)
+    state.joint_q.assign(q)
+    state.joint_qd.assign(qd)
+    newton.eval_fk(model, state.joint_q, state.joint_qd, state)
+    ours.continuation.import_worlds(saved, [0])
+    run(target, state, ours.control, 1)
+    np.testing.assert_allclose(state.particle_q.numpy(), expected, atol=1e-6, rtol=0)
+    np.testing.assert_allclose(state.joint_q.numpy(), expected_joint, atol=1e-6, rtol=0)

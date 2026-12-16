@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Insertion/hold/withdrawal acceptance for legacy and numerical catheter controls.
+"""Insertion/hold/withdrawal acceptance for numerical catheter controls.
 
-Requires the legacy catheter package on PYTHONPATH. Samples every completed
-frame, with the approved limits defined in this script.
+Samples every completed frame with the approved limits defined in this script.
+Use the compatible historical release for legacy control qualification.
 """
 
 import argparse
@@ -13,31 +13,6 @@ from pathlib import Path
 
 import numpy as np
 from insertion_metrics import INSERTION_LIMITS, insertion_measurement
-
-
-def legacy_fixture(envs, device, graph, rotated):
-    from catheter_vasculature_solver import CathRodSolver, RodConfig
-
-    cfg = RodConfig()
-    cfg.device = device
-    cfg.geometry.num_segments = 24
-    cfg.solver.newton_iterations = 4
-    cfg.solver.gravity = (0.0, 0.0, 0.0)
-    start = np.array([1.0, 2.0, 0.5] if rotated else [0.0, 0.0, 0.0], np.float32)
-    direction = np.array([0.0, 1.0, 0.0] if rotated else [1.0, 0.0, 0.0], np.float32)
-    solver = CathRodSolver(cfg, num_envs=envs, floor_z=None, initial_height=0.0,
-                           collision_mesh=None, track_start=start, track_dir=direction,
-                           initial_start=start, initial_direction=direction,
-                           track_length=0.5, tip_num_edges=10, particle_radius=0.002,
-                           segment_length=cfg.geometry.segment_length, collision_enabled=False)
-    solver.set_cuda_graph_enabled(graph)
-
-    def step(speeds):
-        solver.apply_proximal_control_gpu(speeds, np.zeros(envs), cfg.solver.dt)
-        solver.step(cfg.solver.dt)
-        return solver.positions.detach().cpu().numpy().reshape(envs, -1, 3), None
-
-    return step, cfg.solver.dt, start, direction
 
 
 def numerical_fixture(envs, device, graph, rotated):
@@ -74,16 +49,15 @@ def numerical_fixture(envs, device, graph, rotated):
     return step, sim.dt, start, direction
 
 
-def measure(backend, envs, device, graph, rotated):
-    fixture = legacy_fixture if backend == "legacy" else numerical_fixture
-    step, dt, start, direction = fixture(envs, device, graph, rotated)
+def measure(envs, device, graph, rotated):
+    step, dt, start, direction = numerical_fixture(envs, device, graph, rotated)
     starts = np.tile(start, (envs, 1))
     directions = np.tile(direction, (envs, 1))
     expected = np.zeros(envs)
     rows = []
     for phase, rate in (("insert", 0.05), ("hold", 0.0), ("withdraw", -0.05)):
         row = {"phase": phase, "pass": True, "root_error": 0.0, "shaft_distance": 0.0,
-               "target_error": None if backend == "legacy" else 0.0, "eligible_min": 25, "first_failed_frame": None}
+               "target_error": 0.0, "eligible_min": 25, "first_failed_frame": None}
         for frame in range(60):
             speeds = np.linspace(rate, rate * 0.5, envs) if envs > 1 else np.array([rate])
             expected += speeds * dt
@@ -97,9 +71,9 @@ def measure(backend, envs, device, graph, rotated):
                 if sample[key] is not None:
                     row[key] = max(row[key], sample[key])
         rows.append(row)
-    return {"backend": backend, "envs": envs, "device": device, "graph_requested": graph,
+    return {"backend": "numerical", "envs": envs, "device": device, "graph_requested": graph,
             "rotated_translated_guide": rotated, "dt": dt, "frames_per_phase": 60,
-            "target_integration": "not_exposed_by_legacy_api" if backend == "legacy" else "measured",
+            "target_integration": "measured",
             "limits": dict(INSERTION_LIMITS), "phases": rows, "pass": all(row["pass"] for row in rows)}
 
 
@@ -109,14 +83,13 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     rows = []
-    for backend in ("legacy", "numerical"):
-        for envs in (1, 2):
-            for rotated in (False, True):
-                for graph in ((False, True) if args.device.startswith("cuda") else (False,)):
-                    row = measure(backend, envs, args.device, graph, rotated)
-                    rows.append(row)
-                    print(json.dumps(row), flush=True)
-                    args.output.write_text(json.dumps(rows, indent=2) + "\n")
+    for envs in (1, 2):
+        for rotated in (False, True):
+            for graph in ((False, True) if args.device.startswith("cuda") else (False,)):
+                row = measure(envs, args.device, graph, rotated)
+                rows.append(row)
+                print(json.dumps(row), flush=True)
+                args.output.write_text(json.dumps(rows, indent=2) + "\n")
     return int(not all(row["pass"] for row in rows))
 
 

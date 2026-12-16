@@ -74,6 +74,9 @@ run. The production bending law, rod stiffness and Thomas sweep remain the same.
 
 These sample-for-sample matches are historical observations. For new table
 reruns, apply the [published-table reproduction criterion](../README.md#published-table-reproduction-criterion):
-each reported force rounds to the same published value at three decimal places
-in N. `comparison.csv` reports differences but does not enforce that criterion
-automatically. Matching the table does not establish full-trace equivalence.
+each reported i4h force rounds to the same published value at three decimal
+places in N, and so do the SOFA and Newton VBD forces of the archive this sweep
+reads. Newton VBD curves regenerated on another platform are compared with the
+archive within 0.5% instead of at three decimals. `comparison.csv` reports
+differences but does not enforce that criterion automatically. Matching the
+table does not establish full-trace equivalence.

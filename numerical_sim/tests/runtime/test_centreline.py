@@ -69,7 +69,7 @@ def test_bundle_weld_stitch_and_radii(tmp_path):
     with pytest.raises(ValueError, match="degree-one root"):
         add_centreline_tree(scene, "t", pos, edges, radii, root=2, open_root=True)
     body = add_centreline_tree(scene, "t", pos, edges, radii, root, pinned_nodes=[root], pinned_segments=[0], open_root=True)
-    assert body.tree.root_neighbor == 1 and body.tree.root_arc[0, 4] == pytest.approx(0.4, abs=1e-5)
+    assert body.tree.root_neighbor.tolist() == [1] and body.tree.root_arc[0, 4] == pytest.approx(0.4, abs=1e-5)
 
 
 def test_bundle_regions_and_validation(tmp_path):
@@ -490,15 +490,15 @@ def test_lumen_open_root_follows_prepare():
     lc = GraphContainment(scene, body="c", centreline="v", iterations=1, spline=False, candidates=False, open_root=True, source_max_delta=10.0)
     wp.copy(scene.q_prev, scene.q)
     lc.iteration(scene, 1.0 / 60.0, 0, 1)
-    assert lc.root == 0 and lc.root_neighbor == 1 and scene.view(scene.q, cath).numpy()[0, 0, 0] == -0.18  # upstream: free
+    assert lc.roots.numpy().tolist() == [[0, 1]] and scene.view(scene.q, cath).numpy()[0, 0, 0] == -0.18  # upstream: free
     lc.open_root = False
     lc.prepare(scene)
-    assert lc.root == -1 and lc.root_neighbor == -1 and (lc.rebuild.numpy() == 1).all()
+    assert lc.roots.numpy().tolist() == [[-1, -1]] and (lc.rebuild.numpy() == 1).all()
     lc.iteration(scene, 1.0 / 60.0, 0, 1)
     assert scene.view(scene.q, cath).numpy()[0, 0, 0] > -0.18  # closed: the cap pushes the node in
     lc.open_root = True
     lc.prepare(scene)
-    assert lc.root == 0 and lc.root_neighbor == 1
+    assert lc.roots.numpy().tolist() == [[0, 1]]
 
 
 def test_lumen_open_root_requires_open_tree():
@@ -506,7 +506,7 @@ def test_lumen_open_root_requires_open_tree():
     with pytest.raises(ValueError, match="open_root"):
         GraphContainment(scene, body="c", centreline="v", open_root=True)
     lc = GraphContainment(scene, body="c", centreline="v", open_root=False)
-    assert lc.root == -1 and lc.samples == 1 and lc.S == 3
+    assert lc.roots.numpy().tolist() == [[-1, -1]] and lc.samples == 1 and lc.S == 3
 
 
 from conftest import env_slice  # noqa: E402

@@ -16,7 +16,7 @@ from i4h_endoluminal.regions import instrument_regions, vessel_regions
 from i4h_endoluminal.rod_storage import declare_catheter_control, declare_control_layout
 from i4h_endoluminal.systems.rods.catheter_control import CatheterControl
 from i4h_physics import Scene, Stepper
-from i4h_physics.regions import RegionMembership
+from i4h_physics.regions import RegionMembership, RegionProperties
 from i4h_physics.rod_storage import (
     declare_rod_direct,
     declare_rod_direct_material,
@@ -458,3 +458,15 @@ def test_shipped_territory_templates_copy_the_digital_twin():
     else:
         twin = pytest.importorskip('patient_digital_twin.vessels', reason='set I4H_DIGITAL_TWIN or install the twin')
     assert templates == {t: v.young_modulus_kpa for t, v in twin.TERRITORY_STIFFNESS.items()}
+
+
+def test_curvature_check_reads_each_environment_assigned_variant():
+    """Env 0 is straight with a 2 rad curvature edit; env 1 has a 2 rad authored bend. Each passes alone, so
+    the batch passes; swapping the edit onto the bent env composes 4 rad and fails."""
+    tables = {name: np.zeros((2, 1), np.float32) for name in ('curvature_x', 'curvature_y')}
+    rest_darboux = np.array([[[0.0, 0.0, 0.0]], [[np.sin(1.0), 0.0, 0.0]]], np.float32)
+    props = RegionProperties(RegionMembership(('a',), np.zeros(1, np.int32)), None, tables, {},
+                             np.array([0.01], np.float32), rest_darboux, np.array([0, 1], np.int32))
+    props.validate({'curvature_x': np.array([[200.0], [0.0]], np.float32), 'curvature_y': tables['curvature_y']})
+    with pytest.raises(ValueError, match='combined authored and curvature'):
+        props.validate({'curvature_x': np.array([[0.0], [200.0]], np.float32), 'curvature_y': tables['curvature_y']})

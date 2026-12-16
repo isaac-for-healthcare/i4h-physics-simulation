@@ -70,6 +70,23 @@ Discard old views after a hard rebuild or close.
 
 ## Save and restore
 
+Rod and centreline loaders accept `variants`, selected in environment order as
+`environment % variant_count`. Rod variants can override placement, startup
+frames, rest curvature, rest lengths and per-node mass; node count and radius
+remain shared. Normalized instrument region membership must agree across variants.
+Mixed centreline trees retain their own edges, radii, roots and pins. Spare nodes,
+segments and bend pairs are inactive. `padding: [nodes, segments, bend_pairs]`
+reconstructs a recorded world's capacities and is rejected if it truncates any
+anatomy or omits required spare slots.
+
+Rod live parameters retain shared scalar/vector inputs. An explicit
+`{per_env: [value_for_env_0, value_for_env_1]}` mapping supplies one row per world.
+Catheter `distal_free_nodes` accepts a shared integer or one integer per geometry
+variant, so the same physical free-tip length can use different segment counts.
+Mount `offset` retains its shared `(position, quaternion_xyzw)` form and also
+accepts `{per_env: [(position, quaternion_xyzw), ...]}` for patient-specific
+introducers. Per-world inputs must match the environment count.
+
 Allocate a separate State and cloned Control from the same Model, prepare, then
 save or restore at a completed step boundary:
 
