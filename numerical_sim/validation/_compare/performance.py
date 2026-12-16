@@ -11,7 +11,9 @@ from statistics import median
 from .core import ROOT, number, read, records, require, write
 
 BATCHES = (1, 4, 16, 64, 256, 1024, 4096)
-CATHETER = ("i4h", "vbd", "vbd128", "sofa")
+# Only the 128-iteration catheter configuration appears in scaling results.
+# The iteration study reads the full sweep independently.
+CATHETER = ("i4h", "vbd128", "sofa")
 TISSUE = ("i4h", "vbd", "sofa")
 LAB_TASKS = ("ReachTarget", "GraspTarget")
 
@@ -179,14 +181,14 @@ def cell(row, field):
     v = row[field]
     if field == "frame_ms_p50":
         return f"{v:,.2f}"
-    if field == "fps":
+    if field == "fps" or v < 100:
         return f"{v:.1f}" if v >= 10 else f"{v:.2f}"
-    return f"{v:,.0f}" if v >= 100 else f"{v:.2f}"
+    return f"{v:,.0f}"
 
 
 def dashboard(c, cat, tissue):
     d = c.doc
-    a, b, h, s = [cat[k][64] for k in CATHETER]
+    a, h, s = [cat[k][64] for k in CATHETER]
     ti, tv, ts = [tissue[k][64] for k in TISSUE]
     gpu = a["device"]
     lead = f"On one {gpu}, i4h ran **64 catheter simulations at {a['fps']:.1f} frames/s each** and **16 tissue simulations at {tissue['i4h'][16]['fps']:.1f} frames/s each**."
@@ -199,7 +201,7 @@ def dashboard(c, cat, tissue):
     c.index.result("hardware", "On one NVIDIA", lead + " The real-time target is 60 frames/s.")
     for page, header in ((d, "Configuration | Frames/s"), (c.index, "Catheter solver | Frames/s")):
         table = page.table(header)
-        for row, r in zip(table, (a, b, h, s), strict=True):
+        for row, r in zip(table, (a, h, s), strict=True):
             row[1] = cell(r, "fps")
             if r is not s:
                 row[2] = f"{r['mean_pct']:.4f}%"
@@ -207,19 +209,25 @@ def dashboard(c, cat, tissue):
                     row[3] = f"{r['max_pct']:.2f}%"
         page.table(header, table)
     factor = a["fps"] / h["fps"]
-    change = "reduced" if h["mean_pct"] < b["mean_pct"] else "did not reduce"
-    trade = f"Moving from 1 to 128 VBD iterations per substep {change} the mean segment error. The i4h frame rate was **{factor:.2f}×** the rate at 128 VBD iterations."
+    error = round(a["mean_pct"], 4) - round(h["mean_pct"], 4)
+    comparison = "a lower" if error < 0 else "a higher" if error > 0 else "the same"
+    trade = (
+        f"At 64 catheters, **i4h delivered {factor:.2f}× the frame rate of Newton VBD** "
+        f"and had {comparison} mean segment length error."
+    )
+    start = "At 64 catheters, **i4h delivered"
     d.result(
         "tradeoff",
-        "One VBD iteration gave",
-        trade
-        + " See the [catheter shapes](#catheter-shape-comparison) and [iteration study](#how-many-vbd-iterations-does-the-catheter-need).",
+        start,
+        trade + " The [iteration study](#how-many-vbd-iterations-does-the-catheter-need) explains why "
+        "we used 128 VBD iterations per substep and shows how the [catheter shape](#catheter-shape-comparison) "
+        "changed with the iteration count.",
     )
     c.index.result(
         "tradeoff",
-        "One VBD iteration per substep",
-        trade
-        + " See the [iteration study and catheter shapes](performance/sofa-scaling/REPORT.md#catheter-shape-comparison).",
+        start,
+        trade + " See [why we used 128 VBD iterations per substep]"
+        "(performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need).",
     )
     t = f"With **64 tissue simulations** and five instruments per scene, i4h ran at **{ti['fps']:.1f} frames/s** per environment, VBD at **{tv['fps']:.1f}** and SOFA at **{ts['fps']:.2f}**. Both GPU solvers used eight iterations per substep."
     c.index.result("tissue", "With **64 tissue simulations**", t)
@@ -251,7 +259,7 @@ def scaling_tables(c, cat, tissue):
     d = c.doc
     for i, field in enumerate(("fps", "env_frames_per_s", "frame_ms_p50")):
         d.table(
-            "Environments | i4h | VBD, 1",
+            "Environments | i4h | VBD, 128 iterations | SOFA",
             [[f"{n:,}", *[cell(series.get(n), field) for series in cat.values()]] for n in BATCHES],
             i,
         )
@@ -264,20 +272,21 @@ def scaling_tables(c, cat, tissue):
         timing.append([f"{n:,}", *[cell(r, key) for key in ("frame_ms_p50", "fps") for r in rows]])
     d.table("Environments | i4h | Newton", through)
     d.table("Environments | i4h ms", timing)
-    a, b, h, s = [cat[k][64] for k in CATHETER]
+    a, h, s = [cat[k][64] for k in CATHETER]
     d.result(
         "latency",
         "**For interactive use",
         f"**For interactive use, read the frame rate per catheter.** At 64 catheters the median frame took "
-        f"{a['frame_ms_p50']:.2f} ms for i4h, {b['frame_ms_p50']:.2f} and {h['frame_ms_p50']:.2f} ms for VBD at 1 and 128 iterations, "
+        f"{a['frame_ms_p50']:.2f} ms for i4h, {h['frame_ms_p50']:.2f} ms for VBD at 128 iterations per substep, "
         f"and {s['frame_ms_p50']:.2f} ms for SOFA. The real-time budget is 16.67 ms.",
     )
-    a, b, h = [cat[k][4096] for k in CATHETER[:-1]]
+    a, h = [cat[k][4096] for k in CATHETER[:-1]]
     d.result(
         "throughput",
         "**For parallel data generation",
         f"**For parallel data generation, read total throughput.** At 4,096 environments, i4h processed {a['env_frames_per_s']:,.0f} environment frames/s, "
-        f"{a['fps']/h['fps']:.2f}× the throughput of VBD at 128 iterations. At one iteration, VBD delivered {b['fps']/a['fps']:.2f}× the throughput of i4h with {b['mean_pct']:.2f}% mean segment error.",
+        f"**{a['fps']/h['fps']:.2f}× the throughput of VBD** at 128 iterations. "
+        f"SOFA peaked at {max(r['env_frames_per_s'] for r in cat['sofa'].values()):,.0f} environment frames/s.",
     )
     i, v, s = [tissue[k][1] for k in TISSUE]
     peaks = [max(tissue[k], key=lambda n: tissue[k][n]["env_frames_per_s"]) for k in TISSUE[:2]]
@@ -297,7 +306,7 @@ def sweep(raw):
     return data
 
 
-def iterations(c, cat, raw):
+def iterations(c, raw):
     d = c.doc
     current, old = sweep(raw), sweep(c.base / "raw")
     require(current.keys() == old.keys(), "Changed iteration settings")
@@ -311,13 +320,24 @@ def iterations(c, cat, raw):
                 higher=field == "frame_fps",
                 detail=True,
             )
-    c.score("64 mean segment error (%)", old[64, 0]["mean_pct"], current[64, 0]["mean_pct"], ".4f")
-    one = [cat[k][1] for k in CATHETER[:-1]]
+        if k == 1:
+            c.score(f"{n} VBD 1 p95 ms", old[n, k]["frame_ms_p95"], r["frame_ms_p95"], detail=True)
+    for k, label in ((0, "i4h"), (128, "VBD 128")):
+        c.score(f"{label} mean error (64 envs, %)", old[64, k]["mean_pct"], current[64, k]["mean_pct"], ".4f")
+    low, high = current[64, 1], current[64, 128]
+    d.result(
+        "sweep-64",
+        "**64 catheters.** With [one VBD",
+        f"**64 catheters.** With [one VBD iteration per substep](raw/vbd-aorta.json), each catheter ran at "
+        f"{number(low['frame_fps']):.1f} fps with {number(low['mean_pct']):.4f}% mean segment length error. "
+        f"At 128 iterations, the rate was {number(high['frame_fps']):.1f} fps and the error was {number(high['mean_pct']):.4f}%.",
+    )
+    one = [current[1, k] for k in (0, 1, 128)]
     header = "Final measure for one catheter"
     d.table(
         header,
         [
-            [row[0], *[format(r[key], fmt) + unit for r in one]]
+            [row[0], *[format(number(r[key]), fmt) + unit for r in one]]
             for row, (key, fmt, unit) in zip(
                 d.table(header),
                 (("length_m", ".3f", " m"), ("mean_pct", ".4f", "%"), ("max_pct", ".4f", "%")),
@@ -325,12 +345,12 @@ def iterations(c, cat, raw):
             )
         ],
     )
-    a, b, h = one
+    _, b, h = one
     d.result(
         "shape",
         "All three GPU runs advanced",
-        f"All three GPU runs advanced the catheter root by 0.50 m. The final tip distances from i4h were {b['avg_tip_gap_mm']:.1f} mm "
-        f"with 1 VBD iteration and {h['avg_tip_gap_mm']:.1f} mm with 128, in the enlarged scene.",
+        f"All three GPU runs advanced the catheter root by 0.50 m. The final tip distances from i4h were {number(b['avg_tip_gap_mm']):.1f} mm "
+        f"with 1 VBD iteration and {number(h['avg_tip_gap_mm']):.1f} mm with 128, in the enlarged scene.",
     )
     d.between("along the entire shaft. ", "*\n\n| Final measure", "The initial segment length was 50 mm.")
     powers = [
@@ -351,7 +371,7 @@ def iterations(c, cat, raw):
     d.result(
         "iterations",
         "**Why show 128?",
-        f"**Why show 128?** This is the higher iteration count in the original scaling comparison. {finding} "
+        f"**Why show 128?** The scaling comparison uses the same iteration count as the original benchmark. {finding} "
         f"At 64 catheters, 112 iterations gave {number(r['max_pct']):.2f}% worst error at {number(r['frame_fps']):.1f} fps.",
     )
     candidates = [v for (n, k), v in current.items() if n == 1 and k > 0]
@@ -386,7 +406,7 @@ def iterations(c, cat, raw):
     )
     d.between(
         "The study does not isolate these effects",
-        "\n\n### How often",
+        "\n\n#### How often",
         " or identify the cause of any difference in tip shape.",
     )
     header = "Solver per substep | Median ms/frame | Mean error"
@@ -420,11 +440,14 @@ def render_performance(c):
             for n, r in series.items():
                 prev = baseline[key][n]
                 if n == 64 or scene == "tissue":
-                    c.score(f"{scene} {key} {n} fps", prev["fps"], r["fps"], ".2f", higher=True, detail=n != 64)
+                    solver = {"i4h": "i4h", "vbd128": "VBD 128", "vbd": "VBD 8"}[key]
+                    c.score(
+                        f"{scene} {solver} ({n} envs) fps", prev["fps"], r["fps"], ".2f", higher=True, detail=n != 64
+                    )
                 c.score(f"{scene} {key} {n} p95 ms", prev["frame_ms_p95"], r["frame_ms_p95"], detail=True)
     dashboard(c, cat, tissue)
     scaling_tables(c, cat, tissue)
-    iterations(c, cat, raw)
+    iterations(c, raw)
     lab = (
         "Isaac Lab timings were retained from the previous report."
         if c.args.skip_lab

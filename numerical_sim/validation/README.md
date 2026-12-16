@@ -20,13 +20,11 @@ We measured speed and how much each shaft segment stretched or compressed after 
 | Catheter solver | Frames/s per catheter | Mean segment length error |
 | --- | ---: | ---: |
 | i4h on GPU, one direct solve | 95.7 | 0.0135% |
-| Newton VBD on GPU, 1 iteration | 651.4 | 18.1209% |
 | Newton VBD on GPU, 128 iterations | 42.6 | 0.0212% |
 | SOFA on CPU | 2.79 | No shape recorded |
 
-One VBD iteration per substep was fastest, but the catheter shortened substantially.
-At 128 iterations VBD preserved shaft length much better, and **i4h ran 2.25× as fast**.
-See the [iteration study and catheter shapes](performance/sofa-scaling/REPORT.md#catheter-shape-comparison).
+At 64 catheters, **i4h delivered 2.25× the frame rate of Newton VBD** and had a lower mean
+segment length error. See [why we used 128 VBD iterations per substep](performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need).
 
 With **64 tissue simulations** and five instruments per scene, i4h ran at **30.4 frames/s** per environment,
 VBD at **17.7** and SOFA at **0.27**. Both GPU solvers used eight iterations per substep.

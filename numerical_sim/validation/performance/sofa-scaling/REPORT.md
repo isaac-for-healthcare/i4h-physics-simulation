@@ -22,14 +22,13 @@ of each catheter stretched or compressed relative to their initial lengths after
 | Configuration | Frames/s per catheter | Mean segment error | Worst segment error |
 | --- | ---: | ---: | ---: |
 | i4h, one direct solve | 95.7 | 0.0135% | 3.81% |
-| Newton VBD, 1 iteration | 651.4 | 18.1209% | 105.17% |
 | Newton VBD, 128 iterations | 42.6 | 0.0212% | 4.27% |
 | SOFA, CPU | 2.79 | — | — |
 
-One VBD iteration gave the highest frame rate, but the shaft shortened enough to change where the tip
-ended up. At 128 iterations, VBD preserved segment lengths much more closely. **i4h ran 2.25× as fast
-as VBD at 128 iterations** at this batch size. See the [catheter shapes](#catheter-shape-comparison)
-and [iteration study](#how-many-vbd-iterations-does-the-catheter-need) for the tradeoff.
+At 64 catheters, **i4h delivered 2.25× the frame rate of Newton VBD** and had a lower mean
+segment length error. The [iteration study](#how-many-vbd-iterations-does-the-catheter-need) explains why
+we used 128 VBD iterations per substep and shows how the [catheter shape](#catheter-shape-comparison)
+changed with the iteration count.
 
 **Tissue manipulation in 64 parallel environments.** With eight iterations per substep for both GPU
 solvers, i4h ran at **30.4 fps** per environment, Newton VBD at **17.7 fps** and the CPU SOFA
@@ -50,14 +49,13 @@ The last column gives the highest total throughput, which can occur at a much lo
 | Scene | Solver and work per substep | ≥60 fps | ≥30 fps | Peak throughput (env frames/s) |
 | --- | --- | ---: | ---: | ---: |
 | Catheter | i4h, direct | 64 | 1,024 | 93,233 at 4,096 |
-| Catheter | Newton VBD, 1 iteration | 4,096 | 4,096 | 279,817 at 4,096 |
 | Catheter | Newton VBD, 128 iterations | None | 256 | 12,088 at 1,024 |
 | Catheter | SOFA, CPU | None | None | 199 at 256 and 1,024 |
 | Tissue | i4h, 8 iterations | 16 | 64 | 1,944 at 64 |
 | Tissue | Newton VBD, 8 iterations | 16 | 16 | 1,131 at 64 |
 | Tissue | SOFA, CPU | None | None | 21 at 256 |
 
-![Ratio of i4h throughput to each VBD and SOFA configuration, by parallel environment count](figures/speedup.svg)
+![i4h throughput relative to VBD and SOFA by batch size, with 128 VBD iterations for catheters and eight for tissue](figures/speedup.svg)
 
 *Above 1×, i4h processes more environment frames per second. Below 1×, the other configuration
 processes more. Each point compares the same batch size. The panels use different logarithmic scales.*
@@ -84,7 +82,7 @@ from the leg artery up the aorta towards the heart. The simulator computes how t
 where it touches the vessel wall and pushing it back into the lumen. The vessel itself does not move. Each environment
 pushes its catheter at its own constant speed (environment `e` of `E` at `0.25 (e + 1) / E` m/s) while slowly
 twisting it back and forth and bending its tip. The catheter starts straight on its insertion guide. The vessel geometry
-uses the enlarged scale of the source scene in all four configurations. The dimensions below are simulation
+uses the enlarged scale of the source scene for all solvers. The dimensions below are simulation
 coordinates. The separate CT phantom experiment uses physical dimensions.
 
 The following i4h screenshots illustrate a separate viewer run. The timed catheter runs last 2 s including warm-up.
@@ -106,7 +104,7 @@ The following i4h screenshots illustrate a separate viewer run. The timed cathet
 | Setting | i4h | Newton VBD | SOFA replica |
 | --- | --- | --- | --- |
 | Rod | Cosserat rod with XPBD constraints | 192 bodies joined by 191 Newton rod joints | BeamAdapter Timoshenko beams |
-| Per substep | One direct block-Thomas solve along the full rod | 1 or 128 internal sweeps over two body colors | Implicit Euler with a direct block-tridiagonal solve |
+| Per substep | One direct block-Thomas solve along the full rod | 128 internal sweeps over two body colors in the scaling comparison | Implicit Euler with a direct block-tridiagonal solve |
 | Contact | Node projection inside the vessel, 9 cm search | Same i4h projection | Frictional line and point contact against triangles, 3 cm search |
 | Control | Insertion, rotation, guide and tip bend | Same script, root, guide and bend targets | Insertion and rotation, no tip bend |
 | Gravity | Off | Off | Off |
@@ -120,60 +118,79 @@ the rod constraints. We did not calibrate them for equal deflection.
 ### Catheter frame rate and throughput
 
 **For interactive use, read the frame rate per catheter.** With 64 catheters, i4h took 10.44 ms
-to advance the batch, within the 16.67 ms budget for real-time physics. VBD took 1.54 ms with one
-iteration and 23.47 ms with 128. SOFA took 357.80 ms on the CPU.
+to advance the batch, within the 16.67 ms budget for real-time physics. VBD took 23.47 ms at
+128 iterations per substep. SOFA took 357.80 ms on the CPU.
 
 ![Frames per second per catheter, with reference lines at 30 and 60 fps](figures/aorta-frame-rate.svg)
 
-**Frames per second per catheter** at each batch size. VBD counts are iterations per substep.
+**Frames per second per catheter** at each batch size. VBD uses 128 iterations per substep.
 
-| Environments | i4h | VBD, 1 iteration | VBD, 128 iterations | SOFA |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 134.5 | 805.6 | 43.9 | 13.8 |
-| 4 | 124.5 | 743.0 | 45.4 | 12.3 |
-| 16 | 119.3 | 689.3 | 45.2 | 9.68 |
-| 64 | 95.7 | 651.4 | 42.6 | 2.79 |
-| 256 | 46.3 | 546.6 | 31.6 | 0.74 |
-| 1,024 | 31.4 | 262.8 | 11.8 | 0.19 |
-| 4,096 | 22.8 | 68.3 | 1.48 | — |
+| Environments | i4h | VBD, 128 iterations | SOFA |
+| --- | ---: | ---: | ---: |
+| 1 | 134.5 | 43.9 | 13.8 |
+| 4 | 124.5 | 45.4 | 12.3 |
+| 16 | 119.3 | 45.2 | 9.68 |
+| 64 | 95.7 | 42.6 | 2.79 |
+| 256 | 46.3 | 31.6 | 0.74 |
+| 1,024 | 31.4 | 11.8 | 0.19 |
+| 4,096 | 22.8 | 1.48 | — |
 
 **For parallel data generation, read the total throughput.** At 4,096 environments, i4h processed
-over 93,000 environment frames/s, 15.36× the throughput of VBD at 128 iterations. One VBD iteration
-gave about three times the i4h throughput, with 17.1% mean segment error. SOFA throughput leveled
-off near 200 environment frames/s as the 24 CPU cores filled.
+93,233 environment frames/s, **15.36× the throughput of VBD** at 128 iterations. SOFA throughput
+leveled off near 200 environment frames/s as the 24 CPU cores filled.
 
-![Total catheter throughput for i4h, VBD at 1 and 128 iterations, and SOFA](figures/aorta-throughput.svg)
+![Total catheter throughput for i4h, VBD at 128 iterations and SOFA](figures/aorta-throughput.svg)
 
 **Total environment frames per second** across the batch.
 
-| Environments | i4h | VBD, 1 iteration | VBD, 128 iterations | SOFA |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 134 | 806 | 43.9 | 13.7 |
-| 4 | 498 | 2,972 | 182 | 50.0 |
-| 16 | 1,909 | 11,029 | 723 | 164 |
-| 64 | 6,128 | 41,690 | 2,727 | 191 |
-| 256 | 11,840 | 139,918 | 8,102 | 199 |
-| 1,024 | 32,150 | 269,113 | 12,088 | 199 |
-| 4,096 | 93,233 | 279,817 | 6,071 | — |
+| Environments | i4h | VBD, 128 iterations | SOFA |
+| --- | ---: | ---: | ---: |
+| 1 | 134 | 43.9 | 13.7 |
+| 4 | 498 | 182 | 50.0 |
+| 16 | 1,909 | 723 | 164 |
+| 64 | 6,128 | 2,727 | 191 |
+| 256 | 11,840 | 8,102 | 199 |
+| 1,024 | 32,150 | 12,088 | 199 |
+| 4,096 | 93,233 | 6,071 | — |
 
 **Median time in milliseconds** to advance the entire batch by one frame. Lower is faster.
 
-| Environments | i4h | VBD, 1 iteration | VBD, 128 iterations | SOFA |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 7.44 | 1.24 | 22.78 | 72.66 |
-| 4 | 8.03 | 1.35 | 22.01 | 81.31 |
-| 16 | 8.38 | 1.45 | 22.13 | 103.26 |
-| 64 | 10.44 | 1.54 | 23.47 | 357.80 |
-| 256 | 21.62 | 1.83 | 31.60 | 1,344.81 |
-| 1,024 | 31.85 | 3.81 | 84.71 | 5,303.98 |
-| 4,096 | 43.93 | 14.64 | 674.70 | — |
+| Environments | i4h | VBD, 128 iterations | SOFA |
+| --- | ---: | ---: | ---: |
+| 1 | 7.44 | 22.78 | 72.66 |
+| 4 | 8.03 | 22.01 | 81.31 |
+| 16 | 8.38 | 22.13 | 103.26 |
+| 64 | 10.44 | 23.47 | 357.80 |
+| 256 | 21.62 | 31.60 | 1,344.81 |
+| 1,024 | 31.85 | 84.71 | 5,303.98 |
+| 4,096 | 43.93 | 674.70 | — |
 
 The full timing records include the 95th percentile for [i4h](raw/i4h-aorta.json),
-[VBD at 1 iteration](raw/vbd-aorta.json), [VBD at 128 iterations](raw/vbd128-aorta.json)
+[VBD at 128 iterations](raw/vbd128-aorta.json)
 and [SOFA](raw/sofa-aorta.json). At 1,024 environments, SOFA used 52 GB of the workstation's
 64 GB of host memory.
 
-### Catheter shape comparison
+### How many VBD iterations does the catheter need?
+
+We varied only the number of internal Newton VBD iterations per substep. Each substep still had one
+guide update and one vessel contact projection. The controls, stiffness, timestep and starting shape
+stayed fixed for each batch. We tested 23 VBD settings for one catheter and 19 for 64 catheters.
+
+**64 catheters.** With [one VBD iteration per substep](raw/vbd-aorta.json), each catheter ran at
+651.4 fps with 18.1209% mean segment length error. At 128 iterations, the rate fell to 42.6 fps
+and the error fell to 0.0212%.
+
+**Why show 128?** Of the powers of two tested, 128 was the first to bring mean segment error below
+0.1% in both batches. We use it to illustrate the cost of reducing length error. Intermediate
+counts sometimes performed better. With 64 catheters, 112 iterations gave a lower worst error
+(0.53%) than either 128 iterations (4.27%) or i4h (3.81%), at 47.5 fps.
+
+![Mean and worst segment errors and frame rate as VBD iterations increase for 64 catheters](figures/aorta-iterations-64.svg)
+
+*The upper chart shows segment errors after two seconds. The lower chart shows the cost of increasing
+the iteration count. Dashed lines mark the i4h results and the 60 fps target.*
+
+#### Catheter shape comparison
 
 All three GPU runs advanced the root of a single catheter by 0.50 m. With one VBD iteration, the shaft
 shortened by **1.39 m** and the tip stayed close to the guide exit. At 128 iterations the projected
@@ -196,21 +213,7 @@ final frame. This measures how well the solver preserves shaft length. It cannot
 the catheter follows the correct path or exerts realistic forces. SOFA simulated only the deployed part
 of the shaft and its timing files contain no corresponding centerlines.
 
-### How many VBD iterations does the catheter need?
-
-We varied only the number of internal Newton VBD iterations per substep. Each substep still had one
-guide update and one vessel contact projection. The controls, stiffness, timestep and starting shape
-stayed fixed for each batch. We tested 23 VBD settings for one catheter and 19 for 64 catheters.
-
-**Why show 128?** Of the powers of two tested, 128 was the first to bring mean segment error below
-0.1% in both batches. We use it to illustrate the cost of reducing length error. Intermediate
-counts sometimes performed better. With 64 catheters, 112 iterations gave a lower worst error
-(0.53%) than either 128 iterations (4.27%) or i4h (3.81%), at 47.5 fps.
-
-![Mean and worst segment errors and frame rate as VBD iterations increase for 64 catheters](figures/aorta-iterations-64.svg)
-
-*The upper chart shows segment errors after two seconds. The lower chart shows the cost of increasing
-the iteration count. Dashed lines mark the i4h results and the 60 fps target.*
+#### Single-catheter iteration results
 
 **One catheter.** The lowest mean error for VBD was 0.0268% at 512 iterations, when frame rate fell to
 12.3 fps. The smallest maximum error for VBD was 0.1272% at 112 iterations. No tested count matched or
@@ -248,7 +251,7 @@ of bodies, which may leave large length errors. The finite stretch penalty and i
 guide and vessel wall may also affect the final shape. The study does not isolate these effects or
 explain the fold at 160 iterations.
 
-### How often do large errors occur?
+#### How often do large errors occur?
 
 Across 4,096 catheters there are 782,336 segments. VBD at 128 iterations had fewer segments above
 1% error than i4h, but four exceeded 10%. None exceeded 10% with i4h. Doubling VBD iterations
@@ -491,8 +494,10 @@ P=validation/performance/sofa-scaling
 uv run --with matplotlib python "$P/repro/plot_scaling.py" "$P/raw" --out "$P/figures"
 ```
 
-The [catheter sweep](repro/catheter_sweep.py) reproduces the 60 GPU runs, including the seven batch sizes
-for i4h and both VBD settings. It saves individual timings and final coordinates under `results/runs/`.
+The [catheter sweep](repro/catheter_sweep.py) reproduces all 60 GPU runs. The scaling plots use
+i4h and VBD at 128 iterations across seven batch sizes, alongside the saved SOFA timings. The
+[iteration study](#how-many-vbd-iterations-does-the-catheter-need) retains the full range of VBD
+settings. The sweep saves individual timings and final coordinates under `results/runs/`.
 To rebuild the summaries from those files without rerunning the simulation, add `--summarize-only` to
 the sweep command. Reading the saved coordinates and making the plots are outside the timed interval.
 

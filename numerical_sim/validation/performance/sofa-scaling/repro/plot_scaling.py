@@ -175,7 +175,8 @@ def main():
     matplotlib.rcParams.update({"svg.fonttype": "none", "svg.hashsalt": "i4h-scaling", "font.family": "DejaVu Sans"})
     results = {}
     for scene in SCENES:
-        keys = ("i4h", "vbd", "vbd128", "sofa") if scene == "aorta" else ("i4h", "vbd", "sofa")
+        # The one-sweep catheter run belongs to the iteration and shape study only.
+        keys = ("i4h", "vbd128", "sofa") if scene == "aorta" else ("i4h", "vbd", "sofa")
         results[scene] = {key: load(args.results / f"{key}-{scene}.json") for key in keys}
         plot_scene(results[scene], scene, args.out)
     plot_ratios(results, args.out)

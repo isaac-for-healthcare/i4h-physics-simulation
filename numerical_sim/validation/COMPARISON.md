@@ -81,9 +81,16 @@ and destination files since the comparison began.
 
 The first bending comparison uses the four published maximum errors and the
 six individual force rows in the report. Accepting it saves results for all
-15 shafts, enabling per-shaft comparisons in later runs. The VBD runs in the
-performance study use the current i4h adapter and controls. They are independent
-of the fixed VBD references used for liver and shaft parity.
+15 shafts, enabling per-shaft comparisons in later runs.
+
+The catheter summary shows i4h and VBD at 128 iterations per substep. The
+scaling plots also show the saved SOFA timings. The
+[iteration study](performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need)
+and `--details` retain the full sweep, including one iteration. The tissue comparison
+uses eight iterations per substep for both GPU solvers.
+
+The performance study uses the current i4h adapter and controls for VBD. The
+liver and shaft parity studies use fixed VBD references.
 
 Use the individual reports for commands that retain every intermediate file.
 The comparison command keeps the evidence needed to support the selected
