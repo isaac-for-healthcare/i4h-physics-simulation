@@ -191,6 +191,10 @@ class Mounts:
             raise TypeError("feedback enabled must be bool")
         if enabled and not self.two_way:
             raise ValueError("reaction feedback requires a two_way-capable scene")
+        # Read the bound Model arrays: another runtime may share this model.
+        # This setter is a synchronized host boundary, outside graph capture.
+        if all((g.feedback_enabled.numpy() == int(enabled)).all() for g in self.groups):
+            return
         transition = getattr(self, "_feedback_transition", None)
         if transition is not None:
             transition()
