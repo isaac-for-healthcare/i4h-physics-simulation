@@ -8,7 +8,6 @@ for policy training and a generative model for synthetic surgical video.
 | --- | --- | --- |
 | [Numerical simulation](#numerical-simulation) | [`numerical_sim/`](numerical_sim) | Available, v0.9.0 |
 | [Generative simulation (Cosmos3-H-Dreams)](#generative-simulation-cosmos3-h-dreams) | [`neural_sim/cosmos3_h_dreams`](neural_sim/cosmos3_h_dreams) | Available, git submodule |
-| [Endoluminal catheter solver](#endoluminal-catheter-solver-deprecated) | [`physics_simulation/`](physics_simulation) | Deprecated |
 
 ## Numerical simulation
 
@@ -64,13 +63,14 @@ uv run --no-sync --package flashdreams-cosmos3-h-dreams \
 See the [Cosmos3-H-Dreams README](https://github.com/isaac-for-healthcare/cosmos3-h-dreams/blob/v1.0.1/README.md) for
 checkpoint setup, live headset control and system requirements.
 
-## Endoluminal catheter solver (deprecated)
+## Catheter solver migration
 
-The Cosserat rod / XPBD catheter solver in
-[`physics_simulation/endoluminal/catheter-vasculature-solver`](physics_simulation/endoluminal/catheter-vasculature-solver)
-will be replaced by `i4h-endoluminal` in [`numerical_sim/`](numerical_sim) in an upcoming release. It remains here
-because the i4h-workflows catheter scenes still install it. New work should use `numerical_sim`; see the
-[solver README](physics_simulation/endoluminal/catheter-vasculature-solver/README.md) for existing users.
+Catheter navigation uses `i4h-endoluminal` in [`numerical_sim/`](numerical_sim).
+The deprecated `catheter-vasculature-solver` package has been removed. Legacy
+recordings require their original compatible Workflows/physics release; do not
+restore their state into the numerical solver. Historical reference sources and
+reproducible parity tooling remain available through
+[the isolated parity reference](numerical_sim/scripts/parity/README.md).
 
 ## Getting started
 
@@ -86,7 +86,7 @@ If you cloned without submodules, run `git submodule update --init --recursive`.
 | Requirement | Notes |
 | --- | --- |
 | OS | Linux x86_64; `numerical_sim` also supports aarch64 |
-| Python | `numerical_sim`: 3.12; Cosmos3-H-Dreams: 3.12+; deprecated catheter solver: 3.10+ |
+| Python | `numerical_sim`: 3.12; Cosmos3-H-Dreams: 3.12+ |
 | GPU | NVIDIA GPU. `numerical_sim` examples and package tests also run on CPU. Cosmos3-H-Dreams recommends ≥12 GB VRAM |
 | Driver | Cosmos3-H-Dreams needs driver R580+ (CUDA 13.x); Newton/Warp need a CUDA-capable driver |
 | Isaac Lab | Optional, for `numerical_sim` tasks. See [Isaac Lab compatibility](numerical_sim/isaaclab/README.md#isaac-lab-compatibility) for exact pins and required patches |
@@ -100,8 +100,6 @@ numerical_sim/            # Six Warp / Newton packages: physics, surgical, endol
 └── data/                 # Production assets
 neural_sim/
 └── cosmos3_h_dreams/     # Git submodule: generative surgical video
-physics_simulation/
-└── endoluminal/catheter-vasculature-solver/   # Deprecated catheter solver
 ```
 
 ## Security

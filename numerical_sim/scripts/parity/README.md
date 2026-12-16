@@ -1,5 +1,9 @@
 # Catheter parity reference setup
 
+The deprecated package is absent from the maintained tree. This historical
+reference is installed only in its own pinned detached checkout/environment;
+maintained numerical packages and Workflows do not import it.
+
 Run from `numerical_sim/`:
 
 ```bash

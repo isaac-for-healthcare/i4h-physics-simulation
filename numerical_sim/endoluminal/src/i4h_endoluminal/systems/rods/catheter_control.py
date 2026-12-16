@@ -127,9 +127,12 @@ class CatheterControl(System):
         if self.root_mode not in ("track", "external_pose"):
             raise ValueError("catheter_control.root_mode must be 'track' or 'external_pose'")
         if self.distal_free_nodes is not None:
-            self.distal_free_nodes = check_int("catheter_control.distal_free_nodes", self.distal_free_nodes)
-            if not 0 <= self.distal_free_nodes < self.P:
+            free = np.asarray(self.distal_free_nodes)
+            if free.dtype.kind not in 'iu' or free.shape not in ((), (b.variants,)):
+                raise ValueError("distal_free_nodes must be an integer or one integer per rod variant")
+            if np.any(free < 0) or np.any(free >= self.P):
                 raise ValueError("catheter_control.distal_free_nodes must be in [0, node count)")
+            self.distal_free_nodes = int(free) if free.ndim == 0 else tuple(map(int, free))
         if self.track_path is not None:
             from i4h_endoluminal.route_geometry import variant_paths
             shared = np.asarray(self.track_path[0], dtype=object).ndim != 2
@@ -235,6 +238,8 @@ class CatheterControl(System):
             for world in range(scene.envs):
                 self.controls.bend_offset[world][self.B-old:self.B-new].zero_()
         self._prepared_tip_edges = new
+        if self.distal_free_nodes is None:
+            self.free_nodes.fill_(0 if self.guide_tip else new)
 
     def step_start(self, scene, dt):
         self.impulse.zero_()
@@ -263,7 +268,7 @@ class CatheterControl(System):
         wp.launch(track_guidance, dim=(scene.envs, self.P),
                   inputs=[scene.field("inv_mass", b), scene.field("flags", b), self.track_start, self.track_direction,
                           self.base_orientation, self.rod.variant, self.track_length, self.track_stiffness,
-                          (0 if self.guide_tip else self.tip_edges) if self.distal_free_nodes is None else self.distal_free_nodes,
+                          self.free_nodes,
                           self.P, self.mounted, self.mount_pose, self.root, self.guide_path, self.guide_count,
                           int(self.track_path is not None)],
                   outputs=[scene.field("q", b), self.impulse, self.moment], device=scene.device)
@@ -474,7 +479,7 @@ def track_guidance(
     variant: wp.array(dtype=wp.int32),
     track_length: wp.array(dtype=wp.float32),
     track_stiffness: wp.array(dtype=wp.float32),
-    tip_edges: wp.int32,
+    free_nodes: wp.array(dtype=wp.int32),
     P: wp.int32,
     mounted: wp.array(dtype=wp.int32),
     mount_pose: wp.array2d(dtype=wp.transform),
@@ -487,7 +492,7 @@ def track_guidance(
     moment: wp.array2d(dtype=wp.vec3),
 ):
     env, local = wp.tid()
-    if local == 0 or local >= P - tip_edges:
+    if local == 0 or local >= P - free_nodes[variant[env]]:
         return
     particle = local
     if inv_mass[env, particle] <= 0.0 or (flags[env, particle] & ACTIVE) == 0:

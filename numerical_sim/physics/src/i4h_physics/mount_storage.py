@@ -39,15 +39,27 @@ def configuration(mounts, two_way):
         if not isinstance(spec["body"], str) or not spec["body"]:
             raise ValueError("mount body must be a nonempty label")
         try:
-            p, q = spec.get("offset", IDENTITY)
-            p, q = np.asarray(p, np.float32), np.asarray(q, np.float32)
-            if p.shape != (3,) or q.shape != (4,) or not np.isfinite(p).all() or not np.isfinite(q).all() or not np.linalg.norm(q) > 0:
+            value = spec.get("offset", IDENTITY)
+            if isinstance(value, dict):
+                if set(value) != {'per_env'} or not value['per_env']:
+                    raise ValueError
+                positions, rotations = zip(*value['per_env'])
+                p, q = np.asarray(positions, np.float32), np.asarray(rotations, np.float32)
+                if p.shape != (len(p), 3) or q.shape != (len(p), 4):
+                    raise ValueError
+            else:
+                p, q = (np.asarray(v, np.float32) for v in value)
+                if p.shape != (3,) or q.shape != (4,):
+                    raise ValueError
+            if not np.isfinite(p).all() or not np.isfinite(q).all() or np.any(np.linalg.norm(q, axis=-1) <= 0):
                 raise ValueError
-            # Preserve the original Warp quaternion normalization exactly.
-            q = np.asarray(wp.normalize(wp.quat(*map(float, q))), np.float32)
+            q = np.asarray([np.asarray(wp.normalize(wp.quat(*map(float, row))), np.float32)
+                            for row in q.reshape(-1, 4)]).reshape(q.shape)
         except (TypeError, ValueError) as exc:
-            raise ValueError("mount offset must be a finite position (3,) and nonzero quaternion (4,)") from exc
-        entries.append((name, spec["body"], tuple(map(float, p)), tuple(map(float, q))))
+            raise ValueError("mount offset must be a finite position (3,) and nonzero quaternion (4,), shared or per_env") from exc
+        def freeze(a):
+            return tuple(tuple(map(float, row)) for row in a) if a.ndim == 2 else tuple(map(float, a))
+        entries.append((name, spec["body"], freeze(p), freeze(q)))
     return tuple(entries), two_way
 
 
@@ -153,6 +165,16 @@ def group_entries(descriptors, config):
     return {sid: tuple(rows) for sid, rows in grouped.items() if rows}
 
 
+def offset_values(entries, envs):
+    out = np.empty((envs, len(entries), 7), np.float32)
+    for index, (_, _, p, q) in enumerate(entries):
+        p, q = np.asarray(p), np.asarray(q)
+        if p.ndim == 2 and len(p) != envs:
+            raise ValueError("mount offset per_env needs one transform per environment")
+        out[:, index, :3], out[:, index, 3:] = p, q
+    return out
+
+
 def publish_mounts(scene, declarations, builder):
     config = scene_record(scene).mounts
     if config is None:
@@ -174,7 +196,7 @@ def publish_mounts(scene, declarations, builder):
         for key, domain, owner, dtype, values, reference in (
             ("target", shared, Owner.MODEL, wp.int32, index, None),
             ("feedback_enabled", runtime, Owner.MODEL, wp.int32, np.ones((E, M), np.int32), None),
-            ("offset", shared, Owner.MODEL, wp.transform, np.asarray([(*r[2], *r[3]) for r in entries], np.float32), None),
+            ("offset", runtime, Owner.MODEL, wp.transform, offset_values(entries, E), None),
             ("body", runtime, Owner.MODEL, wp.int32, partial(resolve_bodies, entries=entries, envs=E), newton.Model.AttributeFrequency.BODY),
             ("force", runtime, Owner.STATE, wp.vec3, np.zeros((E, M, 3), np.float32), None),
             ("torque", runtime, Owner.STATE, wp.vec3, np.zeros((E, M, 3), np.float32), None),

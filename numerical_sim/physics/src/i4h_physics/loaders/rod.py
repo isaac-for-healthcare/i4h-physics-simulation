@@ -90,7 +90,7 @@ def material_frames(positions: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return orientations, rest_darboux
 
 
-VARIANT_KEYS = ("start", "direction", "startup_positions", "startup_frames", "rest_curvature")
+VARIANT_KEYS = ("start", "direction", "startup_positions", "startup_frames", "rest_curvature", "rest_lengths", "mass")
 
 
 def add_rod(scene: Scene, name: str, start, direction, count: int, segment_length: float, radius: float,
@@ -104,17 +104,16 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
     ``rest_curvature (P-1,3)`` author material independently; absent overrides
     retain the straight rod's material even when startup placement is curved.
     ``variants`` lists per-variant overrides of ``start``, ``direction``, ``startup_positions``,
-    ``startup_frames`` and ``rest_curvature`` (the same device placed in different anatomies); env ``e``
-    uses variant ``e % len(variants)``. Count, rest lengths, radius and mass are shared.
-    Default rest lengths come from variant 0's float32 straight placement, before
-    startup overrides, preserving the historical single-variant material."""
+    ``startup_frames``, ``rest_curvature``, ``rest_lengths`` and per-node ``mass``; env ``e``
+    uses variant ``e % len(variants)``. Count and radius are shared. Default rest lengths
+    use variant 0's float32 straight placement, preserving the validated material."""
     P = int(count)
     if P < 3:
         raise ValueError(f"rod {name!r}: count must be at least 3, got {P}")
     if not np.isfinite([segment_length, radius, mass]).all() or min(segment_length, radius, mass) <= 0.0:
         raise ValueError(f"rod {name!r}: segment_length, radius and mass must be positive")
     base = dict(start=start, direction=direction, startup_positions=startup_positions, startup_frames=startup_frames,
-                rest_curvature=rest_curvature)
+                rest_curvature=rest_curvature, rest_lengths=rest_lengths)
     if variants is None:
         variants = [{}]
     if not isinstance(variants, (list, tuple)) or not variants:
@@ -123,29 +122,27 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
         unknown = set(override) - set(VARIANT_KEYS)
         if unknown:
             raise ValueError(f"rod {name!r}: variants[{i}] has unknown keys {sorted(unknown)}; allowed {list(VARIANT_KEYS)}")
-    geometry = [_rod_variant(name, P, segment_length, **{**base, **override}) for override in variants]
-    positions, frames, rest_darboux = (np.stack([g[k] for g in geometry]) for k in range(3))
-    # Preserve the validated single-variant material, including float32 placement
-    # rounding. Share variant 0's lengths so translations cannot change material
-    # or reject a batch. Curved startup placement never defines rest lengths.
-    rest_len = geometry[0][4]
-    if rest_lengths is not None:
-        rest_len = np.array(rest_lengths, dtype=np.float32)
-        if rest_len.shape != (P - 1,) or not np.isfinite(rest_len).all():
-            raise ValueError(f"rod {name!r}: rest_lengths must have finite shape {(P - 1,)}")
-        if np.any(rest_len <= 0.0):
-            raise ValueError(f"rod {name!r}: rest_lengths must be positive")
-    rest_len = np.repeat(rest_len[None], len(variants), axis=0)
-    inv_mass = np.full(P, 1.0 / float(mass), np.float32)
+    masses = np.asarray([override.get("mass", mass) for override in variants], np.float64)
+    if not np.isfinite(masses).all() or np.any(masses <= 0):
+        raise ValueError(f"rod {name!r}: variant mass must be positive and finite")
+    geometry = [_rod_variant(name, P, segment_length, **{**base, **{k: v for k, v in override.items() if k != "mass"}})
+                for override in variants]
+    positions, frames, rest_len, rest_darboux = (np.stack([g[k] for g in geometry]) for k in range(4))
+    # Share the validated variant-0 default across translated copies. Explicit
+    # material overrides remain independent of startup placement.
+    for i, override in enumerate(variants):
+        if override.get("rest_lengths", rest_lengths) is None:
+            rest_len[i] = geometry[0][5]
+    inv_mass = np.repeat((1.0 / masses).astype(np.float32)[:, None], P, axis=1)
     inv_mass_q = np.ones(P, np.float32)
     if lock_root:
-        inv_mass[0] = 0.0
+        inv_mass[:, 0] = 0.0
         inv_mass_q[0] = 0.0
     E, V = scene.envs, len(variants)
     variant_of_env = np.arange(E, dtype=np.int32) % V
     rest = ParticleRest(
         q0=positions[variant_of_env],
-        inv_mass=np.tile(inv_mass[None], (E, 1)),
+        inv_mass=inv_mass[variant_of_env],
         radius=np.full((E, P), float(radius), np.float32),
         flags=np.full((E, P), ACTIVE_INT, np.int32),
     )
@@ -157,15 +154,16 @@ def add_rod(scene: Scene, name: str, start, direction, count: int, segment_lengt
         rest_darboux=rest_darboux,
         inv_mass_q=np.tile(inv_mass_q[None], (V, 1)),
         start=positions[:, 0].copy(),
-        direction=np.stack([g[3] for g in geometry]),
+        direction=np.stack([g[4] for g in geometry]),
     )
     if membership is not None:
         body.regions = membership
     return body
 
 
-def _rod_variant(name, P, segment_length, *, start, direction, startup_positions, startup_frames, rest_curvature):
-    """``(positions, frames, rest_darboux, direction, rest_len)`` of one variant, validated."""
+def _rod_variant(name, P, segment_length, *, rest_lengths, start, direction, startup_positions, startup_frames,
+                 rest_curvature):
+    """``(positions, frames, rest_len, rest_darboux, direction, default_rest_len)`` of one variant, validated."""
     start = np.asarray(start, np.float32).reshape(3)
     direction = np.asarray(direction, np.float64).reshape(3)
     norm = float(np.linalg.norm(direction))
@@ -175,6 +173,7 @@ def _rod_variant(name, P, segment_length, *, start, direction, startup_positions
     positions = start[None] + np.arange(P, dtype=np.float32)[:, None] * float(segment_length) * direction[None]
     frames, rest_darboux = material_frames(positions)
     rest_len = np.linalg.norm(np.diff(positions, axis=0), axis=1).astype(np.float32)
+    default_rest_len = rest_len.copy()
     # Validate before allocating a body or any device buffers.
     def authored(value, shape, label):
         array = np.asarray(value, dtype=np.float32)
@@ -191,8 +190,12 @@ def _rod_variant(name, P, segment_length, *, start, direction, startup_positions
         if np.any(norms <= 1.0e-12):
             raise ValueError(f"rod {name!r}: startup_frames must contain nonzero xyzw quaternions")
         frames /= norms[:, None]
+    if rest_lengths is not None:
+        rest_len = authored(rest_lengths, (P - 1,), "rest_lengths")
+        if np.any(rest_len <= 0.0):
+            raise ValueError(f"rod {name!r}: rest_lengths must be positive")
     if rest_curvature is not None:
         rest_darboux = authored(rest_curvature, (P - 1, 3), "rest_curvature")
     if np.any(np.linalg.norm(rest_darboux.astype(np.float64), axis=-1) > 1.0):
         raise ValueError(f"rod {name!r}: rest_curvature must have vector norm <= 1")
-    return positions, frames, rest_darboux, direction, rest_len
+    return positions, frames, rest_len, rest_darboux, direction, default_rest_len

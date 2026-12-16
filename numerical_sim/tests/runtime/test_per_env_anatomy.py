@@ -26,9 +26,9 @@ ROUTES = {'Y': [[0, 0, 0], [.06, 0, 0], [.10, .04, 0]], 'BENT': [[0, .05, 0], [.
 ANATOMY = {'Y': Y, 'BENT': BENT}
 
 
-def lumen(scene, name, variants):
+def lumen(scene, name, variants, padding=None):
     return add_centreline_tree(scene, name, None, None, None, 0, variants=variants, pinned_segments=(0,), mass=1.0,
-                               inertia=1.0, open_root=True, precise_rest_frames=True)
+                               inertia=1.0, open_root=True, precise_rest_frames=True, padding=padding)
 
 
 def anatomy_case(patients, envs, device='cuda:0', captured=False):
@@ -135,16 +135,6 @@ def test_padded_topology_and_colors():
             assert len(nodes) == len(set(nodes.tolist()))  # a color never shares a node
 
 
-def test_translated_variants_share_first_variants_straight_rest_lengths():
-    scene = Scene("cpu", 2)
-    body = add_rod(scene, "rod", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 101, 0.0075, 1e-3,
-                   variants=[{"start": (0.0, 0.0, 0.0)}, {"start": (0.68, 0.0, 0.0)}])
-    straight = np.zeros((101, 3), np.float32)
-    straight[:, 0] = np.arange(101, dtype=np.float32) * 0.0075
-    expected = np.linalg.norm(np.diff(straight, axis=0), axis=1).astype(np.float32)
-    np.testing.assert_array_equal(body.rod.rest_len, np.repeat(expected[None], 2, axis=0))
-
-
 def test_variant_validation():
     cfg = anatomy_case(["Y", "BENT"], 2)
     cfg["systems"][-1]["track_path"] = ROUTES["Y"]  # one shared route cannot start at both roots
@@ -155,10 +145,55 @@ def test_variant_validation():
     with pytest.raises(ValueError, match="1 routes for 2 rod variants"):
         load_case(cfg, loaders={**LOADERS, "centreline_tree": lumen}, systems=SYSTEMS)
     cfg = anatomy_case(["Y", "BENT"], 2)
-    cfg["assets"]["catheter"]["variants"][1]["rest_lengths"] = [SEG * 1.1] * (N - 1)
+    cfg["assets"]["catheter"]["variants"][1]["radius"] = .001
     with pytest.raises(ValueError, match="unknown keys"):
         load_case(cfg, loaders={**LOADERS, "centreline_tree": lumen}, systems=SYSTEMS)
+
+
+@pytest.mark.parametrize("captured", [False, True])
+def test_unequal_lengths_and_physical_inertia_match_standalone(captured):
+    def build(patients):
+        cfg = anatomy_case(patients, len(patients), captured=captured)
+        for variant, patient in zip(cfg['assets']['catheter']['variants'], patients):
+            length = SEG if patient == 'Y' else SEG * 1.4
+            variant['rest_lengths'] = [length] * (N - 1)
+            variant['mass'] = 1e-4 * length / SEG
+            variant['startup_positions'] = (np.asarray(variant['start']) +
+                                             np.arange(N)[:, None] * length * np.array([1, 0, 0])).tolist()
+        next(s for s in cfg['systems'] if s.get('id') == 'rod')['inertia'] = 'physical'
+        rod = next(s for s in cfg['systems'] if s.get('id') == 'rod')
+        for key in ('bend', 'twist'):
+            rod[key] = {'per_env': [rod[key] * (1 if p == 'Y' else 1 / 1.4**2) for p in patients]}
+        cfg['systems'][-1]['distal_free_nodes'] = [2 if p == 'Y' else 3 for p in patients]
+        return load_case(cfg, loaders={**LOADERS, 'centreline_tree': lumen}, systems=SYSTEMS)
+
+    batch = build(['Y', 'BENT'])
+    trace = drive(batch, 20)
+    rod = next(s for s in batch.systems if s.id == 'rod')
+    assert not np.array_equal(rod.inertia_local.numpy()[:N], rod.inertia_local.numpy()[N:])
+    for env, patient in enumerate(['Y', 'BENT']):
+        alone = drive(build([patient]), 20)
+        for (cath, wall), (one, one_wall) in zip(trace, alone):
+            np.testing.assert_allclose(cath[env], one[0], atol=1e-5)
+            np.testing.assert_allclose(wall[env, :len(ANATOMY[patient]['positions'])], one_wall[0], atol=1e-5)
+
+
+def test_explicit_padding_reconstructs_a_selected_patient():
+    cfg = anatomy_case(['BENT'], 1, device='cpu')
+    cfg['assets']['lumen']['padding'] = [8, 7, 5]
+    sim = load_case(cfg, loaders={**LOADERS, 'centreline_tree': lumen}, systems=SYSTEMS)
+    assert sim.scene.body('lumen').count == 8
     cfg = anatomy_case(["Y"], 1)
     cfg["assets"]["lumen"]["variants"][0]["radius"] = .1
     with pytest.raises(ValueError, match="unknown keys"):
         load_case(cfg, loaders={**LOADERS, "centreline_tree": lumen}, systems=SYSTEMS)
+
+
+def test_translated_variants_share_first_variants_straight_rest_lengths():
+    scene = Scene("cpu", 2)
+    body = add_rod(scene, "rod", (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), 101, 0.0075, 1e-3,
+                   variants=[{"start": (0.0, 0.0, 0.0)}, {"start": (0.68, 0.0, 0.0)}])
+    straight = np.zeros((101, 3), np.float32)
+    straight[:, 0] = np.arange(101, dtype=np.float32) * 0.0075
+    expected = np.linalg.norm(np.diff(straight, axis=0), axis=1).astype(np.float32)
+    np.testing.assert_array_equal(body.rod.rest_len, np.repeat(expected[None], 2, axis=0))

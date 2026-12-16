@@ -45,7 +45,7 @@ def direct_regions(
 ):
     env, e = wp.tid()
     r = edge[e]
-    L = rest_len[0, e]  # shared by every variant (add_rod)
+    L = rest_len[variant[env], e]
     out_young[env, e] = ry[env, r]
     out_torsion[env, e] = rt[env, r]
     out_bend[env, e] = rb[env, r]

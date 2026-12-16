@@ -13,6 +13,7 @@ CATHETER_LIVE = ("track_length", "track_stiffness", "max_delta", "max_angular_sp
 
 
 def declare_catheter_control(scene, rod, *, track_length, system_id="catheter_control", **settings):
+    """Declare storage before allocation; explicit controller free-node counts must match this declaration."""
     defer_declaration(
         scene, system_id, publish_catheter_control, dict(rod=rod, settings=dict(track_length=track_length, **settings))
     )
@@ -39,6 +40,17 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         if key in ("rates", "lower", "upper") and np.asarray(value).shape != (3,):
             raise ValueError(f"catheter_control.{key} must have 3 entries")
         r.live(key, value)
+    free = settings.get("distal_free_nodes")
+    if free is None:
+        free = 0 if settings.get("guide_tip", False) else r.tip_edges
+    raw = np.asarray(free)
+    if raw.dtype.kind not in 'iu' or raw.shape not in ((), (body.variants,)):
+        raise ValueError("distal_free_nodes must be an integer or one integer per rod variant")
+    free = np.broadcast_to(raw, (body.variants,)).astype(np.int32)
+    if np.any(free < 0) or np.any(free >= body.count):
+        raise ValueError("distal_free_nodes must be in [0, node count)")
+    r.free_node_counts = tuple(map(int, free))
+    r.add("free_nodes", Owner.MODEL, wp.int32, free)
     r.root_mode = settings.get("root_mode", "track")
     if r.root_mode not in ("track", "external_pose"):
         raise ValueError("catheter_control.root_mode must be track or external_pose")
@@ -203,6 +215,11 @@ def bind_endoluminal(system, kind):
         paths = variant_paths(system.track_path, body.variants)
         if system.root_mode != r.root_mode or path_signature(paths) != r.path_signature:
             raise ValueError("catheter root mode or guide changed; reconstruct the model")
+        if system.distal_free_nodes is not None:
+            free = np.broadcast_to(system.distal_free_nodes, (body.variants,))
+            if not np.array_equal(free, r.free_node_counts):
+                raise ValueError("catheter_control.distal_free_nodes differs from declared free_nodes; "
+                                 "declare matching counts before allocation")
     validate_layout(scene, r)
     bind_record(system, r)
     alias(scene, system, "centreline" if kind == "control_layout" else "body", body)
