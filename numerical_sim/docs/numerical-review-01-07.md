@@ -133,3 +133,61 @@ Evidence is retained in Physics under `.tmp_tests/numerical-review-01-07/` and i
 Workflows under `runs/endoluminal_navigation/20261214_numerical_review_01_07/`, including
 JSON verdicts, HDF5 initial-state recordings, NPZ trajectories, import provenance,
 Lab patch comparison and complete test/build logs.
+
+## v0.11 hardening campaign (2026-12-16)
+
+The approved hardening plan is being qualified separately from the historical
+results above. Do not treat historical four-step results as 120-step qualification.
+The runtime repair is Physics `a9438a6`; additional proxy regression assertions are
+in `fd22389`. Workflows pins `fd22389` immutably, with its matching license URL.
+
+| Finding | Repair and regression |
+| --- | --- |
+| P1 | Read the bound Model feedback arrays before resetting reactions. Repeated settings return without clearing mount or proxy buffers; genuine transitions retain the existing clearing callback. The loaded disabled regression failed in both eager and captured execution before the fix. Enabled proxy preservation is covered for both proxy modes and relaxation modes. |
+| W1 | Validate both comparison operands and the computed discrepancy before reduction, including nonfinite values at first, middle and final steps. The diagnostic includes step, environment, quantity, element index and values. |
+| W2 | Validate coupling solver, iteration and relaxation environment overrides in episode loading and the launcher before constructing the replay environment. Missing overrides and matching overrides remain accepted. |
+| W3 | Require mounted-arm joint references and validate selected-world dimensions, floating dtype, finiteness and complete length before restoration. Armless replay remains supported. Additional velocity, target, proxy and contact references are validated when applicable. |
+| W4 | Reject nonfinite robot position and velocity targets during validation, before restore reaches a mutating host boundary. Six negative cases reject NaN and both infinity signs while preserving destination and peer arrays. Other host fields retain their existing sentinel rules. |
+
+Qualification infrastructure now supports `--continuation-steps` (default four),
+`--moving-arm` and `--loaded-destination`. The motion fixture uses the existing
+holder approach and IK servo for a 2 mm displacement along the insertion tangent.
+The gates require 0.1 mm flange displacement and joint excursion above 1e-4 rad,
+a checkpoint with targets different from measured joints, sustained contact and,
+where applicable, finite nonzero proxy reactions. These are excitation checks;
+continuation still requires zero differences.
+
+The companion NPZ stores all actions, catheter positions, robot positions and
+velocities, actuator targets, proxy reactions and available contact counts.
+Trajectories are retained before excitation checks, including on failure. JSON
+records per-step errors, first divergence, package paths, source fingerprints,
+both revisions and working-tree status, dependency versions, GPU configuration
+and launch arguments. The qualification-only scripted device in Workflows uses
+Isaac Lab's actual recording loop; sequence exhaustion fails rather than accepting
+an unsuccessful episode. It does not establish physical keyboard readiness.
+
+Separate, overlapping checks completed in this campaign:
+
+| Check | Result |
+| --- | --- |
+| Physics coupling and proxy suites | 112 passed before the additional enabled-proxy assertions |
+| Focused Workflows validation | 64 passed |
+| Expanded affected Workflows regressions and launchers | 486 passed, 2 skipped |
+| Patient geometry and scripted-device checks | 24 passed |
+| Six wheel and source builds; archive boundaries | Passed |
+| Both documented isolated installations, metadata, isolated imports, `uv pip check` | Passed |
+| Production assets | 142 verified, zero fetched |
+| Private reaches and pre-commit | Passed |
+
+The complete maintained Physics suite is running. Native 120-step excitation,
+continuation and real recording/replay matrices are not yet qualified. Final
+release acceptance remains open until their results are recorded. Current live
+CI smoke jobs remain pending; successful lint checks do not replace runtime
+qualification.
+
+Evidence: Physics `numerical_sim/.tmp_tests/v011-hardening/`; Workflows
+`runs/endoluminal_navigation/20261216_v011_hardening/`. The isolated wheel
+installations are recorded in Physics `install-root.txt`. The separate native
+qualification environment is `/tmp/i4h-v011-native`; it installs the six Physics
+packages from Workflows' clean pinned `third_party/i4h-physics-simulation` checkout
+and reuses the existing native simulator dependencies without modifying them.
