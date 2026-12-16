@@ -15,8 +15,8 @@ detection, as i4h does.
 
 Matching i4h: identical particles, tetrahedra, surface triangles, connectors, pin and cavity mesh (``export_scene.py
 tissue``), gravity, 1/60 s frames of 8 substeps, and the instruments' sphere positions recorded from i4h under the
-same seeded random actions, interpolated linearly across the substeps. Environment ``e`` replays recorded
-trajectory ``e mod K``. Differences: SOFA's FEM and penalty contact replace i4h's XPBD tetrahedral constraints and
+same seeded random actions, interpolated linearly across the substeps. Each environment starts at state 0 and replays its own
+trajectory for that batch size. SOFA's FEM and penalty contact replace i4h's PBD tetrahedral constraints and
 contact projections, the connector is three corner springs instead of a barycentric constraint, and the
 instruments are kinematic spheres (i4h's capsule primitives are not replicated).
 """
@@ -58,8 +58,7 @@ class Env:
 
         self.dt = float(scene["dt"]) / int(scene["substeps"])
         self.substeps = int(scene["substeps"])
-        trajectories = scene["sphere_trajectory"]
-        self.trajectory = trajectories[env % trajectories.shape[0]]
+        self.trajectory = np.asarray(scene["sphere_trajectory"][env], dtype=np.float64)
         self.frame_index = 0
         points = scene["points"]
         parts = [str(p) for p in scene["parts"]]
@@ -124,9 +123,8 @@ class Env:
         """One 1/60 s frame: 8 substeps with the spheres interpolated from the previous recorded frame."""
         import Sofa.Simulation
 
-        frames = self.trajectory.shape[0]
-        a = self.trajectory[self.frame_index % frames]
-        b = self.trajectory[(self.frame_index + 1) % frames]
+        a = self.trajectory[self.frame_index]
+        b = self.trajectory[self.frame_index + 1]
         for k in range(1, self.substeps + 1):
             self.tools.position.value = a + (b - a) * (k / self.substeps)
             Sofa.Simulation.animate(self.root, self.dt)

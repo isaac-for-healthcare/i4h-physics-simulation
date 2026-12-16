@@ -3,14 +3,13 @@
 """Export a benchmark scene as i4h builds it, for the SOFA replicas (``sofa_aorta.py``, ``sofa_tissue.py``).
 
     uv run python validation/performance/sofa-scaling/repro/export_scene.py aorta --out aorta.npz
-    uv run python validation/performance/sofa-scaling/repro/export_scene.py tissue --out tissue.npz --record-envs 64 --frames 240 --seed 0
+    uv run python validation/performance/sofa-scaling/repro/export_scene.py tissue --out tissue-64.npz --record-envs 64 --frames 40 --seed 0
 
 ``aorta`` writes the vessel mesh in world coordinates and the catheter's rest nodes. ``tissue`` writes the tissue
 particles and per-part tetrahedra and surface triangles, the part connectors (particle -> triangle, barycentric), the
 pinned particles, the cavity mesh, and the instruments' collision spheres: their radii and, for ``--record-envs``
-environments, their positions at every physics step under the same uniform random actions as ``i4h_scaling.py
---controls random``, so SOFA replays exactly the tool motion i4h simulated. Run from ``numerical_sim/`` with
-``I4H_DATA`` set.
+environments, their initial positions and one sample after each step. Export each batch size separately. The
+random action stream depends on the batch size as well as the seed. Run from ``numerical_sim/`` with ``I4H_DATA`` set.
 """
 
 from __future__ import annotations
@@ -43,18 +42,16 @@ def export_aorta(out: Path) -> None:
     )
 
 
-def random_actions(rng, low, high, envs):
-    """Uniform normalised actions in [-1, 1] mapped onto ``[low, high]`` (Isaac Lab's ``map_actions``)."""
-    u = rng.uniform(-1.0, 1.0, size=(envs, low.shape[0])).astype(np.float32)
-    return (low + high) / 2.0 + u * (high - low) / 2.0
-
-
 def export_tissue(out: Path, record_envs: int, frames: int, seed: int) -> None:
     import warp as wp
     from i4h_host.composition import load_case, read_case
 
+    from i4h_scaling import random_actions
+
+    if record_envs < 1 or frames < 1:
+        raise ValueError("Tissue export requires positive environment and frame counts")
     case = read_case(str(HERE / "chole_tissue.yaml"))
-    sim = load_case(case, device="cuda:0", envs=max(record_envs, 1))
+    sim = load_case(case, device="cuda:0", envs=record_envs)
     sc = sim.scene
     body = sc.body("tissue")
     tet = body.tet
@@ -68,18 +65,20 @@ def export_tissue(out: Path, record_envs: int, frames: int, seed: int) -> None:
     sim.prepare()
     low, high = (np.asarray(b, np.float32) for b in control.action_bounds(0.5))
     rng = np.random.default_rng(seed)
-    spheres = []
+    spheres = [control.sphere_q.numpy().copy()]  # State 0, before the first action.
     for _ in range(frames):
         control.actions.assign(random_actions(rng, low, high, sc.envs).reshape(sc.envs, control.count, -1))
         sim.step()
-        spheres.append(control.sphere_q.numpy()[:record_envs].copy())
+        if not np.array_equal(control.sphere_q_prev.numpy(), spheres[-1]):
+            raise ValueError("Tool trajectory does not start at the preceding frame")
+        spheres.append(control.sphere_q.numpy().copy())
     wp.synchronize()
     fields = {
         "points": q0,
         "inv_mass": sc.inv_mass.numpy()[: body.count].astype(np.float64),
         "parts": np.array(parts),
         "dt": sim.dt,
-        "substeps": 8,
+        "substeps": sim.substeps,
         "gravity": np.array([0.0, -9.81, 0.0]),
         "cavity_points": cavity.points.astype(np.float64),
         "cavity_triangles": cavity.indices.astype(np.int32),
@@ -90,7 +89,9 @@ def export_tissue(out: Path, record_envs: int, frames: int, seed: int) -> None:
         "connector_group": np.asarray(con.group, np.int32).reshape(-1),
         "connector_stiffness": np.asarray(con.stiffness, np.float64).reshape(-1),
         "sphere_radius": control.sphere_radius.numpy().astype(np.float64),
-        "sphere_trajectory": np.asarray(spheres, np.float64).transpose(1, 0, 2, 3),  # (envs, frames, spheres, 3)
+        "seed": seed,
+        "frame_indices": np.arange(frames + 1),
+        "sphere_trajectory": np.stack(spheres, axis=1),  # (envs, initial + frames, spheres, 3)
         "contact_parts": np.array(["fat", "gallbladder"]),
     }
     cut_start = np.asarray(tet.cut_start).reshape(-1)
@@ -106,7 +107,7 @@ def main(argv=None) -> int:
     p.add_argument("scene", choices=["aorta", "tissue"])
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--record-envs", type=int, default=64)
-    p.add_argument("--frames", type=int, default=240)
+    p.add_argument("--frames", type=int, default=240, help="steps to record after the initial state")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args(argv)
     if args.scene == "aorta":

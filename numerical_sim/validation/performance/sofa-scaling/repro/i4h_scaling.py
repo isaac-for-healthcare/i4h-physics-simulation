@@ -27,6 +27,14 @@ import sys
 import time
 
 
+def random_actions(rng, low, high, envs):
+    """Uniform normalised actions in [-1, 1] mapped onto ``[low, high]`` (Isaac Lab's ``map_actions``)."""
+    import numpy as np
+
+    u = rng.uniform(-1.0, 1.0, size=(envs, low.shape[0])).astype(np.float32)
+    return (low + high) / 2.0 + u * (high - low) / 2.0
+
+
 def measure(case: str, envs: int, frames: int, warmup: int, controls: str, seed: int, device: str,
             vbd: bool = False, centerline: str | None = None, *, rod_iterations: int = 1, positions=None) -> dict:
     import numpy as np
@@ -60,8 +68,7 @@ def measure(case: str, envs: int, frames: int, warmup: int, controls: str, seed:
                 s.actions.assign(scripted_rates(envs, i * sim.dt, np.zeros((envs, 3), np.float32)))
         elif controls == "random":
             for s, (low, high) in zip(driven, bounds):
-                u = rng.uniform(-1.0, 1.0, size=(envs, low.shape[0])).astype(np.float32)
-                s.actions.assign(((low + high) / 2.0 + u * (high - low) / 2.0).reshape(s.actions.shape))
+                s.actions.assign(random_actions(rng, low, high, envs).reshape(s.actions.shape))
 
     for i in range(warmup):
         write(i)
