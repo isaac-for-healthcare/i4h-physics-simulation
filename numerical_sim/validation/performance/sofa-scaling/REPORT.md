@@ -53,7 +53,7 @@ The last column gives the highest total throughput, which can occur at a much lo
 | Catheter | SOFA, CPU | None | None | 199 at 256 and 1,024 |
 | Tissue | i4h, 8 iterations | 16 | 64 | 1,944 at 64 |
 | Tissue | Newton VBD, 8 iterations | 16 | 16 | 1,131 at 64 |
-| Tissue | SOFA, CPU | None | None | 21 at 256 |
+| Tissue | SOFA, CPU | None | None | 21 at 64 |
 
 ![i4h throughput relative to VBD and SOFA by batch size, with 128 VBD iterations for catheters and eight for tissue](figures/speedup.svg)
 
@@ -334,8 +334,8 @@ against 0.22 m for i4h. We did not repeat that calibration for VBD.
 
 ### Results for tissue and instruments
 
-Both GPU solvers used eight iterations per substep for tissue. The 1- and 128-iteration comparison
-applies only to the catheter. The tissue timings below cover the instrument and tissue physics.
+Both GPU solvers used eight iterations per substep for tissue. The tissue timings
+cover the instruments and tissue physics.
 The [full Isaac Lab task](#full-surgical-scene-in-isaac-lab-with-i4h) also includes cutting and fluids.
 
 ![Total throughput for the three tissue configurations](figures/tissue-throughput.svg)
@@ -344,12 +344,12 @@ The [full Isaac Lab task](#full-surgical-scene-in-isaac-lab-with-i4h) also inclu
 
 | Environments | i4h | Newton VBD | SOFA | i4h / VBD | i4h / SOFA |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 470 | 171 | 2.44 | 2.75× | 192.64× |
-| 4 | 1,040 | 565 | 8.35 | 1.84× | 124.50× |
-| 16 | 1,686 | 1,062 | 20.6 | 1.59× | 81.75× |
-| 64 | 1,944 | 1,131 | 21.2 | 1.72× | 91.55× |
-| 256 | 1,870 | 941 | 21.4 | 1.99× | 87.60× |
-| 1,024 | 1,785 | 919 | 21.0 | 1.94× | 84.98× |
+| 1 | 470 | 171 | 2.46 | 2.75× | 191.08× |
+| 4 | 1,040 | 565 | 8.58 | 1.84× | 121.16× |
+| 16 | 1,686 | 1,062 | 20.04 | 1.59× | 84.11× |
+| 64 | 1,944 | 1,131 | 21.13 | 1.72× | 91.98× |
+| 256 | 1,870 | 941 | 21.11 | 1.99× | 88.59× |
+| 1,024 | 1,785 | 919 | 20.96 | 1.94× | 85.18× |
 | 4,096 | 1,761 | 902 | — | 1.95× | — |
 
 ![Frame rate per tissue environment at each batch size](figures/tissue-frame-rate.svg)
@@ -358,17 +358,19 @@ The [full Isaac Lab task](#full-surgical-scene-in-isaac-lab-with-i4h) also inclu
 
 | Environments | i4h ms | VBD ms | SOFA ms | i4h fps | VBD fps | SOFA fps |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 2.13 | 5.84 | 410.26 | 470 | 171 | 2.44 |
-| 4 | 3.85 | 7.08 | 481.95 | 260 | 141 | 2.07 |
-| 16 | 9.49 | 15.06 | 915.66 | 105 | 66.4 | 1.09 |
-| 64 | 32.93 | 56.59 | 3,711.12 | 30.4 | 17.7 | 0.27 |
-| 256 | 136.88 | 272.02 | 13,660.35 | 7.31 | 3.68 | 0.07 |
-| 1,024 | 573.52 | 1,113.67 | 53,690.22 | 1.74 | 0.90 | 0.02 |
+| 1 | 2.13 | 5.84 | 404.85 | 470 | 171 | 2.47 |
+| 4 | 3.85 | 7.08 | 468.85 | 260 | 141 | 2.13 |
+| 16 | 9.49 | 15.06 | 920.81 | 105 | 66.4 | 1.09 |
+| 64 | 32.93 | 56.59 | 3,658.08 | 30.4 | 17.7 | 0.27 |
+| 256 | 136.88 | 272.02 | 13,590.34 | 7.31 | 3.68 | 0.07 |
+| 1,024 | 573.52 | 1,113.67 | 53,218.99 | 1.74 | 0.90 | 0.02 |
 | 4,096 | 2,325.75 | 4,539.06 | — | 0.43 | 0.22 | — |
 
 Both GPU configurations reached their highest measured throughput at 64 environments.
+With 24 CPU workers, SOFA processed 21.13 environment frames/s at 64 environments
+and 20.96 at 1,024. Its frame rate per environment fell from 0.27 to 0.02 fps.
 For one environment, the median frame took 2.13 ms for i4h,
-5.84 ms for VBD and 410 ms for SOFA.
+5.84 ms for VBD and 404.85 ms for SOFA.
 The largest batch contains nearly 23 million particles and 77 million tetrahedra. At 4,096 environments,
 i4h delivered 1,761 environment frames/s and VBD delivered 902. Building this VBD batch used host swap
 space on the 64 GB workstation. Its timed median frame was 4.54 s and its 95th percentile was 4.55 s.
@@ -459,10 +461,16 @@ work per iteration. The catheter end states differ, and the tissue study has no
 matched deformation target. Establishing performance at equal accuracy would require a common deformation
 or force criterion and a separate convergence study for each solver.
 
-**SOFA differences.** The [scene exporter](repro/export_scene.py) supplies the same source geometry.
-SOFA runs on the CPU and uses its own integration and contact methods. It simulates only the deployed rod,
-omits tip bending, uses a shorter contact search and replays instrument spheres without capsule contact.
-These differences limit what the GPU-to-CPU ratios can tell us about the solvers themselves.
+**SOFA tissue replay.** The [exporter](repro/export_scene.py) records a separate trajectory
+for each environment at each batch size. The random actions depend on the batch size as well
+as the seed. [SOFA](repro/sofa_tissue.py) starts at the initial pose, advances through states
+1–10 to warm up and times the next 30 steps through state 40. It interpolates each instrument
+sphere’s position across eight substeps.
+
+**What differs in SOFA.** SOFA uses the same source geometry with its own CPU integration and
+contact methods. It replays the instrument spheres without capsule contact. For the catheter,
+it simulates only the deployed rod, omits tip bending and uses a shorter contact search.
+The GPU-to-CPU ratios reflect both the hardware and the work each model performs.
 
 ## Test machine
 
@@ -479,10 +487,16 @@ These differences limit what the GPU-to-CPU ratios can tell us about the solvers
 | Isaac Lab | `release/3.0.0` at `39394453` with the Newton 1.9 patches from i4h-workflows, in its own environment: Newton `8cb799e`, Warp 1.19.0, MuJoCo Core/Warp 4.1.0, Torch 2.11.0+cu130, Isaac Sim 6.2.0.0 |
 | SOFA | v26.06.00 binary release for Python 3.12 (`7c18e95`), SofaPython3 and BeamAdapter from the release, NumPy 2.5.5 |
 
-The [saved results](raw/) combine the GPU catheter sweep with earlier SOFA and tissue timings on the
-same workstation. The Isaac Lab and memory studies also used earlier runs. Each GPU catheter timing and its final shape came from
-the same run. The original GPU session peaked at 372 W and 69 °C with no reported throttling.
-Those telemetry readings apply only to that session.
+The [saved results](raw/) combine runs on the same workstation. Each GPU catheter timing
+and its final shape came from the same run. The original GPU session peaked at 372 W and
+69 °C with no reported throttling. Those readings apply only to that session.
+
+We reran all six [SOFA tissue batches](raw/sofa-tissue.json) on 15 December 2026 with
+[the corrected replay](https://github.com/isaac-for-healthcare/i4h-physics-simulation/commit/eda98d975127f67c3299ca5d961faf96dcad4540).
+The earlier replay started one frame late and used a single 64-environment recording for
+every batch, repeating trajectories in larger batches. The new export used Python 3.12.12,
+Warp 1.19.0 and Newton 1.9.0. SOFA used Python 3.12.13 and the CPU setup above.
+This rerun covered only SOFA tissue timings.
 
 ## Reproduce the measurements
 
@@ -523,14 +537,18 @@ for solver in i4h vbd; do
         --seed 0 --envs 1 4 16 64 256 1024 4096 --warmup 10 --frames 30 --json "results/$solver-tissue.json"
 done
 )
-# the scenes as i4h builds them, with 64 recorded instrument trajectories for SOFA
-uv run python validation/performance/sofa-scaling/repro/export_scene.py aorta --out results/aorta.npz
-uv run python validation/performance/sofa-scaling/repro/export_scene.py tissue --out results/tissue.npz --record-envs 64 --frames 41 --seed 0
+# Export the initial pose and 40 steps for each tissue batch.
+uv run --locked python "$P/repro/export_scene.py" aorta --out results/aorta.npz
+for n in 1 4 16 64 256 1024; do
+    uv run --locked python "$P/repro/export_scene.py" tissue --out "results/tissue-$n.npz" \
+        --record-envs "$n" --frames 40 --seed 0
+done
 # SOFA: download, verify and set up v26.06.00, then run the replicas on every physical core
 validation/performance/sofa-scaling/repro/setup_sofa.sh results/sofa
 source results/sofa/sofa-env.sh
 "$SOFA_PYTHON" validation/performance/sofa-scaling/repro/sofa_scaling.py aorta --scene results/aorta.npz --envs 1 4 16 64 256 1024 --warmup 20 --frames 100 --json results/sofa-aorta.json
-"$SOFA_PYTHON" validation/performance/sofa-scaling/repro/sofa_scaling.py tissue --scene results/tissue.npz --envs 1 4 16 64 256 1024 --warmup 10 --frames 30 --json results/sofa-tissue.json
+"$SOFA_PYTHON" "$P/repro/sofa_scaling.py" tissue --scene 'results/tissue-{envs}.npz' \
+    --envs 1 4 16 64 256 1024 --warmup 10 --frames 30 --json results/sofa-tissue.json
 # charts
 uv run --with matplotlib python validation/performance/sofa-scaling/repro/plot_scaling.py results --out validation/performance/sofa-scaling/figures
 ```

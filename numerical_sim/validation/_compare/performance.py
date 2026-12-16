@@ -9,8 +9,8 @@ import shutil
 from statistics import median
 
 from .core import ROOT, number, read, records, require, write
+from .tables import BATCHES, LARGE_BATCH
 
-BATCHES = (1, 4, 16, 64, 256, 1024, 4096)
 # Only the 128-iteration catheter configuration appears in scaling results.
 # The iteration study reads the full sweep independently.
 CATHETER = ("i4h", "vbd128", "sofa")
@@ -169,6 +169,13 @@ def scaling(raw, scene):
                 row["finite"] and number(row["frame_ms_p50"]) > 0 and number(row["env_frames_per_s"]) > 0,
                 "Invalid timing",
             )
+            if key == "sofa" and scene == "tissue":
+                require(
+                    row.get("trajectories") == row["envs"] and row.get("seed") == 0
+                    and (row.get("first_state"), row.get("last_state")) == (0, 40)
+                    and (row["warmup"], row["frames"]) == (10, 30),
+                    f"Unmatched SOFA tissue replay at {row['envs']} environments. Re-export and rerun that batch.",
+                )
             row["fps"] = 1000 / row["frame_ms_p50"] if key == "sofa" else row["env_frames_per_s"] / row["envs"]
         data[key] = {r["envs"]: r for r in rows}
     return data
@@ -259,7 +266,9 @@ def scaling_tables(c, cat, tissue):
     through, timing = [], []
     for n in BATCHES:
         rows = [series.get(n) for series in tissue.values()]
-        rates = [cell(r, "env_frames_per_s") for r in rows]
+        rates = [cell(r, "env_frames_per_s") for r in rows[:2]]
+        # The SOFA rates at 64 and 256 environments differ by only 0.02.
+        rates.append(f"{rows[2]['env_frames_per_s']:.2f}" if rows[2] else "—")
         ratios = [f"{rows[0]['env_frames_per_s']/r['env_frames_per_s']:.2f}×" if r else "—" for r in rows[1:]]
         through.append([f"{n:,}", *rates, *ratios])
         timing.append([f"{n:,}", *[cell(r, key) for key in ("frame_ms_p50", "fps") for r in rows]])
@@ -282,11 +291,15 @@ def scaling_tables(c, cat, tissue):
         f"SOFA peaked at {max(r['env_frames_per_s'] for r in cat['sofa'].values()):,.0f} environment frames/s.",
     )
     i, v, s = [tissue[k][1] for k in TISSUE]
+    small, large = (tissue["sofa"][n] for n in (64, 1024))
     peaks = [max(tissue[k], key=lambda n: tissue[k][n]["env_frames_per_s"]) for k in TISSUE[:2]]
     d.result(
         "tissue-scaling",
         "Both GPU configurations reached",
         f"The highest tissue throughput occurred at {peaks[0]:,} environments for i4h and {peaks[1]:,} for VBD. "
+        f"SOFA processed {small['env_frames_per_s']:.2f} environment frames/s at 64 environments and "
+        f"{large['env_frames_per_s']:.2f} at 1,024. The corresponding per-environment rates were "
+        f"{small['fps']:.2f} and {large['fps']:.2f} fps. "
         f"One environment took {i['frame_ms_p50']:.2f} ms per frame with i4h, {v['frame_ms_p50']:.2f} ms with VBD and {s['frame_ms_p50']:.2f} ms with SOFA. "
         "The largest batch contains nearly 23 million particles and 77 million tetrahedra.",
     )
@@ -404,7 +417,15 @@ def iterations(c, raw):
     )
     header = "Solver per substep | Median ms/frame | Mean error"
     table = d.table(header)
-    large = records(raw / "large-batch.csv")
+    batch_rows = records(raw / "large-batch.csv")
+    by_solver = {(r["simulator"], int(r["iterations"])): r for r in batch_rows}
+    expected = [("i4h", 1) if k == 0 else ("Newton VBD", k) for k in LARGE_BATCH]
+    require(
+        len(batch_rows) == len(expected) and by_solver.keys() == set(expected)
+        and all(int(r["envs"]) == 4096 for r in batch_rows),
+        "Unexpected large-batch solver rows",
+    )
+    large = [by_solver[k] for k in expected]
     for row, r in zip(table, large, strict=True):
         row[1:] = [
             f"{number(r['frame_ms_p50']):,.1f}",
@@ -459,7 +480,7 @@ def render_performance(c):
         "The [saved results](raw/)",
         f"The [current GPU measurements](raw/) use revision `{c.revision[:8]}` on {cat['i4h'][1]['device']}, "
         f"Python {platform.python_version()}, Newton {importlib.metadata.version('newton')} and Warp {importlib.metadata.version('warp-lang')}. "
-        f"{lab} SOFA and the specifications in the table above describe the original benchmark. "
+        f"{lab} The SOFA CPU timings are retained from the published benchmarks. "
         "Cross-session timing differences can include hardware and system load.",
     )
     d.between(

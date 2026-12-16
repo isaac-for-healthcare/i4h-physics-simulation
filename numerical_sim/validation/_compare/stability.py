@@ -10,8 +10,7 @@ from datetime import date
 import numpy as np
 
 from .core import ROOT, digest, read, require, write, write_csv
-
-SCHEDULES = ((32, 3), (32, 32), (64, 64), (128, 128), (256, 256))
+from .tables import SCHEDULES
 
 
 def probe(c):

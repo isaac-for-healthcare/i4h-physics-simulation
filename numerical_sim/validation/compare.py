@@ -69,6 +69,11 @@ def main():
         print(f"Comparing the working tree at {review.revision[:12]} with the published results.")
         if args.skip_lab and "performance" in selected:
             print("Isaac Lab tasks excluded. Their existing results will be retained.")
+        try:
+            review.check_tables(selected)
+        except ValueError as exc:
+            print(f"Cannot match report rows. {exc}. No changes applied.", file=sys.stderr)
+            return 1
         failed = []
         for i, name in enumerate(selected, 1):
             print(f"\n[{i}/{len(selected)}] {name}", flush=True)
@@ -76,6 +81,7 @@ def main():
             try:
                 review.start(name)
                 STUDIES[name](review)
+                review.doc.check_tables(name)
                 review.doc.save()
             except Exception as exc:
                 del review.scores[start:]

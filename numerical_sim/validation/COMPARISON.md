@@ -25,6 +25,12 @@ uv run --locked --all-packages --extra coupled --extra vtu --group dev --with ma
   python validation/compare.py --diff
 ```
 
+Before starting any simulations, the script checks the row labels in every selected
+report against the [expected instruments, solver settings and measurements](_compare/tables.py).
+It checks them again after generating each report. Missing, duplicated, renamed or
+reordered rows stop the update, even with `--answer Y`. If the layout changes
+intentionally, update the row definitions and the corresponding renderer together.
+
 The studies run sequentially. The performance study includes batches of up to
 4,096 environments and can require substantial GPU and host memory. Keep the
 machine free of other heavy workloads for timing comparisons. If Isaac Lab
@@ -90,8 +96,11 @@ scaling plots also show the saved SOFA timings. The
 and `--details` retain the full sweep, including one iteration. The tissue comparison
 uses eight iterations per substep for both GPU solvers.
 
-The performance study uses the current i4h adapter and controls for VBD. The
-liver and shaft parity studies use fixed VBD references.
+The performance study uses the current i4h adapter and controls for VBD. It reuses
+the [SOFA tissue measurements](performance/sofa-scaling/raw/sofa-tissue.json).
+To refresh those timings, follow the [benchmark instructions](performance/sofa-scaling/REPORT.md#reproduce-the-measurements)
+and export a separate trajectory file for each batch size. The liver and shaft
+parity studies use fixed VBD references.
 
 Use the individual reports for commands that retain every intermediate file.
 The comparison command keeps the evidence needed to support the selected
@@ -104,4 +113,5 @@ and the [catheter comparison scripts](../scripts/parity/) with their [tolerances
 
 To add a study, create `<kind>/<domain>-<subject>/REPORT.md` with its kind, domain,
 status and summary. Link it in the [validation overview](README.md#validation-studies)
-and register the report path in [PATHS](_compare/core.py) and the runner in [STUDIES](compare.py).
+and register the report path in [PATHS](_compare/core.py), the runner in [STUDIES](compare.py)
+and the expected row labels in [TABLES](_compare/tables.py).

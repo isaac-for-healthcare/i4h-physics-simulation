@@ -12,9 +12,8 @@ from statistics import median
 import numpy as np
 
 from .core import PATHS, number, read, records, require, write
+from .tables import CATHETERS, INSTRUMENTS, SHAFTS, WIRES
 
-WIRES = ["cookStraight", "cookJ", "rosen", "amplatz", "bentson", "terumoStiff"]
-CATHETERS = ["terumoST4F", "terumoST5F", "beacon"]
 GROUPS = {"guidewires_profiled": WIRES, "catheters": CATHETERS, "guidewires": WIRES}
 
 
@@ -29,7 +28,7 @@ def phantom(c):
     c.run(folder / "check_lumen.py")
     render_phantom(c)
     c.run(c.folder / "repro/figures.py")
-    for slug in WIRES + CATHETERS:
+    for slug in INSTRUMENTS:
         c.publish(c.folder / f"figures/elastrat-{slug}.png")
     c.publish(c.folder / "figures/guidewire-tip-comparison-yz.png", c.folder / "figures/phantom-insertion.png")
 
@@ -68,8 +67,8 @@ def render_phantom(c):
         d.table(
             header,
             [
-                [row[0]] + [f"{number(main[stem+str(j)][field]):.2f}" for j in (1, 2, 3)]
-                for row, stem in zip(rows, WIRES + CATHETERS, strict=True)
+                [name] + [f"{number(main[stem+str(j)][field]):.2f}" for j in (1, 2, 3)]
+                for stem, name in INSTRUMENTS.items()
             ],
             i,
         )
@@ -87,23 +86,22 @@ def render_phantom(c):
     b = main["bentson3"]
     btip, brms = number(b["tip_error_mm"]), number(b["rms_mm"])
     worst = max(main, key=lambda k: number(main[k]["tip_error_mm"]))
-    names = dict(zip(WIRES + CATHETERS, [row[0] for row in d.table("Instrument | Iliac insertion")], strict=True))
     d.result(
         "depth",
         "Tip error varied with insertion depth.",
-        f"The largest tip error was {number(main[worst]['tip_error_mm']):.2f} mm for {names[worst[:-1]]} "
+        f"The largest tip error was {number(main[worst]['tip_error_mm']):.2f} mm for {INSTRUMENTS[worst[:-1]]} "
         f"at insertion depth {worst[-1]}. At the deepest insertion Bentson had {brms:.2f} mm centreline "
         f"RMS error and {btip:.2f} mm tip error.",
     )
     header = "Guidewire | Uniform stiffness"
     rows, improved = [], 0
-    for old, stem in zip(d.table(header), WIRES, strict=True):
+    for stem, name in WIRES.items():
         a, z = [number(r[stem + "3"]["tip_error_mm"]) for r in (uniform, main)]
         delta = round(z, 2) - round(a, 2)
         improved += delta < 0
         rows.append(
             [
-                old[0],
+                name,
                 f"{a:.2f}",
                 f"{z:.2f}",
                 "Lower error" if delta < 0 else "Higher error" if delta > 0 else "Unchanged",
@@ -311,11 +309,8 @@ def render_bending(c):
         c.score(label, a, b, ".2f")
     header = "Instrument | Displacement"
     table = d.table(header)
-    for row, slug in zip(
-        table,
-        ("amplatz-extra-stiff", "lunderquist-extra-stiff", "cordis4", "terumo4", "terumo5", "beacon5"),
-        strict=True,
-    ):
+    for row, slug in zip(table, SHAFTS, strict=True):
+        require(row[0] == SHAFTS[slug], f"Unexpected bending instrument {row[0]}")
         r = data[slug]
         require(float(row[1]) == float(r["reporting_displacement_mm"]), "Different reporting point")
         new = number(r["force_N"])

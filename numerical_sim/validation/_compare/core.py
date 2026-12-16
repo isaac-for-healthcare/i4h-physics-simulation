@@ -16,6 +16,8 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
+from .tables import TABLES
+
 V = Path(__file__).resolve().parents[1]
 ROOT = V.parent
 PATHS = {
@@ -97,6 +99,20 @@ class Report:
     def summary(self, value):
         self.between("\nsummary: ", "\n", value)
 
+    def check_tables(self, study):
+        """Check labels before running simulations and again before publishing their results."""
+        for prefix, count, keys in TABLES[study]:
+            matches = len(re.findall("^" + re.escape("| " + prefix), self.text, re.M))
+            require(matches == count, f"{study}: expected {count} table(s) beginning with {prefix!r}, found {matches}")
+            for i in range(count):
+                table = self.table(prefix, index=i)
+                title = f"{study}: {prefix!r} table {i + 1}"
+                require(len(table) == len(keys), f"{title}: expected {len(keys)} rows, found {len(table)}")
+                for n, (row, key) in enumerate(zip(table, keys, strict=True), 1):
+                    expected = [key] if isinstance(key, str) else list(map(str, key))
+                    actual = row[:len(expected)]
+                    require(actual == expected, f"{title}, row {n}: expected {expected}, found {actual}")
+
     def table(self, prefix, rows=None, index=0):
         hits = list(re.finditer("^" + re.escape("| " + prefix), self.text, re.M))
         require(index < len(hits), f"No table beginning with {prefix!r}")
@@ -110,6 +126,10 @@ class Report:
             require(
                 len(rows) == len(old) and all(len(x) == len(y) for x, y in zip(rows, old)),
                 f"Changed table shape for {prefix}",
+            )
+            require(
+                [str(row[0]) for row in rows] == [row[0] for row in old],
+                f"Changed row labels for {prefix}",
             )
             body = "\n".join("| " + " | ".join(map(str, row)) + " |" for row in rows)
             self.text = self.text[:a] + body + self.text[b:]
@@ -168,6 +188,10 @@ class Review:
         self.index = Report(self.stage / "README.md")
         self.publish(self.index.path)
         self.cmd_id = 0
+
+    def check_tables(self, selected):
+        for study in selected:
+            Report(self.stage / PATHS[study] / "REPORT.md").check_tables(study)
 
     def start(self, study):
         self.study = study

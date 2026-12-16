@@ -45,7 +45,6 @@ def export_aorta(out: Path) -> None:
 def export_tissue(out: Path, record_envs: int, frames: int, seed: int) -> None:
     import warp as wp
     from i4h_host.composition import load_case, read_case
-
     from i4h_scaling import random_actions
 
     if record_envs < 1 or frames < 1:
