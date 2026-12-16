@@ -580,6 +580,9 @@ def inv_inertia_times(physical: wp.int32, inv_inertia: wp.array(dtype=wp.mat33),
     return x * unit
 
 
+_Mat63 = wp.types.matrix(shape=(6, 3), dtype=wp.float32)
+
+
 @wp.kernel
 def assemble_jmjt(
     edge_w: wp.array(dtype=wp.vec3),
@@ -610,8 +613,35 @@ def assemble_jmjt(
     if inv_mass_q[v, local_edge + 1] > 0.0:
         wq1 = 1.0
 
+    # Each Jacobian row and each inverse-inertia product is loaded or formed once, not once per entry of the
+    # 6x6 block; every entry still adds the same terms in the same order, so the blocks are unchanged.
+    j0 = _Mat63()  # rows of this edge's rotation Jacobian on segment 0 (columns 0-2) and segment 1 (3-5)
+    j1 = _Mat63()
+    m0 = _Mat63()  # inverse inertia of node 0 (1) times row k of j0 (j1)
+    m1 = _Mat63()
+    for k in range(6):
+        a = wp.vec3(
+            jacobian_rot[_warp_jacobian_index(i, k, 0)],
+            jacobian_rot[_warp_jacobian_index(i, k, 1)],
+            jacobian_rot[_warp_jacobian_index(i, k, 2)],
+        )
+        b = wp.vec3(
+            jacobian_rot[_warp_jacobian_index(i, k, 3)],
+            jacobian_rot[_warp_jacobian_index(i, k, 4)],
+            jacobian_rot[_warp_jacobian_index(i, k, 5)],
+        )
+        ma = inv_inertia_times(physical, inv_inertia, n0, wq0, a)
+        mb = inv_inertia_times(physical, inv_inertia, n0 + 1, wq1, b)
+        for d in range(3):
+            j0[k, d] = a[d]
+            j1[k, d] = b[d]
+            m0[k, d] = ma[d]
+            m1[k, d] = mb[d]
+
     # Diagonal block
     for row in range(6):
+        j_t0_r_vec = wp.vec3(j0[row, 0], j0[row, 1], j0[row, 2])
+        j_t1_r_vec = wp.vec3(j1[row, 0], j1[row, 1], j1[row, 2])
         for col in range(6):
             val = 0.0
 
@@ -620,31 +650,9 @@ def assemble_jmjt(
                 val += inv_m0
                 val += inv_m1
 
-            # Rotation contribution from segment 0
-            j_t0_r_vec = wp.vec3(
-                jacobian_rot[_warp_jacobian_index(i, row, 0)],
-                jacobian_rot[_warp_jacobian_index(i, row, 1)],
-                jacobian_rot[_warp_jacobian_index(i, row, 2)],
-            )
-            j_t0_c_vec = wp.vec3(
-                jacobian_rot[_warp_jacobian_index(i, col, 0)],
-                jacobian_rot[_warp_jacobian_index(i, col, 1)],
-                jacobian_rot[_warp_jacobian_index(i, col, 2)],
-            )
-            val += wp.dot(j_t0_r_vec, inv_inertia_times(physical, inv_inertia, n0, wq0, j_t0_c_vec))
-
-            # Rotation contribution from segment 1
-            j_t1_r_vec = wp.vec3(
-                jacobian_rot[_warp_jacobian_index(i, row, 3)],
-                jacobian_rot[_warp_jacobian_index(i, row, 4)],
-                jacobian_rot[_warp_jacobian_index(i, row, 5)],
-            )
-            j_t1_c_vec = wp.vec3(
-                jacobian_rot[_warp_jacobian_index(i, col, 3)],
-                jacobian_rot[_warp_jacobian_index(i, col, 4)],
-                jacobian_rot[_warp_jacobian_index(i, col, 5)],
-            )
-            val += wp.dot(j_t1_r_vec, inv_inertia_times(physical, inv_inertia, n0 + 1, wq1, j_t1_c_vec))
+            # Rotation contributions from segments 0 and 1
+            val += wp.dot(j_t0_r_vec, wp.vec3(m0[col, 0], m0[col, 1], m0[col, 2]))
+            val += wp.dot(j_t1_r_vec, wp.vec3(m1[col, 0], m1[col, 1], m1[col, 2]))
 
             if row == col:
                 val += compliance[i * 6 + row] + regularization
@@ -662,6 +670,12 @@ def assemble_jmjt(
     both_live = w[2] != 0.0 and edge_w[prev][2] != 0.0
 
     for row in range(6):
+        # The previous edge's segment-1 row, against this edge's segment-0 products (node 0 is shared)
+        j_t1_prev_vec = wp.vec3(
+            jacobian_rot[_warp_jacobian_index(prev, row, 3)],
+            jacobian_rot[_warp_jacobian_index(prev, row, 4)],
+            jacobian_rot[_warp_jacobian_index(prev, row, 5)],
+        )
         for col in range(6):
             val = 0.0
 
@@ -671,17 +685,7 @@ def assemble_jmjt(
                 val += -inv_m0
 
             # Rotation contribution
-            j_t1_prev_vec = wp.vec3(
-                jacobian_rot[_warp_jacobian_index(prev, row, 3)],
-                jacobian_rot[_warp_jacobian_index(prev, row, 4)],
-                jacobian_rot[_warp_jacobian_index(prev, row, 5)],
-            )
-            j_t0_cur_vec = wp.vec3(
-                jacobian_rot[_warp_jacobian_index(i, col, 0)],
-                jacobian_rot[_warp_jacobian_index(i, col, 1)],
-                jacobian_rot[_warp_jacobian_index(i, col, 2)],
-            )
-            val += wp.dot(j_t1_prev_vec, inv_inertia_times(physical, inv_inertia, n0, wq0, j_t0_cur_vec))
+            val += wp.dot(j_t1_prev_vec, wp.vec3(m0[col, 0], m0[col, 1], m0[col, 2]))
 
             offdiag_blocks[_warp_jacobian_index(i, row, col)] = val
 
