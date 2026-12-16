@@ -68,6 +68,9 @@ class GraphContainment(System):
     # than one skin and a tapered-capsule gap moves at most about twice that, so a window of four skins keeps every edge
     # that can become the nearest, and the search finds the exact scan's winner.
     gap_window_skins: float = 0.0
+    # structural: threads splitting one sample's edge search (at most SEARCH_LANES). Any count finds the same winner
+    # (smallest gap, then lowest position); fewer suit a short candidate list, which leaves most of 32 lanes idle.
+    search_lanes: int = 32
     spline: bool = True  # structural: cardinal-spline lumen instead of straight capsules
     tangent_scale: float = 0.35  # structural: cardinal spline tension
     newton_iterations: int = 4  # structural: Newton steps per spline seed
@@ -77,7 +80,7 @@ class GraphContainment(System):
     interior_deadband: float = 1.0  # live per env: fraction of free lumen radius without interior pull
     interior_stiffness: float = 0.0  # live per env: wire-only pull; linear containment only
 
-    structural = System.structural + ("iterations", "capacity", "candidates", "gap_window_skins", "spline", "tangent_scale",
+    structural = System.structural + ("iterations", "capacity", "candidates", "gap_window_skins", "search_lanes", "spline", "tangent_scale",
                                       "newton_iterations", "two_way", "open_root")
 
     @classmethod
@@ -107,6 +110,9 @@ class GraphContainment(System):
         self.newton_iterations = check_int("graph_containment.newton_iterations", self.newton_iterations, 0)
         self.tangent_scale = check_float("graph_containment.tangent_scale", self.tangent_scale)
         self.gap_window_skins = check_float("graph_containment.gap_window_skins", self.gap_window_skins)
+        self.search_lanes = check_int("graph_containment.search_lanes", self.search_lanes, 1)
+        if self.search_lanes > SEARCH_LANES:
+            raise ValueError(f"graph_containment.search_lanes must be at most {SEARCH_LANES}")
         if self.gap_window_skins < 0.0:
             raise ValueError("graph_containment.gap_window_skins must not be negative")
         for name in ("candidates", "spline", "two_way", "open_root"):
@@ -224,12 +230,12 @@ class GraphContainment(System):
             common += [int(self.two_way), self.target_response, int(self.candidates), self.capacity, self.cand_idx, self.cand_count,
                        self.cand_overflow]
             if not self.spline:
-                wp.launch(nearest_linear_edge, dim=(E, n, SEARCH_LANES),
+                wp.launch(nearest_linear_edge, dim=(E, n, self.search_lanes),
                           inputs=[self.q_cath, self.radius_cath, self.flags_cath, Pc, n, self.q_tree, self.radius_tree, self.variant,
                                   self.edges, self.S, int(self.candidates), self.capacity, self.cand_idx, self.cand_count,
-                                  self.cand_overflow],
+                                  self.cand_overflow, self.search_lanes],
                           outputs=[self.lane_gap, self.lane_index], device=dev)
-                common += [self.lane_gap, self.lane_index]
+                common += [self.search_lanes, self.lane_gap, self.lane_index]
             wp.launch(project_spline if self.spline else project_linear, dim=(E, n), inputs=common,
                       outputs=[self.cath_corr, self.cath_count, self.tree_corr, self.tree_count, self.contact_depth, self.contact_count,
                                self.overflow],
@@ -570,6 +576,7 @@ def nearest_linear_edge(
     cand_idx: wp.array(dtype=wp.int32),
     cand_count: wp.array(dtype=wp.int32),
     cand_overflow: wp.array(dtype=wp.int32),
+    lanes: wp.int32,
     lane_gap: wp.array(dtype=wp.float32),
     lane_index: wp.array(dtype=wp.int32),
 ):
@@ -579,7 +586,7 @@ def nearest_linear_edge(
     env, local, lane = wp.tid()
     v = variant[env]
     sample = env * samples + local
-    slot = sample * SEARCH_LANES + lane
+    slot = sample * lanes + lane
     best_gap = float(1.0e30)
     best_index = int(-1)
     la, lb, source_t = sample_anchor(Pc, local)
@@ -590,7 +597,7 @@ def nearest_linear_edge(
         cached = use_candidates != 0 and cand_overflow[sample] == 0
         if cached:
             search_count = cand_count[sample]
-        for search_index in range(lane, search_count, SEARCH_LANES):
+        for search_index in range(lane, search_count, lanes):
             e = search_index
             if cached:
                 e = cand_idx[sample * capacity + search_index]
@@ -631,6 +638,7 @@ def project_linear(
     cand_idx: wp.array(dtype=wp.int32),
     cand_count: wp.array(dtype=wp.int32),
     cand_overflow: wp.array(dtype=wp.int32),
+    lanes: wp.int32,
     lane_gap: wp.array(dtype=wp.float32),
     lane_index: wp.array(dtype=wp.int32),
     cath_corr: wp.array(dtype=wp.vec3),
@@ -660,8 +668,8 @@ def project_linear(
         wp.atomic_max(overflow, env, 1)  # this sample fell back to the exact scan
     best_gap = float(1.0e30)
     best_index = int(-1)
-    for lane in range(SEARCH_LANES):
-        slot = sample * SEARCH_LANES + lane
+    for lane in range(lanes):
+        slot = sample * lanes + lane
         lane_best = lane_index[slot]
         if lane_best >= 0 and (lane_gap[slot] < best_gap or (lane_gap[slot] == best_gap and lane_best < best_index)):
             best_gap = lane_gap[slot]
