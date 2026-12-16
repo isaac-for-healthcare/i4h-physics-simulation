@@ -2,22 +2,21 @@
 
 Implementation of [the approved plan](APPROVED_PLAN.md), proceeding through CMR 03 before CMR 08 and CMR 12. All V8 inputs and six existing cases are retained.
 
-Current status: CMR03 passed geometry,300-step gravity,5/10/15 mm traction and release, native keyboard grasp, browser inspection and extracted-download launch checks. Its [inspection page and archive](http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/Inspect.html) are published. CMR08 is being built; CMR12 remains behind the sequential gate. See [STATUS.md](STATUS.md).
+Current status: CMR03 passed geometry,300-step gravity,5/10/15 mm traction and release, native keyboard grasp, browser inspection and extracted-download launch checks. Its [inspection page and archive](http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/Inspect.html) are published. CMR08 is also qualified and published; CMR12 is under construction after passing the sequential gate. See [STATUS.md](STATUS.md).
 
 Launch the qualified CMR03 case with `./v9/run.sh 03`. Rebuilding invalidates its qualification until the checks are repeated.
 
-Run the generation stages in the existing Astra environment:
+Rebuild and qualify cases with the sequential pipeline in the existing Astra generation environment and pinned standalone runtime:
 
 ```bash
-./v9/build.sh 03
-CMR_CASE=03 ./v9/runtime.sh -u v9/src/validate.py
-CMR_CASE=03 ./v9/runtime.sh -u v9/src/validate.py --baseline --device cuda:1
-CMR_CASE=03 ~/.venvs/astra/bin/python v9/src/review.py
-CMR_CASE=03 ~/.venvs/astra/bin/python v9/src/present.py
-CMR_CASE=03 ~/.venvs/astra/bin/python v9/src/present.py --films
-CMR_CASE=03 ~/.venvs/astra/bin/python v9/src/package.py
-./v9/run.sh 03
+export DISPLAY=:99
+export V9_ARCHIVE_CHECK_ROOT=/path/to/isolated/v9-package-check
+~/.venvs/astra/bin/python -u v9/src/pipeline.py 03 08 12
 ```
+
+The archive check needs a separate base physics checkout named `v9-package-check`; it extracts each download and launches its bundled entry point. The pipeline rebuilds each case, records its source context, checks geometry and silhouettes, runs the corresponding unchanged V8.3 baseline and all V9 traction trials, exercises the native viewer, benchmarks production settings, checks the inspection page, and packages and publishes only accepted cases. It stops on failure. Use `pipeline.py 08 12` only when CMR03 already has valid acceptance and delivery records.
+
+For development, `./v9/build.sh 03` runs reconstruction, meshing and export. `CMR_CASE=03` selects the case for individual helpers in `src/`. After changing an asset or physics source, write a new qualification context and repeat all affected checks. `finish.py --publish` handles the final benchmark, presentation, browser, archive and publication stages for an already qualified case. It does not rebuild geometry. The `web/build.py` publisher verifies delivery checksums before listing a case.
 
 Generation reuses the V7.1 centreline definitions, V8 volumes and native solid boundaries, and copied V8.3 fixed surfaces with approved hidden floor channels. The 0.1 mm patch overrides every label, including background, inside its box; the outer volume stays at 0.6 mm. `LabelVolume` in `src/volume.py` reads this unified representation. Trees are solid unions of sampled centreline spheres. The V9 floor copy is carved around the trees, and the independent trees are separated from one another. Duct and artery channels have independent nodes and compliant attachments to the surrounding fat. Fat is regularized on a 0.1 mm grid; the gallbladder retains its original boundary. Local liver surface refinement supplies a transition to the original bulk surface.
 

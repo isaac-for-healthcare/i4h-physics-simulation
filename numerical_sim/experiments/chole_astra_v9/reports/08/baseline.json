@@ -1,0 +1,58 @@
+{
+  "case": "08",
+  "bundle_manifest_sha256": null,
+  "case_yaml_sha256": "02e28d4c17f0eeaa44d4d6fde9283dc2cab9e84990a3196d8b75733d2bb35088",
+  "validation_script_sha256": "9f6354f4ddd79ea2c90a57f8fdee574a302b2f42e891d988789372ec95d94cbe",
+  "baseline": true,
+  "gravity_steps": 300,
+  "device": "cuda:1",
+  "cuda_graph": true,
+  "step_ms_p50_p95": [
+    14.095745282247663,
+    14.173357211984694
+  ],
+  "end_gravity_speed_mm_s_p50_p95_max": [
+    0.46586430072784424,
+    2.2974305152893066,
+    412.954833984375
+  ],
+  "parts": {
+    "liver": 6925,
+    "fat": 3787,
+    "gallbladder": 1229
+  },
+  "trials": [],
+  "volume_cutoff": {
+    "epsilon": 4.16493e-12,
+    "rest_constraints_below_cutoff": 3,
+    "minimum_rest_denom": 3.139166672955941e-12
+  },
+  "gravity_passed": false,
+  "peak_connector_extension_by_group_mm": {
+    "fat-liver.connector": 2.739915132522583,
+    "gallbladder-fat.connector": 3.618330478668213
+  },
+  "numerical_limiter": {
+    "enabled": false,
+    "peak_limited_node_events": 0,
+    "peak_limited_fraction_per_sweep": 0.0,
+    "fallbacks": 0
+  },
+  "max_inverted_tets": 249,
+  "minimum_volume_ratio": -10.540205795813455,
+  "max_connector_extension_mm": 3.618330478668213,
+  "finite": true,
+  "interactive_grasp": "pending standalone viewer qualification",
+  "acceptance_criteria": {
+    "gravity_steps": 300,
+    "maximum_inverted_tets": 0,
+    "all_rest_volume_constraints_active": true,
+    "minimum_coupled_response_mm": 0.05,
+    "maximum_connector_extension_mm": 2.0,
+    "positive_recovery": true,
+    "minimum_nonrigid_deformation_rms_mm": 0.02,
+    "limiter_global_fallbacks": 0,
+    "maximum_limited_node_fraction_per_sweep": 0.01
+  },
+  "accepted": false
+}

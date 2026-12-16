@@ -11,6 +11,7 @@ def main():
     inputs=[]
     inputs += list((ROOT/'v9/src').glob('*.py')) + [ROOT/'v9/src/view.html']
     inputs += [ROOT/'v9'/name for name in ('README.md','STATUS.md','APPROVED_PLAN.md','requirements.txt','build.sh','run.sh','runtime.sh')]
+    if (ROOT/'v9/RESULTS.md').exists():inputs.append(ROOT/'v9/RESULTS.md')
     inputs += [ROOT/name for name in ('v71/src/layout.py','v71/src/sdf.cpp','v71/CREDIT.md','v8/src/physics_path.py','v8/src/projection.py','v8/src/labels.py','v8/src/rest_layers.cpp')]
     for case in ('03','08','12'):
         for name in (f'v7_cases/work/{case}/model.json',f'v7_cases/work/{case}/source.png',f'v4/assets/{case}_regions.png',f'v8/cases/{case}/cavity/scope-full.jpg'):

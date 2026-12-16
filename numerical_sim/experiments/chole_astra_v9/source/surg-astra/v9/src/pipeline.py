@@ -23,8 +23,15 @@ def main():
         run(['bash','v9/build.sh',case])
         run([PYTHON,'v9/src/qualification_context.py','--write'])
         for stage in ('review','silhouette'):run([PYTHON,f'v9/src/{stage}.py'])
-        run(['bash','v9/runtime.sh','-u','v9/src/validate.py','--baseline','--device','cuda:1'],check=False)
-        run(['bash','v9/runtime.sh','-u','v9/src/validate.py','--device','cuda:1'])
-        run(['bash','v9/runtime.sh','-u','v9/src/viewer_check.py'])
+        # Native Slang uses GPU0; numerical runs and baseline timing use GPU1.
+        # Always join the viewer before the production benchmark uses GPU0.
+        with (home/'viewer.log').open('w') as log:
+            viewer=subprocess.Popen(['bash','v9/runtime.sh','-u','v9/src/viewer_check.py'],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
+            try:
+                run(['bash','v9/runtime.sh','-u','v9/src/validate.py','--baseline','--device','cuda:1'],check=False)
+                run(['bash','v9/runtime.sh','-u','v9/src/validate.py','--device','cuda:1'])
+            finally:
+                viewer_code=viewer.wait()
+            if viewer_code:raise subprocess.CalledProcessError(viewer_code,viewer.args)
         run([PYTHON,'v9/src/finish.py','--publish'])
 if __name__=='__main__':main()

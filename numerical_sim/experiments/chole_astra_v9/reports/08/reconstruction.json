@@ -1,0 +1,34 @@
+{
+  "case": "08",
+  "layout": "A",
+  "global_spacing_mm": 0.6,
+  "local_spacing_mm": 0.1,
+  "local_shape": [
+    601,
+    631,
+    461
+  ],
+  "local_origin_mm": [
+    -6.0,
+    9.0,
+    93.0
+  ],
+  "cystic_neck_trim_samples": 36,
+  "arterial_depth_offset_mm": 0.0,
+  "route_displacement_mm": {
+    "biliary": 0.0,
+    "arterial": 0.5579710779245997
+  },
+  "tree_clearance_sphere_bound_mm": 0.5716587370534936,
+  "arterial_nonincident_route_clearance_mm": 0.2632097047938039,
+  "source_labels_sha256": "4d7543992ac127e0582c790a4ccb45a4463c48d9bcfebf68657a97f43ccdbe9f",
+  "fixed_floor_channels": true,
+  "assumptions": [
+    "Solid ducts and arteries; no lumens.",
+    "Hidden branches and physical scale are synthetic.",
+    "Local dense patch overrides the common global label volume, including carved background.",
+    "V7.1 layout A is retained; small wall-clearance corrections avoid the gallbladder and ducts.",
+    "The existing gallbladder owns the neck; its original surface is preserved.",
+    "Hidden channels are carved in a V9 copy of the fixed V8.3 foreground fat."
+  ]
+}

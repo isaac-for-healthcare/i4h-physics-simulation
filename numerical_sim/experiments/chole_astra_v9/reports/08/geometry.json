@@ -1,0 +1,373 @@
+{
+  "parts": {
+    "liver": {
+      "particles": 11378,
+      "tetrahedra": 43340,
+      "watertight": true,
+      "volume_ml": 1518.139361173591,
+      "min_volume_mm3": 0.0029048730731604335,
+      "edge_mm_percentiles": [
+        0.1112892302125757,
+        0.8859199568855713,
+        5.147649940883085,
+        11.762805744360024,
+        20.007009341132893
+      ]
+    },
+    "fat": {
+      "particles": 56679,
+      "tetrahedra": 247323,
+      "watertight": true,
+      "volume_ml": 26.452145661197022,
+      "min_volume_mm3": 0.00025670764008146836,
+      "edge_mm_percentiles": [
+        0.039741688118294406,
+        0.36518269165083467,
+        0.8786925258421443,
+        1.5682613614446868,
+        3.760497975059975
+      ]
+    },
+    "gallbladder": {
+      "particles": 13158,
+      "tetrahedra": 47705,
+      "watertight": true,
+      "volume_ml": 23.758281074120422,
+      "min_volume_mm3": 0.009131482745035509,
+      "edge_mm_percentiles": [
+        0.3116874069167607,
+        0.6934668036869119,
+        1.2730088706551448,
+        2.9852163952540693,
+        5.330524889423923
+      ]
+    },
+    "biliary": {
+      "particles": 9105,
+      "tetrahedra": 34331,
+      "watertight": true,
+      "volume_ml": 1.5057291912306687,
+      "min_volume_mm3": 0.0015530258260166264,
+      "edge_mm_percentiles": [
+        0.11568652348223243,
+        0.4382180204514194,
+        0.7481433084201788,
+        1.0552746793782803,
+        2.1158833320805663
+      ]
+    },
+    "arterial": {
+      "particles": 43716,
+      "tetrahedra": 181720,
+      "watertight": true,
+      "volume_ml": 1.0707085337329931,
+      "min_volume_mm3": 9.591254394497219e-07,
+      "edge_mm_percentiles": [
+        0.02402707834666079,
+        0.22245517490312697,
+        0.38655363500221396,
+        0.527253492597294,
+        2.3246654607475543
+      ]
+    }
+  },
+  "connectors": {
+    "fat-liver.connector": {
+      "particle": "fat",
+      "triangle": "liver",
+      "count": 3643,
+      "gap_mm": [
+        1.4848973374029701,
+        2.1910418293571996,
+        3.799739483308838
+      ],
+      "stiffness": 0.5,
+      "target_vertex_degree_max": 84
+    },
+    "gallbladder-fat.connector": {
+      "particle": "gallbladder",
+      "triangle": "fat",
+      "count": 759,
+      "gap_mm": [
+        0.1854574592562425,
+        0.41373996550111936,
+        1.3404476379665353
+      ],
+      "stiffness": 0.8,
+      "target_vertex_degree_max": 1
+    },
+    "neck.connector": {
+      "particle": "biliary",
+      "triangle": "gallbladder",
+      "count": 17,
+      "gap_mm": [
+        0.5998934904799158,
+        1.0966037142811218,
+        1.3045922102352858
+      ],
+      "stiffness": 0.15,
+      "target_vertex_degree_max": 5
+    },
+    "hepatic-duct-roots.connector": {
+      "particle": "biliary",
+      "triangle": "liver",
+      "count": 187,
+      "gap_mm": [
+        0.23410493828647808,
+        0.28750887266803227,
+        1.7829724643914195
+      ],
+      "stiffness": 0.12,
+      "target_vertex_degree_max": 10
+    },
+    "hepatic-artery-roots.connector": {
+      "particle": "arterial",
+      "triangle": "liver",
+      "count": 176,
+      "gap_mm": [
+        0.21838092803456158,
+        0.2935618002172159,
+        4.892660459270355
+      ],
+      "stiffness": 0.2,
+      "target_vertex_degree_max": 28
+    },
+    "proximal-arterial-support.connector": {
+      "particle": "arterial",
+      "triangle": "liver",
+      "count": 5655,
+      "stiffness": 0.35,
+      "weight_ratio": 1.0,
+      "anchors": [
+        {
+          "source_center_mm": [
+            48.844120107767615,
+            52.16139566903445,
+            125.28615188598633
+          ],
+          "liver_points_mm": [
+            [
+              33.16381887294781,
+              36.49441357905855,
+              126.89923016604678
+            ],
+            [
+              43.38797427822963,
+              16.460117560189182,
+              127.93590178085061
+            ],
+            [
+              18.612154006958008,
+              21.59743054707845,
+              110.8694330851237
+            ]
+          ],
+          "minimum_singular_value": 0.26466997143921234,
+          "source_particles": 1306
+        },
+        {
+          "source_center_mm": [
+            42.684077628097555,
+            62.97278942206882,
+            111.28615188598633
+          ],
+          "liver_points_mm": [
+            [
+              32.85165814135357,
+              36.7788907946489,
+              127.02625046843819
+            ],
+            [
+              18.612154006958008,
+              21.59743054707845,
+              110.8694330851237
+            ],
+            [
+              8.789622630086102,
+              34.14945443372249,
+              129.5495192311735
+            ]
+          ],
+          "minimum_singular_value": 0.32757276293303617,
+          "source_particles": 579
+        }
+      ],
+      "gap_mm": [
+        18.78008603334744,
+        37.65007409962689,
+        49.29358958031124
+      ],
+      "assumption": "Three-direction supports represent omitted proximal connective tissue; corrections act on the artery to avoid concentrated reaction loads on a few liver triangles"
+    },
+    "cystic-terminals.connector": {
+      "particle": "arterial",
+      "triangle": "gallbladder",
+      "count": 39,
+      "gap_mm": [
+        0.418695772681231,
+        0.49718911968097673,
+        1.0185107050712165
+      ],
+      "stiffness": 0.4,
+      "target_vertex_degree_max": 9
+    },
+    "duct-fat.connector": {
+      "particle": "biliary",
+      "triangle": "fat",
+      "count": 1696,
+      "gap_mm": [
+        0.4101075724845115,
+        0.4511019484285123,
+        1.2869206985271668
+      ],
+      "stiffness": 0.2,
+      "target_vertex_degree_max": 4
+    },
+    "artery-fat.connector": {
+      "particle": "arterial",
+      "triangle": "fat",
+      "count": 1193,
+      "gap_mm": [
+        0.39535522844495435,
+        0.45053878952505166,
+        1.2972022686688551
+      ],
+      "stiffness": 0.35,
+      "target_vertex_degree_max": 7
+    }
+  },
+  "clearance_mm": {
+    "liver-fat": 1.4430369131718253,
+    "liver-gallbladder": 5.970888498097489,
+    "liver-biliary": 0.2339893357837588,
+    "liver-arterial": 0.21329074242877885,
+    "fat-gallbladder": 0.18307691844273435,
+    "fat-biliary": 0.38703863845953507,
+    "fat-arterial": 0.38649778282379427,
+    "gallbladder-biliary": 0.5520143460591392,
+    "gallbladder-arterial": 0.39116059129678826,
+    "biliary-arterial": 0.5843570223417441
+  },
+  "source_hashes": {
+    "liver": "92e602fb9b71c1e38ae767f0053111a4b364cdcc2763041facd8df7d9d3dd503",
+    "fat": "516fc14b20adad403501a956c49ea8caf1c153d8d19772536afd82dbe0dc4466",
+    "gallbladder": "8c57bc46d135e2a0fa7c10936c39a5fffd4741978226e7cbd38c26cf6cdd2443",
+    "biliary": "f397dd3d2fe3f824008f3545d7ed1203a42c92a523f63010fc79735abf3b563c",
+    "arterial": "3a5e79febb913294313b248576359640d47ee09454e0b665794d25a2f42f9eef"
+  },
+  "model_origin_mm": [
+    0.0,
+    31.0,
+    113.0
+  ],
+  "world_translation_m": [
+    -0.0,
+    0.031,
+    0.113
+  ],
+  "fixed_floor_channels": {
+    "source_sha256": "3a03e97446843f02a8b942694f22581dda2fa0b3170c72311e083d9ff09366f2",
+    "volume_removed_ml": 0.40633198945131155,
+    "triangles": 62448,
+    "maximum_nearest_texture_extension_mm": 8.293490446106697,
+    "fixed": true
+  },
+  "static_clearance_mm": {
+    "lining-liver": 58.032461146802646,
+    "lining-fat": 78.27357557721021,
+    "lining-gallbladder": 76.10988223345893,
+    "lining-biliary": 121.12280224494579,
+    "lining-arterial": 119.64269112510863,
+    "floor-liver": 3.8880213117863027,
+    "floor-fat": 4.076784683733008,
+    "floor-gallbladder": 10.743340807702218,
+    "floor-biliary": 0.6619304141552577,
+    "floor-arterial": 0.662481315782337
+  },
+  "support": {
+    "posterior": {
+      "center": [
+        0.020000000000000004,
+        -0.009000000000000008,
+        -0.18399999999999994
+      ],
+      "radius": 0.11744208
+    },
+    "hilar_center_model_mm": [
+      20.6001720706483,
+      17.294252079980755,
+      132.29465017063316
+    ],
+    "hilar_radius_mm": 25.0,
+    "hilar_liver_particles": 3634,
+    "other_parts_pinned": 0
+  },
+  "model_files_sha256": {
+    "arterial/model.edges": "b525355294c5678ac30b83d5374d9be4a737d1489b448eede0b21924ba9e3719",
+    "arterial/model.render.particles": "cc680cc2e69519132c761892e20542134dc82b643dee85436fb43cbdd11d3cee",
+    "arterial/model.render.tris": "3e114249a4664b7aa526d581991b905bdad926df3b469f336a7cfbb63b5a3011",
+    "arterial/model.render.uvs": "c0f5645e0c1316b86bff5841465c6e03166d9ac1018cefe0d8314fad9ee37832",
+    "arterial/model.tetras": "e21ce42975fa40f6a38dfc6215e36e17e1014cd17344a7e07d9f1d4a1b0fe68e",
+    "arterial/model.tris": "3e114249a4664b7aa526d581991b905bdad926df3b469f336a7cfbb63b5a3011",
+    "arterial/model.uvs": "8de0846d0f6c16ca9b8d50129d7cfcbc78d3afaa84de0ef23ef96a1f41b5a144",
+    "arterial/model.vertices": "68a2eea9c989d6ff334db1dd379bdc227cd97ec1eeeccbd89a3eb64d1e50e009",
+    "arterial/projection.png": "133612ccadd26d334ce9a758af474d714911c35ded42c2fcbd46c068797f8048",
+    "artery-fat.connector": "4459159c83d1d0a296fb92a393928396d6ce8baaa56abf8b2205facdbaf25ec8",
+    "biliary/model.edges": "4ebddb6351def70c27c5c169009b82657c702d7b6657ba1b69592c27be7dcb17",
+    "biliary/model.render.particles": "36c67bd6ae5273fd5b011e4ef681c9e4e76fc995cc646939dfd97414e06e386f",
+    "biliary/model.render.tris": "e1c27c27f5d60016637cb5b25f77e709b6fe2e54d5b50ff0f50f68a7fb5ec8b0",
+    "biliary/model.render.uvs": "e389d7302e806e034827cb2aea97259d784896700316e0d708ef28f4295a1d29",
+    "biliary/model.tetras": "4ced60d42e60f36bedf8722803432f84bcce567ae4e7af259f3d099442b17ccb",
+    "biliary/model.tris": "e1c27c27f5d60016637cb5b25f77e709b6fe2e54d5b50ff0f50f68a7fb5ec8b0",
+    "biliary/model.uvs": "4a7cf5745a0f195c1b0ecc969efdc4c19742cbf8e77ec0bbff3ccb8a97128769",
+    "biliary/model.vertices": "da68fb40bdf56424b9addc0ef7f69d126ce3701c81cca4c3e2e6170d166ecc10",
+    "biliary/projection.png": "a6ddd147beff18842479a8f2c7c093e21d468b91f8a1101e3e3f903d1d8c910d",
+    "case.yaml": "48a778dccea31361c61d7ddb1771cfd0a44de5c9ecd7405c512e2f6428829e23",
+    "cystic-terminals.connector": "4677f4caf40444640c54eac11c596d2dff5e3375be3522c49a76945ace10361e",
+    "duct-fat.connector": "12ef7d6dd194a284baaedd4c5aba90cc5a9bf0908527912135c1d42c392fa437",
+    "fat/model.edges": "ec0dacb82b7df28e243b1c59003f1bb9fb90f37c2ac07080ffa301b9652543ab",
+    "fat/model.render.particles": "6e95148b0d403bb5900131f3e62664d61b7bb1612bd2a97402d8d78b62056771",
+    "fat/model.render.tris": "c18cedfaea7e55e4bd74022b76660e5422326f8dea770932bd1c75ac3ed7578e",
+    "fat/model.render.uvs": "9f402e850b023b59427838d332c82bd90aa2cb099ef51a69b01dd7ae5eeb5727",
+    "fat/model.tetras": "d8ec5e6fc7443a9e243aa769694a6ddb0b412cea7c07b628b66813bbdb954a16",
+    "fat/model.tris": "c18cedfaea7e55e4bd74022b76660e5422326f8dea770932bd1c75ac3ed7578e",
+    "fat/model.uvs": "e15b60d067f48d1ec0f1b68485399355ffff60d27e384967f564815e276e73bc",
+    "fat/model.vertices": "56df143a232e784dbbcaf298eb70b0db187ef961561ce434574830c7705b7b3c",
+    "fat/projection.png": "44a46156c8ecde3864c29286984e2d91bf4907a5270ccedf054bb168111dd79e",
+    "fat-liver.connector": "9aa1d9a7d6728e41c7f840d8c56d223086152225204109691283b4ff070648ac",
+    "floor/model.tris": "59795e72a5c66e7a2f90691cb4e9f826e848be404b9c25860151f0b608f3b805",
+    "floor/model.uvs": "5f1187a2c2ae98daeb12df381c06dce8fa5982dd5ff123da899d400f6d94dbdb",
+    "floor/model.vertices": "3d418e3aacee3396f8ea72fc9e565ffb4b841513335bbb705e49720017df124e",
+    "floor/projection.png": "8737a14b4da8ed3bc99f2ef193e57d52cf6b617a2d3c0aaa75c1c03806f3b44b",
+    "gallbladder/model.edges": "9430a4fe6423a142524b9900a72e27d38390c91ae9ae598d943dec4d7ca9120b",
+    "gallbladder/model.render.particles": "1080faee6439aff3fdd069baa00074e3f95e329468a08a2ae3bc7c036054f40e",
+    "gallbladder/model.render.tris": "ec4701e0e232ea4dd5c9e42eb1ea822f6b07598f5ef8b7c79682f15dfd85e712",
+    "gallbladder/model.render.uvs": "19653bad82d90d0da036dbaf6e2196f8813dc8bbde08865dca05112d742cd0fd",
+    "gallbladder/model.tetras": "69a40eff91ef6e4c9db960278fbd777864ac5822c586582fdd6e649ed42dec9b",
+    "gallbladder/model.tris": "ec4701e0e232ea4dd5c9e42eb1ea822f6b07598f5ef8b7c79682f15dfd85e712",
+    "gallbladder/model.uvs": "2a53cf202b16422f5aa9f834f548fb6d533914d81450d70ee87e30969f0cce0f",
+    "gallbladder/model.vertices": "074c0d8b1e432d99ef19e66478ac89d36cde9f5bddfd88716f8e456e7d069357",
+    "gallbladder/projection.png": "ea998f62d87f6b18dedb0e03a02800b36957a519f8b0a751090692b4cf625c50",
+    "gallbladder-fat.connector": "4ec57783612fa2f616a1bdb95d3fa344fd6fde661852c81bf782156a4c0f4eb0",
+    "generation-provenance.json": "cc66db1b109cb49bf607a57782dff9a1ad705f68a7a2425b10388754ceb26e10",
+    "hepatic-artery-roots.connector": "c4fd4ec9659be0f5dda6da235c01882b527d1ae6f28aba13b91405d54d74f361",
+    "hepatic-duct-roots.connector": "4241bc55fc0fdca57df9c53008173a0b48c2b47c9347ed1ea0462a0539f82186",
+    "lining/cavity_diffuse.tga": "1c0ea26d95fffe68adafd1060a43beb7423dca909c1ec1bc189173da0faa579a",
+    "lining/cavity_normals.tga": "710cfe93bba11f074cb0fb0046c229234528ac8997a0620464d0a52090256754",
+    "lining/cavity_spec.png": "03e794826001c1834d86cbb19c0d288db4e88198118298381b69faac30c1b72e",
+    "lining/model.tris": "f3d1019575ba5d720d255255df102054a266de169b45ecf4e613533e21a34afb",
+    "lining/model.uvs": "3e498083929c69e4429bac96021b8a23067c21a9a37926a6264f7d7e83ba7fea",
+    "lining/model.vertices": "5038b9febac3ed9f427e3ec062bcda002325046b63e3a0ee538a4ad06ccf87b9",
+    "liver/model.edges": "d9c50b4ad84584cd6e762065aeab4c873cafae75240726bbfd1d7737da9f9fc1",
+    "liver/model.render.particles": "2bd4a3430ea027b1dcbe487ab9b58c4e4453a02a6017a4b397dbba251b92fa45",
+    "liver/model.render.tris": "ac9b21b6b2908e30882773804cee1b4762172349861dd40546fb643883200204",
+    "liver/model.render.uvs": "9ccd75f2d0b6820d6ed2604995939772ac33c54f560f1500eb478f8c78d861d8",
+    "liver/model.tetras": "1542e5abd0c57dd5d8fe7083c2e6f86d284e5af748444f1b05f94418fad20512",
+    "liver/model.tris": "ac9b21b6b2908e30882773804cee1b4762172349861dd40546fb643883200204",
+    "liver/model.uvs": "9a7d81a9a8f6910859bf2ffd18ba860695c76b3f3d8e75ca452fbec858bc0c61",
+    "liver/model.vertices": "f2daa1ee91bab94877eb4e16ac80c5def4cad692f3ccd7840e04b18d4e8780b8",
+    "liver/projection.png": "8ee9e3351a6a73f3c7be68b4aa8f36903215100d93de60ffd115768e8e815004",
+    "neck.connector": "3763fa6f72902af7e9d8cac216e349d8d64efe18b885f9c22b9397e524c4fee3",
+    "proximal-arterial-support.connector": "7a75b5f8773b206e3cdfc51cd56d9435558b1e1215c80ba14e2bdad1a16b49d3"
+  }
+}

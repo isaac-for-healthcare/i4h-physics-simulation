@@ -1,0 +1,83 @@
+{
+  "parts": {
+    "liver": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 2.9048730731604336e-12,
+      "tetrahedra": 43340
+    },
+    "fat": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 2.5670764008146835e-13,
+      "tetrahedra": 247323
+    },
+    "gallbladder": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 9.131482745035509e-12,
+      "tetrahedra": 47705
+    },
+    "biliary": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 1.5530258260166265e-12,
+      "tetrahedra": 34331
+    },
+    "arterial": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 9.591254394497219e-16,
+      "tetrahedra": 181720
+    }
+  },
+  "connectors": {
+    "fat-liver.connector": {
+      "rows": 3643,
+      "max_rest_error_m": 8.924499594192836e-12
+    },
+    "gallbladder-fat.connector": {
+      "rows": 759,
+      "max_rest_error_m": 8.022795372920194e-12
+    },
+    "neck.connector": {
+      "rows": 17,
+      "max_rest_error_m": 1.965842853085542e-12
+    },
+    "hepatic-duct-roots.connector": {
+      "rows": 187,
+      "max_rest_error_m": 8.125586466699308e-12
+    },
+    "hepatic-artery-roots.connector": {
+      "rows": 176,
+      "max_rest_error_m": 6.739142338792192e-12
+    },
+    "proximal-arterial-support.connector": {
+      "rows": 5655,
+      "max_rest_error_m": 4.260564123725885e-12
+    },
+    "cystic-terminals.connector": {
+      "rows": 39,
+      "max_rest_error_m": 4.755526159493095e-12
+    },
+    "duct-fat.connector": {
+      "rows": 1696,
+      "max_rest_error_m": 8.693788039731282e-12
+    },
+    "artery-fat.connector": {
+      "rows": 1193,
+      "max_rest_error_m": 8.705708137886348e-12
+    }
+  },
+  "failures": [],
+  "pins_by_part": {
+    "liver": 5081,
+    "fat": 0,
+    "gallbladder": 0,
+    "biliary": 0,
+    "arterial": 0
+  },
+  "case_yaml_sha256": "48a778dccea31361c61d7ddb1771cfd0a44de5c9ecd7405c512e2f6428829e23",
+  "bundle_manifest_sha256": "bf6ec9dc1b4f17a6fa98279253a8c7bf147306503c30089f44aaec1de216d503",
+  "passed": true
+}

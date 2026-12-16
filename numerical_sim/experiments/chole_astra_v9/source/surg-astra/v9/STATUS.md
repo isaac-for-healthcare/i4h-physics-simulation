@@ -1,6 +1,6 @@
 # V9 implementation status
 
-CMR03 is qualified and published. CMR08 is under construction. CMR12 waits for CMR08's complete runtime, viewer and delivery checks. All six original V8 cases and assets are unchanged. No push has occurred yet.
+CMR03 and CMR08 are qualified and published. CMR12 is under construction after both preceding cases passed complete runtime, viewer and delivery checks. All six original V8 cases and assets are unchanged. No push has occurred yet.
 
 CMR03 passed independent topology and connector checks, liver/GB silhouette IoU1.0,300 gravity steps, exact5/10/15mm moving-boundary trials with matched stationary controls, positive recovery, coupled nonrigid duct/artery/fat deformation, zero inverted cells, zero diagnostic fallbacks, and maximum connector extension1.992861mm. Native Slang/X11 grasp held64 GB particles, moved the tool1.5mm, and released cleanly with zero inversions/fallbacks. Chromium controls and mobile layout passed. The ZIP was extracted and launched in a separate22309b7 base checkout. Published files are checksum-verified snapshots.
 

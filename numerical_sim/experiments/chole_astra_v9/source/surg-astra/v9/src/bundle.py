@@ -134,7 +134,7 @@ def main():
     add('gallbladder','fat','gallbladder-fat',1.35,stiffness=.8)
     add('biliary','gallbladder','neck',1.4,near=z['biliary__Cystic duct'][:1,:3],region_radius=5,stiffness=.15)
     add('biliary','liver','hepatic-duct-roots',8,near=ends('biliary',['Hepatic branch A','Hepatic branch B']),region_radius=4,stiffness=.12)
-    add('arterial','liver','hepatic-artery-roots',10,near=ends('arterial',['Right hepatic artery','Left hepatic artery']),region_radius=4,stiffness=.12)
+    add('arterial','liver','hepatic-artery-roots',10,near=ends('arterial',['Right hepatic artery','Left hepatic artery']),region_radius=4,stiffness=.2 if CASE=='08' else .12)
     from root_support import build as proximal_support
     conn.append(proximal_support(meshes,stats['connectors'],support_center=support_center))
     add('arterial','gallbladder','cystic-terminals',1.4,near=ends('arterial',['Superficial branch','Deep branch']),region_radius=4,stiffness=.4)

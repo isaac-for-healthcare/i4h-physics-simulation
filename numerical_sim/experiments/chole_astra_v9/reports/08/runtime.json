@@ -1,0 +1,318 @@
+{
+  "case": "08",
+  "bundle_manifest_sha256": "bf6ec9dc1b4f17a6fa98279253a8c7bf147306503c30089f44aaec1de216d503",
+  "case_yaml_sha256": "48a778dccea31361c61d7ddb1771cfd0a44de5c9ecd7405c512e2f6428829e23",
+  "validation_script_sha256": "9f6354f4ddd79ea2c90a57f8fdee574a302b2f42e891d988789372ec95d94cbe",
+  "baseline": false,
+  "gravity_steps": 300,
+  "device": "cuda:1",
+  "cuda_graph": true,
+  "step_ms_p50_p95": [
+    218.99180626496673,
+    226.40886066947132
+  ],
+  "end_gravity_speed_mm_s_p50_p95_max": [
+    0.1747034713625908,
+    0.8600122779607773,
+    2.700000286102295
+  ],
+  "parts": {
+    "liver": 11378,
+    "fat": 56679,
+    "gallbladder": 13158,
+    "biliary": 9105,
+    "arterial": 43716
+  },
+  "trials": [
+    {
+      "amplitude_mm": 5,
+      "peak": {
+        "stage": "traction-5",
+        "step": 509,
+        "volume_ratio_by_part": {
+          "liver": 0.999967103363992,
+          "fat": 1.0203573606104246,
+          "gallbladder": 1.002744729715714,
+          "biliary": 1.0464986177841866,
+          "arterial": 1.0190199043627077
+        },
+        "inverted_by_part": {
+          "liver": 0,
+          "fat": 0,
+          "gallbladder": 0,
+          "biliary": 0,
+          "arterial": 0
+        },
+        "inverted": 0,
+        "min_volume_ratio": 0.10109440751353886,
+        "max_connector_extension_mm": 1.3812203407287598,
+        "displacement_mm": {
+          "liver": 0.07565038651227951,
+          "fat": 4.931225299835205,
+          "gallbladder": 5.189662456512451,
+          "biliary": 7.390401363372803,
+          "arterial": 3.686121702194214
+        },
+        "deformation_rms_mm": {
+          "liver": 0.009400444337815471,
+          "fat": 0.6879996283060678,
+          "gallbladder": 0.9063674016237602,
+          "biliary": 0.19085515270011305,
+          "arterial": 0.673698549632026
+        },
+        "traction_response_mm": {
+          "liver": 0.08769375085830688,
+          "fat": 4.963461875915527,
+          "gallbladder": 5.171487808227539,
+          "biliary": 1.1128160953521729,
+          "arterial": 3.769343614578247
+        }
+      },
+      "release": {
+        "stage": "release-5",
+        "step": 179,
+        "volume_ratio_by_part": {
+          "liver": 0.9999674625030764,
+          "fat": 1.020476970872682,
+          "gallbladder": 1.003559863799528,
+          "biliary": 1.0451438288994297,
+          "arterial": 1.0179668391305645
+        },
+        "inverted_by_part": {
+          "liver": 0,
+          "fat": 0,
+          "gallbladder": 0,
+          "biliary": 0,
+          "arterial": 0
+        },
+        "inverted": 0,
+        "min_volume_ratio": 0.10676429472983107,
+        "max_connector_extension_mm": 1.3806685209274292,
+        "displacement_mm": {
+          "liver": 0.041684262454509735,
+          "fat": 3.8454980850219727,
+          "gallbladder": 0.8088932633399963,
+          "biliary": 8.404485702514648,
+          "arterial": 3.1866540908813477
+        }
+      },
+      "patch_target_error_mm": 0.0,
+      "patch_peak_mm": 4.999999523162842,
+      "patch_residual_mm": 0.10484958440065384,
+      "recovery_fraction": 0.9790300726890564
+    },
+    {
+      "amplitude_mm": 10,
+      "peak": {
+        "stage": "traction-10",
+        "step": 509,
+        "volume_ratio_by_part": {
+          "liver": 0.9999742958367199,
+          "fat": 1.017630436433712,
+          "gallbladder": 0.9992572113532968,
+          "biliary": 1.0491948710279437,
+          "arterial": 1.0201978243842105
+        },
+        "inverted_by_part": {
+          "liver": 0,
+          "fat": 0,
+          "gallbladder": 0,
+          "biliary": 0,
+          "arterial": 0
+        },
+        "inverted": 0,
+        "min_volume_ratio": 0.10275952235998605,
+        "max_connector_extension_mm": 1.3837933540344238,
+        "displacement_mm": {
+          "liver": 0.15099121630191803,
+          "fat": 10.03037166595459,
+          "gallbladder": 10.423176765441895,
+          "biliary": 7.352736949920654,
+          "arterial": 8.288779258728027
+        },
+        "deformation_rms_mm": {
+          "liver": 0.019755385804013006,
+          "fat": 1.5601554971526257,
+          "gallbladder": 1.8883567621450532,
+          "biliary": 0.5455023186250394,
+          "arterial": 1.5209938823865365
+        },
+        "traction_response_mm": {
+          "liver": 0.16315972805023193,
+          "fat": 10.063315391540527,
+          "gallbladder": 10.404702186584473,
+          "biliary": 3.126387119293213,
+          "arterial": 8.37222671508789
+        }
+      },
+      "release": {
+        "stage": "release-10",
+        "step": 179,
+        "volume_ratio_by_part": {
+          "liver": 0.999965759300394,
+          "fat": 1.0198471973982421,
+          "gallbladder": 1.003293236408453,
+          "biliary": 1.045429241081012,
+          "arterial": 1.0188883065922258
+        },
+        "inverted_by_part": {
+          "liver": 0,
+          "fat": 0,
+          "gallbladder": 0,
+          "biliary": 0,
+          "arterial": 0
+        },
+        "inverted": 0,
+        "min_volume_ratio": 0.10095899299821465,
+        "max_connector_extension_mm": 1.380474328994751,
+        "displacement_mm": {
+          "liver": 0.0389733761548996,
+          "fat": 3.8425824642181396,
+          "gallbladder": 1.9000295400619507,
+          "biliary": 8.401644706726074,
+          "arterial": 3.1567859649658203
+        }
+      },
+      "patch_target_error_mm": 0.0,
+      "patch_peak_mm": 9.999999046325684,
+      "patch_residual_mm": 1.5365397930145264,
+      "recovery_fraction": 0.8463460206985474
+    },
+    {
+      "amplitude_mm": 15,
+      "peak": {
+        "stage": "traction-15",
+        "step": 509,
+        "volume_ratio_by_part": {
+          "liver": 0.9999737036819737,
+          "fat": 1.0105091858302966,
+          "gallbladder": 0.9941964666748059,
+          "biliary": 1.0501578911494225,
+          "arterial": 1.0207589746540675
+        },
+        "inverted_by_part": {
+          "liver": 0,
+          "fat": 0,
+          "gallbladder": 0,
+          "biliary": 0,
+          "arterial": 0
+        },
+        "inverted": 0,
+        "min_volume_ratio": 0.10299384522955075,
+        "max_connector_extension_mm": 1.382666826248169,
+        "displacement_mm": {
+          "liver": 0.2320636361837387,
+          "fat": 15.119271278381348,
+          "gallbladder": 15.598270416259766,
+          "biliary": 7.370589733123779,
+          "arterial": 12.960922241210938
+        },
+        "deformation_rms_mm": {
+          "liver": 0.036674209963751515,
+          "fat": 2.48186719483705,
+          "gallbladder": 2.916852709573089,
+          "biliary": 0.9688150412435581,
+          "arterial": 2.426596220328076
+        },
+        "traction_response_mm": {
+          "liver": 0.24750281870365143,
+          "fat": 15.152166366577148,
+          "gallbladder": 15.592016220092773,
+          "biliary": 5.419582843780518,
+          "arterial": 13.039576530456543
+        }
+      },
+      "release": {
+        "stage": "release-15",
+        "step": 179,
+        "volume_ratio_by_part": {
+          "liver": 0.9999760748475839,
+          "fat": 1.0190532213517824,
+          "gallbladder": 1.0018885658976284,
+          "biliary": 1.0469723239936166,
+          "arterial": 1.020471784132213
+        },
+        "inverted_by_part": {
+          "liver": 0,
+          "fat": 0,
+          "gallbladder": 0,
+          "biliary": 0,
+          "arterial": 0
+        },
+        "inverted": 0,
+        "min_volume_ratio": 0.10040115720577884,
+        "max_connector_extension_mm": 1.3815157413482666,
+        "displacement_mm": {
+          "liver": 0.12377423793077469,
+          "fat": 6.715364456176758,
+          "gallbladder": 6.972855091094971,
+          "biliary": 8.625665664672852,
+          "arterial": 6.395820617675781
+        }
+      },
+      "patch_target_error_mm": 0.0,
+      "patch_peak_mm": 15.000000953674316,
+      "patch_residual_mm": 6.306888580322266,
+      "recovery_fraction": 0.5795407891273499
+    }
+  ],
+  "volume_cutoff": {
+    "epsilon": 1e-22,
+    "rest_constraints_below_cutoff": 0,
+    "minimum_rest_denom": 4.31125236438494e-17
+  },
+  "gravity_passed": true,
+  "traction_schedule": {
+    "ramp_steps": 450,
+    "hold_steps": 60,
+    "release_steps": 180,
+    "dt": 0.016666667
+  },
+  "traction_patch_selection": "Gallbladder body, nearest surface to 20 mm from cystic duct neck toward fundus",
+  "traction_patch_center_world_m": [
+    -0.0009741579415276647,
+    0.0017237737774848938,
+    0.005437120795249939
+  ],
+  "traction_patch_particles": 171,
+  "traction_direction_world": [
+    -0.6,
+    0.8,
+    0.0
+  ],
+  "control_passed": true,
+  "peak_connector_extension_by_group_mm": {
+    "fat-liver.connector": 0.3791521191596985,
+    "gallbladder-fat.connector": 0.6199747920036316,
+    "neck.connector": 0.6337617635726929,
+    "hepatic-duct-roots.connector": 0.40101611614227295,
+    "hepatic-artery-roots.connector": 1.3849073648452759,
+    "proximal-arterial-support.connector": 0.4713796079158783,
+    "cystic-terminals.connector": 0.138384148478508,
+    "duct-fat.connector": 0.6758811473846436,
+    "artery-fat.connector": 1.376849889755249
+  },
+  "numerical_limiter": {
+    "enabled": true,
+    "peak_limited_node_events": 72541,
+    "peak_limited_fraction_per_sweep": 0.007516740941902839,
+    "fallbacks": 0
+  },
+  "max_inverted_tets": 0,
+  "minimum_volume_ratio": 0.10000018266248599,
+  "max_connector_extension_mm": 1.3849073648452759,
+  "finite": true,
+  "interactive_grasp": "pending standalone viewer qualification",
+  "acceptance_criteria": {
+    "gravity_steps": 300,
+    "maximum_inverted_tets": 0,
+    "all_rest_volume_constraints_active": true,
+    "minimum_coupled_response_mm": 0.05,
+    "maximum_connector_extension_mm": 2.0,
+    "positive_recovery": true,
+    "minimum_nonrigid_deformation_rms_mm": 0.02,
+    "limiter_global_fallbacks": 0,
+    "maximum_limited_node_fraction_per_sweep": 0.01
+  },
+  "accepted": true
+}

@@ -1,0 +1,21 @@
+{
+  "placement_error_mm": 0.007871652022004128,
+  "max_held_gallbladder_particles": 64,
+  "tool_motion_mm": 1.5000346899032593,
+  "max_inverted_tets": 0,
+  "limiter_global_fallbacks": 0,
+  "window": "Slang standalone",
+  "keyboard_events": "X11 Space close/release and K traction",
+  "max_held_particles": 64,
+  "held_after_release": 0,
+  "motion_mm": {
+    "liver": 0.009113196283578873,
+    "fat": 0.9682052135467529,
+    "gallbladder": 3.2338690757751465,
+    "biliary": 1.1754660606384277,
+    "arterial": 0.7344008684158325
+  },
+  "passed": true,
+  "case_yaml_sha256": "48a778dccea31361c61d7ddb1771cfd0a44de5c9ecd7405c512e2f6428829e23",
+  "bundle_manifest_sha256": "bf6ec9dc1b4f17a6fa98279253a8c7bf147306503c30089f44aaec1de216d503"
+}
