@@ -1,27 +1,40 @@
 # Validation
 
-Results, data and reproduction material for how well the simulator matches reality, how it compares with other simulators, and how fast it runs. Each study is a folder with a `REPORT.md` and, as needed, `figures/`, `repro/` and `raw/`. The front matter at the top of each `REPORT.md` gives its kind, domain, status and a one-line summary.
+i4h runs parallel simulations in [Isaac Lab](../isaaclab/README.md#train-and-evaluate)
+for **healthcare robot learning**. We check accuracy against CT scans and beam theory,
+then compare i4h with two other simulation tools.
 
-To add a study, create `<kind>/<domain>-<subject>/REPORT.md` and add a row here.
+- **[SOFA](https://github.com/sofa-framework/sofa)** is a medical simulation framework.
+  We use its CPU-based beam and finite element models as independent references for
+  instrument bending and tissue deformation. Under gravity, SOFA and FEBio predict nearly identical liver shapes.
+- **[Newton VBD](https://newton-physics.github.io/newton/latest/solvers/vbd.html)** (Vertex Block Descent)
+  is a GPU-accelerated solver that closely matches SOFA in the liver study. We vary its
+  iteration count to measure the trade-off between speed and catheter stretch.
 
-| Kind | Question |
-| --- | --- |
-| [accuracy](accuracy/) | Does the simulator match ground truth (measurements, CT, analytic values)? |
-| [parity](parity/) | Does the simulator agree with another simulator on the same inputs? |
-| [performance](performance/) | How fast is it, and how does it scale? |
+## Validation studies
 
-## Studies
+| Type | Study | What we check |
+| --- | --- | --- |
+| Accuracy | [Catheters and guidewires](accuracy/endoluminal-catheter-guidewire/REPORT.md) | How closely do simulated shafts and tips match CT scans of real instruments at three insertion depths? |
+| Accuracy | [Rod mechanics](accuracy/endoluminal-rod-mechanics/REPORT.md) | Does a catheter stretch, bend and twist as beam theory predicts? |
+| Parity | [Three-point bending](parity/endoluminal-guidewire-bending/REPORT.md) | How much force does each solver predict when bending the same shaft? |
+| Parity | [Liver deformation](parity/surgical-liver-softbody/REPORT.md) | How closely do i4h, VBD, SOFA and FEBio agree under gravity and applied loads? |
+| Convergence | [Probe contact](convergence/coupled-probe-xpbd/REPORT.md) | How much does probe force change when we halve the timestep? |
+| Repeatability | [Vessel motion](repeatability/endoluminal-repeatability/REPORT.md) | How much does aortic deformation vary when we repeat the same catheter motion? |
+| Performance | [Speed and memory](performance/sofa-scaling/REPORT.md) | How do speed and memory use change as we run more catheter or tissue simulations in parallel? |
 
-| Study | Kind | Domain | What it shows |
-| --- | --- | --- | --- |
-| [endoluminal-catheter-guidewire](accuracy/endoluminal-catheter-guidewire/REPORT.md) | accuracy | endoluminal | Catheter and guidewire centrelines in the Elastrat phantom against CT; per-instrument RMS and tip error. Figures in `figures/`. |
-| [endoluminal-guidewire-bending](parity/endoluminal-guidewire-bending/REPORT.md) | parity | endoluminal | Three-point bend force of 15 shafts in i4h, SOFA and Newton VBD; i4h within 0.42% of SOFA. Data in the accuracy study's `repro/`. |
-| [endoluminal-repeatability](parity/endoluminal-repeatability/REPORT.md) | parity | endoluminal | Twenty independent vessel runs; variation in regional peak displacement and sampled node positions, scoped to GPU and execution mode. |
-| [coupled-probe-xpbd](parity/coupled-probe-xpbd/REPORT.md) | parity | coupling | Loaded XPBD probe timestep refinement with an unchanged 5% bound and a tissue/contact iteration study. |
-| [surgical-liver-softbody](parity/surgical-liver-softbody/REPORT.md) | parity | surgical | Calibrate default PBD distance/volume gains against separate Newton VBD, FEBio and SOFA references at a fixed mesh and solver schedule. |
-| [sofa-scaling](performance/sofa-scaling/REPORT.md) | performance | endoluminal, surgical | i4h against SOFA throughput and frame rate versus parallel environments, aorta and gallbladder tissue. Charts in `figures/`. |
+## How does i4h compare with Newton VBD and SOFA?
 
-## Elsewhere
+**Catheter speed.** With 64 catheters in parallel, i4h ran at **95.7 frames/s per catheter**,
+compared with **42.6** for [VBD at 128 iterations per substep](performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need)
+on the same GPU. SOFA ran at **2.79 frames/s** on 24 CPU cores using a different physics model.
 
-- [Coupled poke](../examples/coupled_poke/README.md): replacement STAR task and current validation status. Historical checks of the previous robot configuration do not qualify STAR.
-- [Catheter parity scripts](../scripts/parity/): the harness that compares the workflow catheter rod with the i4h rod. Tolerances are defined in the [comparison implementation](../scripts/parity/catheter.py).
+**Shaft bending.** Across 15 shafts, i4h bending forces differed by at most **0.42% from SOFA**
+and **0.54% from VBD** at the reported displacements.
+
+**Liver shape.** Under [gravity alone](parity/surgical-liver-softbody/REPORT.md#direct-solver-comparison),
+the root mean square difference from SOFA was **3.765 mm for i4h** and **0.123 mm for VBD**.
+VBD used more substeps and iterations than i4h.
+
+[Run the comparison script](COMPARISON.md) to compare your branch with the published results
+and review proposed updates.

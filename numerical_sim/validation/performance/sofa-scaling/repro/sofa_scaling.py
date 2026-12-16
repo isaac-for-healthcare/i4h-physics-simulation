@@ -4,6 +4,7 @@
 
     source sofa-env.sh   # written by setup_sofa.sh
     $SOFA_PYTHON validation/performance/sofa-scaling/repro/sofa_scaling.py aorta --scene aorta.npz --envs 1 4 16 64 --json sofa-aorta.json
+    $SOFA_PYTHON validation/performance/sofa-scaling/repro/sofa_scaling.py tissue --scene 'tissue-{envs}.npz' --envs 1 4 16 64 --warmup 10 --frames 30
 
 SOFA steps one scene per thread, so parallel environments are independent SOFA root nodes spread over a pool of
 single-threaded worker processes (default: one per physical core). Each worker builds its share of environments,
@@ -43,12 +44,9 @@ def rss_mb() -> tuple[float, float]:
     return int(status["VmRSS"].split()[0]) / 1024.0, int(status["VmHWM"].split()[0]) / 1024.0
 
 
-def worker(scene_name, scene_path, env_ids, envs, warmup, frames, start, ready, queue):
-    import numpy as np
-
+def worker(scene_name, scene, env_ids, envs, warmup, frames, start, ready, queue):
     sys.path.insert(0, str(HERE))
     module = __import__(f"sofa_{scene_name}")
-    scene = dict(np.load(scene_path))
     batch = [module.Env(scene, e, envs) for e in env_ids]
     ready.wait()
     for _ in range(warmup):
@@ -67,14 +65,34 @@ def worker(scene_name, scene_path, env_ids, envs, warmup, frames, start, ready, 
 def run(scene_name, scene_path, envs, warmup, frames, workers) -> dict:
     import numpy as np
 
+    # Validate before starting workers. An invalid replay must never leave peers waiting at a barrier.
+    with np.load(scene_path) as data:
+        scene = dict(data)
+    replay = {}
+    if scene_name == "tissue":
+        tracks = scene.pop("sphere_trajectory")
+        samples = tracks.shape[1]
+        if not np.array_equal(scene.get("frame_indices"), np.arange(samples)):
+            raise ValueError("Re-export the tissue scene with the initial sphere positions at frame 0")
+        if tracks.shape != (envs, samples, len(scene["sphere_radius"]), 3) or samples < warmup + frames + 1:
+            raise ValueError(f"Need {envs} trajectories with an initial state and {warmup + frames} steps each")
+        if not np.isfinite(tracks).all():
+            raise ValueError("Non-finite instrument position in tissue replay")
+        replay = {"seed": int(scene["seed"]), "trajectories": envs, "first_state": 0, "last_state": warmup + frames}
+
     workers = max(1, min(workers, envs))
     ctx = mp.get_context("spawn")
     ready, start, queue = ctx.Barrier(workers), ctx.Barrier(workers + 1), ctx.Queue()
     shares = [list(range(envs))[w::workers] for w in range(workers)]
-    procs = [ctx.Process(target=worker, args=(scene_name, scene_path, share, envs, warmup, frames, start, ready,
-                                              queue)) for share in shares]
-    for p in procs:
+    procs = []
+    for share in shares:
+        # Send each worker only its own tracks, indexed by the original environment IDs.
+        inputs = scene.copy()
+        if scene_name == "tissue":
+            inputs["sphere_trajectory"] = {e: tracks[e] for e in share}
+        p = ctx.Process(target=worker, args=(scene_name, inputs, share, envs, warmup, frames, start, ready, queue))
         p.start()
+        procs.append(p)
     start.wait()
     t0 = time.perf_counter()
     results = [queue.get() for _ in procs]
@@ -88,13 +106,14 @@ def run(scene_name, scene_path, envs, warmup, frames, workers) -> dict:
         "frame_ms_p50": round(float(np.median(slowest)), 3), "frame_ms_p95": round(float(np.percentile(slowest, 95)), 3),
         "rss_MB": round(sum(r["rss"][0] for r in results), 1), "rss_peak_MB": round(sum(r["rss"][1] for r in results), 1),
         "finite": all(r["finite"] for r in results),
+        **replay,
     }
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("scene_name", choices=["aorta", "tissue"])
-    p.add_argument("--scene", required=True, help="export_scene.py output (.npz)")
+    p.add_argument("--scene", required=True, help="export_scene.py output (.npz), optionally with {envs} for the batch size")
     p.add_argument("--envs", type=int, nargs="+", default=[1, 4, 16, 64])
     p.add_argument("--warmup", type=int, default=20)
     p.add_argument("--frames", type=int, default=200)
@@ -103,11 +122,12 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
     rows = []
     for envs in args.envs:
-        row = run(args.scene_name, str(Path(args.scene).resolve()), envs, args.warmup, args.frames, args.workers)
+        scene = Path(args.scene.replace("{envs}", str(envs)))
+        row = run(args.scene_name, scene, envs, args.warmup, args.frames, args.workers)
         rows.append(row)
         print(json.dumps(row), flush=True)
         if args.json:
-            Path(args.json).write_text(json.dumps(rows, indent=1))
+            Path(args.json).write_text(json.dumps(rows, indent=1) + "\n")
     return 0
 
 

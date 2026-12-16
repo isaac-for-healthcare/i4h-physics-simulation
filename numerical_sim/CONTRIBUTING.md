@@ -56,7 +56,7 @@ Check that the criterion still detects the regression it is intended to catch;
 report failures rather than raising a tolerance solely to pass. Exact checks for
 discrete state and same-run reset remain separate from cross-run float comparisons.
 
-See the [regional vessel repeatability study](validation/parity/endoluminal-repeatability/REPORT.md)
+See the [regional vessel repeatability study](validation/repeatability/endoluminal-repeatability/REPORT.md)
 for the approved **absolute tolerance of 0.001 scene units (`rtol=0`)** between
 corresponding regional peak displacements over 600 steps in two environments.
 It applies to the documented source/software/platform, separately for eager and

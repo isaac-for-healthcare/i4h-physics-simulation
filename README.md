@@ -63,15 +63,6 @@ uv run --no-sync --package flashdreams-cosmos3-h-dreams \
 See the [Cosmos3-H-Dreams README](https://github.com/isaac-for-healthcare/cosmos3-h-dreams/blob/v1.0.1/README.md) for
 checkpoint setup, live headset control and system requirements.
 
-## Catheter solver migration
-
-Catheter navigation uses `i4h-endoluminal` in [`numerical_sim/`](numerical_sim).
-The deprecated `catheter-vasculature-solver` package has been removed. Legacy
-recordings require their original compatible Workflows/physics release; do not
-restore their state into the numerical solver. Historical reference sources and
-reproducible parity tooling remain available through
-[the isolated parity reference](numerical_sim/scripts/parity/README.md).
-
 ## Getting started
 
 ```bash

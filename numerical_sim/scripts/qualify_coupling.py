@@ -19,7 +19,7 @@ The probe slide target is now 0.15 m (previously 0.14 m), maintaining loaded con
 Tissue and contact are solved together on all 128 iterations of each of four substeps; a 32/3 schedule is
 under-converged even after settling. The normal-force refinement bound remains 5%, and contact must persist
 throughout both averaging windows. These are qualification settings, not production scene defaults.
-See validation/parity/coupled-probe-xpbd/REPORT.md for the original failure and convergence study.
+See validation/convergence/coupled-probe-xpbd/REPORT.md for the original failure and convergence study.
 """
 
 from __future__ import annotations

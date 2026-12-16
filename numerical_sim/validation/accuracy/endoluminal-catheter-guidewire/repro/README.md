@@ -1,6 +1,11 @@
 # Reproducing catheter and guidewire validation
 
-[Validation report](../REPORT.md). These checkout-based scripts use the workspace RodDirect solver. They include the experimental inputs, reference geometry, saved predictions, three-dimensional error metrics and report figures. Commands below start in `numerical_sim/`. Reruns write to this validation folder.
+These scripts use the workspace RodDirect solver to reproduce the
+[CT phantom comparison](../REPORT.md) and the
+[shaft bending parity study](../../../parity/endoluminal-guidewire-bending/REPORT.md). The shared directory includes experimental inputs, reference geometry, saved
+predictions and three-dimensional error metrics. Run the commands below from
+`numerical_sim/`. The plotting script saves the shaft comparison figure with
+the parity report.
 
 ## Published-table reproduction criterion
 
@@ -37,11 +42,18 @@ Apply the criterion as follows:
    `rod_coupled_gpu/sweep.py` does. Compare each of the six published rows and
    all three solver force columns. Compare regenerated Newton VBD curves as
    described under [Regenerated Newton VBD forces](#regenerated-newton-vbd-forces).
-3. For the Elastrat table, use `rms_mm` at scan suffixes 1, 2 and 3, and
-   `tip_error_mm` at suffix 3. Use `guidewires_profiled/results.csv` for the six
-   guidewires and `catheters/results.csv` for the three catheters. All 27 scan
-   rows must be present, finite and have `matched=True`. A complete `all`
-   campaign additionally includes the 18 uniform-guidewire rows (45 total).
+3. For the Elastrat [centreline RMS](../REPORT.md#centreline-rms-error) and
+   [tip position](../REPORT.md#tip-position-error) tables, compare both
+   `rms_mm` and `tip_error_mm` at all three scan suffixes (1, 2 and 3).
+   Use the [profiled guidewire results](elastrat/guidewires_profiled/results.csv)
+   for the six guidewires and the [catheter results](elastrat/catheters/results.csv)
+   for the three catheters. All 27 rows must be present, finite and have
+   `matched=True`. Check all 54 values at two decimal places in millimetres.
+   For the [stiffness comparison](../REPORT.md#influence-of-guidewire-stiffness-and-analysis-of-positional-errors),
+   compare `tip_error_mm` at suffix 3 in the [uniform](elastrat/guidewires/results.csv)
+   and profiled guidewire results. The profiled values already appear in the
+   main tip table. The six additional uniform values use the same rounding
+   rule. A complete `all` campaign includes 18 uniform-guidewire rows (45 total).
 4. Report pass only when every required output cell matches. Report missing,
    nonfinite, unmatched or differently rounded values as failures, and a
    regenerated Newton VBD force outside its tolerance; do not replace the
@@ -90,16 +102,29 @@ V=validation/accuracy/endoluminal-catheter-guidewire/repro
 uv run --locked --with matplotlib python "$V/figures.py"
 ```
 
-The figure command uses the two saved fine-step force traces, the coarse-step baselines and saved phantom predictions. It produces both overview figures and the nine instrument overlays. RMS and endpoint distances use all three spatial axes. The silhouettes show the registered x–z projection.
+The figure command uses the two saved fine-step force traces, the coarse-step
+baselines and saved phantom predictions. It produces both overview figures,
+the nine instrument overlays and the
+[Bentson and Amplatz y–z comparison](../figures/guidewire-tip-comparison-yz.png).
+The silhouettes show the registered x–z projection. All reported distances
+use three-dimensional coordinates.
+
+For the y–z comparison, use `bentson3.npy` and `amplatz3.npy` in
+`elastrat/phantom/references/` (CT, tip first) and `elastrat/guidewires_profiled/`
+(simulation, tip last). Convert metres to millimetres. For Bentson, measure
+60 mm along each centreline from the tip, interpolating linearly within the
+segment that crosses 60 mm. Report the Euclidean distance from the tip to
+that point. For both wires, take the absolute difference between corresponding
+tip coordinates on each CT axis.
 
 Regenerate the separate i4h/SOFA/Newton VBD reporting-point comparison from the
-rounded values in the report table, without running a simulation:
+rounded values in the [shaft bending table](../../../parity/endoluminal-guidewire-bending/REPORT.md#shaft-bending) without running a simulation:
 
 ```bash
 uv run --locked --with matplotlib python "$V/plot_shaft_comparison.py"
 ```
 
-This produces `figures/shaft-solver-comparison.png`. The historical
+This produces the [shaft comparison figure](../../../parity/endoluminal-guidewire-bending/figures/shaft-solver-comparison.png). The historical
 `guidewire-bending.png` compares i4h traces with Harrison's digitized points;
 it is a different figure.
 

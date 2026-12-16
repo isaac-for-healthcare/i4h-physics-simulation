@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Regenerate all eleven report figures from saved traces and registered centrelines."""
+"""Regenerate the report plots from saved traces and registered centrelines."""
 
 import csv
 from pathlib import Path
@@ -179,3 +179,67 @@ for group, instruments in groups.items():
         fig.savefig(file, dpi=180, facecolor="white")
         plt.close(fig)
 assert len(seen) == 27
+
+# Distal side view at the left renal insertion. Use the same CT frame and
+# scale for both wires so the y offset is visible without foreshortening.
+fig, axs = plt.subplots(1, 2, figsize=(10.1, 3.65))
+fig.subplots_adjust(left=0.065, right=0.984, top=0.765, bottom=0.20, wspace=0.17)
+muted = "#456073"
+for ax, key, name in zip(axs, ("bentson3", "amplatz3"), ("Bentson", "Amplatz Super Stiff")):
+    ref = np.load(base / "phantom/references" / f"{key}.npy") * 1000
+    sim = np.load(base / "guidewires_profiled" / f"{key}.npy") * 1000
+    tips = np.array([ref[0], sim[-1]])
+    tip_error = np.linalg.norm(tips[0] - tips[1])
+    ax.set(xlim=(65, 154), ylim=(6, 46), aspect="equal")
+    ax.set_xticks([70, 90, 110, 130, 150])
+    ax.set_yticks([10, 20, 30, 40])
+    ax.set_axisbelow(True)
+    ax.grid(color="#e3eaec", linewidth=0.7)
+    ax.spines[["bottom", "left"]].set_color("#b0bdc7")
+    ax.tick_params(axis="both", labelsize=9, colors=muted, length=0, pad=5)
+    ax.plot(tips[:, 2], tips[:, 1], color="#647785", lw=1.4, ls=":")
+    for curve, color, style, marker, label in [
+        (ref, teal, "-", "o", "Measured CT"),
+        (sim[::-1], orange, "--", "X", "Simulation with stiffness profile"),
+    ]:
+        ax.plot(
+            curve[:, 2],
+            curve[:, 1],
+            style,
+            lw=2.5,
+            color=color,
+            marker=marker,
+            markevery=[0],
+            ms=9,
+            mec="white",
+            mew=1,
+            label=label,
+        )
+    ax.set_title(name, loc="left", fontsize=12, color="#193047", pad=10)
+    ax.set_title(
+        f"{tip_error:.2f} mm tip error",
+        loc="right",
+        fontsize=10,
+        fontweight="normal",
+        color=muted,
+        pad=10,
+    )
+    ax.set_xlabel("CT z (mm)", fontsize=10, color=muted)
+axs[0].set_ylabel("CT y (mm)", fontsize=10, color=muted)
+fig.legend(
+    *axs[0].get_legend_handles_labels(),
+    loc="upper center",
+    bbox_to_anchor=(0.5, 0.995),
+    frameon=False,
+    ncol=2,
+    fontsize=11,
+    handlelength=2.8,
+    labelcolor="#193047",
+)
+fig.savefig(
+    out / "guidewire-tip-comparison-yz.png",
+    dpi=150,
+    bbox_inches="tight",
+    pad_inches=0.13,
+)
+plt.close(fig)
