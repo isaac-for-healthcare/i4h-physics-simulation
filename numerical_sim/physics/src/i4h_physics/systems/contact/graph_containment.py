@@ -192,8 +192,8 @@ class GraphContainment(System):
     def _refresh_candidates(self, scene):
         E, n, Pt, dev = scene.envs, self.samples, self.Pt, scene.device
         # max_disp is zero here: request_rebuild clears it after reading (and allocation and reset start it at zero)
-        wp.launch(measure_displacement, dim=(E, max(n, Pt)), inputs=[self.q_cath, self.Pc, n, self.ref_samples, self.q_tree, Pt,
-                                                                      self.ref_tree], outputs=[self.max_disp], device=dev)
+        wp.launch(measure_displacement, dim=(E, MEASURE_LANES), inputs=[self.q_cath, self.Pc, n, self.ref_samples, self.q_tree, Pt,
+                                                                         self.ref_tree], outputs=[self.max_disp], device=dev)
         wp.launch(request_rebuild, dim=E,
                   inputs=[self.skin, 1.0 + 0.5 * self.tangent_scale if self.spline else 1.0, self.max_distance, self.built],
                   outputs=[self.max_disp, self.rebuild], device=dev)
@@ -292,6 +292,9 @@ def clamp_deltas(
         positions[env, local] = clamp_delta(positions[env, local], starts[env, local], limits[env])
 
 
+MEASURE_LANES = wp.constant(32)  # threads per env in measure_displacement
+
+
 @wp.func
 def sample_point(q: wp.array2d(dtype=wp.vec3), env: wp.int32, ca: wp.int32, cb: wp.int32, t: float) -> wp.vec3:
     return q[env, ca] * (1.0 - t) + q[env, cb] * t
@@ -311,13 +314,20 @@ def measure_displacement(
     ref_tree: wp.array(dtype=wp.vec3),
     max_disp: wp.array(dtype=wp.float32),
 ):
-    env, local = wp.tid()
-    if local < samples:
-        ca, cb, t = sample_anchor(Pc, local)
-        point = sample_point(q_cath, env, ca, cb, t)
-        wp.atomic_max(max_disp, env * 2, wp.length(point - ref_samples[env * samples + local]))
-    if local < Pt:
-        wp.atomic_max(max_disp, env * 2 + 1, wp.length(q_tree[env, local] - ref_tree[env * Pt + local]))
+    # MEASURE_LANES threads per env, each taking the max over a strided share before one atomic per slot: every sample
+    # and tree node racing on the env's two slots serialized the launch. A max is order-free, so the result is the same.
+    env, lane = wp.tid()
+    sample_disp = float(0.0)
+    tree_disp = float(0.0)
+    for local in range(lane, wp.max(samples, Pt), MEASURE_LANES):
+        if local < samples:
+            ca, cb, t = sample_anchor(Pc, local)
+            point = sample_point(q_cath, env, ca, cb, t)
+            sample_disp = wp.max(sample_disp, wp.length(point - ref_samples[env * samples + local]))
+        if local < Pt:
+            tree_disp = wp.max(tree_disp, wp.length(q_tree[env, local] - ref_tree[env * Pt + local]))
+    wp.atomic_max(max_disp, env * 2, sample_disp)
+    wp.atomic_max(max_disp, env * 2 + 1, tree_disp)
 
 
 # Ported from omniendo kernels_xcath_centerline.py:114-126 (request_packed_candidate_rebuild). Edits: a live edit of
