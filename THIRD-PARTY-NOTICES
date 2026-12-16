@@ -7,24 +7,14 @@ The following notices are provided for attribution and license distribution
 upstream projects / in-tree headers.
 
 -------------------------------------------------------------------------------
-Isaac Lab (portions of catheter-vasculature-solver)
-Copyright (c) 2022-2025, The Isaac Lab Project Developers
-https://github.com/isaac-sim/IsaacLab
-Licensed under BSD-3-Clause
-
-In-tree paths include (non-exhaustive):
-  physics_simulation/endoluminal/catheter-vasculature-solver/src/catheter_vasculature_solver/
-  (files carrying Isaac Lab Project Developers copyright / BSD-3-Clause SPDX)
-
--------------------------------------------------------------------------------
-Newton Physics / OmniEndo contributors (portions of vessel deformation & rod solvers)
+Newton Physics / OmniEndo contributors (ported vessel deformation & rod kernels)
 Copyright (c) 2025 The Newton Developers / OmniEndo contributors
 https://github.com/newton-physics/newton
 Licensed under Apache-2.0
 
-In-tree paths include (non-exhaustive):
-  physics_simulation/endoluminal/catheter-vasculature-solver/src/catheter_vasculature_solver/vessel_deformation/
-  physics_simulation/endoluminal/catheter-vasculature-solver/src/catheter_vasculature_solver/cath_rod_solver.py
+The numerical_sim kernels retain source-file attributions to the historical
+OmniEndo and catheter solvers. Those attributions remain with the maintained
+numerical source after the deprecated package is removed.
 
 -------------------------------------------------------------------------------
 Cosmos3-H-Dreams (git submodule)

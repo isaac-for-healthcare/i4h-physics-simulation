@@ -374,7 +374,7 @@ TREE_VARIANT_KEYS = ("positions", "edges", "radii", "root", "pinned_nodes", "pin
 
 def add_centreline_tree(scene: Scene, name: str, positions, edges, radii, root: int, *, pinned_nodes=(), pinned_segments=(),
                         mass: float = 0.01, inertia: float = 0.01, render_paths=None, open_root: bool = False, visual=None,
-                        precise_rest_frames: bool = False, variants=None) -> Body:
+                        precise_rest_frames: bool = False, variants=None, padding=None) -> Body:
     """A body of ``P`` graph nodes with a ``CentrelineTree`` record. ``mass`` and ``inertia`` are per node and per
     segment (omniendo ``node_mass``, ``segment_inertia``); pinned nodes and segments get zero inverse mass. With
     ``open_root`` the root must be a degree-one endpoint (centerline_runtime.py:206-220).
@@ -398,6 +398,17 @@ def add_centreline_tree(scene: Scene, name: str, positions, edges, radii, root: 
     P, S, K = (max(len(t[key]) for t in trees) for key in ("positions", "edges", "pairs"))
     if any((len(t["positions"]), len(t["edges"]), len(t["pairs"])) != (P, S, K) for t in trees):
         P, S = P + 1, S + 1  # every variant then has a spare node and a spare segment for its padding
+    if padding is not None:
+        if not isinstance(padding, (list, tuple)) or len(padding) != 3:
+            raise ValueError("centreline padding must be [nodes, segments, bend_pairs]")
+        if any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) for v in padding):
+            raise ValueError("centreline padding capacities must be integers")
+        if any(v < minimum for v, minimum in zip(padding, (P, S, K))):
+            raise ValueError("centreline padding cannot truncate anatomy")
+        P, S, K = padding
+        if any((len(t['positions']), len(t['edges']), len(t['pairs'])) != (P, S, K) for t in trees):
+            if P <= max(len(t['positions']) for t in trees) or S <= max(len(t['edges']) for t in trees):
+                raise ValueError("padded centreline needs a spare node and segment for every variant")
     V, E = len(trees), scene.envs
 
     def padded(key, width, fill):
