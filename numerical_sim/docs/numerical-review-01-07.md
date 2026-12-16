@@ -170,20 +170,124 @@ Separate, overlapping checks completed in this campaign:
 
 | Check | Result |
 | --- | --- |
-| Physics coupling and proxy suites | 112 passed before the additional enabled-proxy assertions |
+| Physics coupling and proxy suites | 112 passed; final enabled-proxy matrix separately passed 8 cases |
 | Focused Workflows validation | 64 passed |
-| Expanded affected Workflows regressions and launchers | 486 passed, 2 skipped |
+| Expanded affected Workflows regressions and launchers | 486 passed, 2 skipped; after the termination-layout repair, 397 affected checks passed |
 | Patient geometry and scripted-device checks | 24 passed |
 | Six wheel and source builds; archive boundaries | Passed |
 | Both documented isolated installations, metadata, isolated imports, `uv pip check` | Passed |
 | Production assets | 142 verified, zero fetched |
 | Private reaches and pre-commit | Passed |
 
-The complete maintained Physics suite is running. Native 120-step excitation,
-continuation and real recording/replay matrices are not yet qualified. Final
-release acceptance remains open until their results are recorded. Current live
-CI smoke jobs remain pending; successful lint checks do not replace runtime
-qualification.
+The complete maintained Physics suite passed: **1,759 passed, 38 skipped**, with
+3,365 dependency warnings in 1,449.50 seconds. The command used the existing pinned
+`.venv/bin/python -m pytest tests/runtime tests/packages -q`, after `uv run` hit a
+cross-filesystem cache rename error. Skipped configurations include opt-in
+rendering/Slang coverage, unsupported CPU capture and backend-specific cases;
+the standard `-q` run does not preserve a per-test skip-reason table. The installed
+composition executable passed both eager and CUDA-captured grasp, displacement,
+release, isolation, reset and structural rejection.
+
+### Native 120-step results
+
+These runs retain the zero-difference gate. They are **failed qualification**,
+including where errors are far below the separate workflow replay tolerance.
+
+| Scenario | Excitation and contact | Continuation result |
+| --- | --- | --- |
+| s0011 sequential, moving arm | 1.9993 mm flange displacement; 0.002818 rad joint excursion | Catheter and robot positions and actuator targets exact; joint velocity differs from step 0, maximum 1.1641532182693481e-10 rad/s. Fail. |
+| Starting Physics `c406875`, same sequential fixture | Same motion fixture and four-channel action sequence | Same maximum velocity discrepancy, 1.1641532182693481e-10 rad/s. This discrepancy predates P1. Fail. |
+| s0011 fixed and Aitken loaded attempts | Approximately 1.9975 mm motion and finite proxy load; zero recorded vessel contacts | Sustained contact gate failed. Retained as failed attempts. |
+| Narrow synthetic patient, fixed proxy, moving arm | 1.9998 mm motion; 0.002850 rad excursion; 36–42 contacts throughout all 120 steps | Maximum catheter error 7.636845111846924e-7 m; joint error 4.76837158203125e-7 rad; velocity error 3.867913619615138e-6 rad/s. Fail. |
+| Narrow synthetic patient, Aitken proxy, moving arm | 1.9998 mm motion; 0.002849 rad excursion; 36–42 contacts throughout all 120 steps | Maximum catheter error 5.830079317092896e-7 m; joint error 7.450580596923828e-9 rad; velocity error 1.1322583759465488e-8 rad/s. Fail. |
+
+The narrow patient is an independent generated qualification asset with a 3 mm
+lumen radius, 1 mm in-plane voxels and 4 mm axial voxels. Production patient
+bundles and manifests were not edited. Maximum proxy force/torque magnitudes were
+2.8682e-5 N / 7.1549e-6 Nm for fixed relaxation and 2.9423e-5 N / 7.2153e-6 Nm for
+Aitken. Derived per-step force and torque magnitudes are retained separately in
+`loaded-force-torque-derived.json`, avoiding a norm that mixes force and torque
+units. Native JSON files identify their actual clean committed source revisions;
+the loaded motion fixture was run from Workflows `ef5796c8` against Physics
+`fd22389`.
+
+### Final pinned source and fresh-process reruns
+
+With Workflows `e2aed264` frozen and the native environment isolated, both source
+and fresh-process loaded runs used clean Physics `fd22389`. Every fresh run first
+established a nonzero destination load, then restored exactly matching initial
+state and observations. Sustained contact and nonzero reactions passed across
+all 120 comparisons. All four continuation verdicts remain **failures**.
+
+| Relaxation | Same-process catheter / joint max error | Fresh-process catheter / joint max error |
+| --- | --- | --- |
+| Fixed | 6.430782377719879e-7 m / 4.76837158203125e-7 rad | 6.128102540969849e-7 m / 4.76837158203125e-7 rad |
+| Aitken | 7.557682693004608e-7 m / 4.76837158203125e-7 rad | 5.569308996200562e-7 m / 4.76837158203125e-7 rad |
+
+Both modes maintained 36–42 contacts per control step and approximately 1.9997 mm
+flange displacement. The fresh destinations had maximum pending force norms
+3.111918340437114e-5 N (fixed) and 3.0980554583948106e-5 N (Aitken) before restore.
+Their JSON evidence records the first resumed step separately in the per-step
+error arrays and identifies divergence from step 0.
+
+A matched sequential moving-arm comparison used the final Workflows revision
+against repaired Physics `fd22389` and unmodified current upstream Physics
+`8628528`. Both have exactly zero catheter, robot-position and actuator-target
+errors, but the same **2.3283064365386963e-10 rad/s** maximum joint-velocity
+error. This establishes that this strict sequential velocity failure also exists
+on current upstream; it is not waived. The `matched-sequential-*-120.json` files
+retain actual imported paths, fingerprints, revisions and clean status. The
+pinned Physics checkout was restored to `fd22389` after the baseline run.
+
+Two intervening fresh attempts intentionally failed the source-identity guard
+because they used checkpoints from before the optional termination-provenance
+repair. Those failures were preserved; the guard was not bypassed. The matching
+regenerated checkpoints described here replace them as current qualification
+evidence without deleting their failed artifacts.
+
+### Actual recording and replay
+
+Scripted input exercised Isaac Lab's actual `record_demos.py`: free and mounted
+navigation exported successful demonstrations through the existing arrival and
+hold criteria. The initial mounted replay exposed a further integration defect:
+recording removes the timeout termination, whereas replay kept its inert slot.
+The state validator correctly rejected the different termination-buffer shape.
+
+Workflows `e2aed264` repairs this by recording optional active-termination-name
+provenance and reconstructing that layout before replay. State fields, public
+continuation signatures and schema version 2 are unchanged. Metadata remains
+optional for older compatible recordings. Invalid names reject before changing
+configuration; criteria on retained terms are not replaced by this repair.
+
+The final mounted recording exported **384 actions** and replayed all **384 steps**
+through `run.sh --replay` and Isaac Lab's actual `replay_demos.py`, with **0.0000 mm**
+maximum tip error. This passes the separate **0.1 mm workflow replay tolerance**;
+it does not establish exact numerical continuation. Physical keyboard operation
+was not exercised.
+
+An Arena two-world mixed-patient, vessel-contrast recording attempt did not
+complete an episode after more than six minutes and was stopped with this worktree's recorded-process launcher. Logs and
+the partial HDF5 are retained. The host refused debugger attachment, so its cause
+remains unresolved. It is not counted as a recording pass.
+
+### Remaining gates
+
+Full integration and release acceptance remain **open**. Exact 120-step
+continuation fails under genuine excitation. The complete resize, destination
+index, heterogeneous/reordered patient and three-repeat fresh-process matrix has
+not been completed in this campaign. Arena mixed-patient recording/replay and
+selected reconstruction with an unrelated copied bundle unavailable are not
+qualified. The separate physical keyboard check remains manual.
+
+Both isolated wheel environments pass `uv pip check`. The reused native simulator
+dependency set reports **46 incompatibilities**, including Isaac Sim's published
+Newton/MuJoCo requirements and optional GR00T requirements. The original shared
+native environment reports the same 46 issue lines: **zero introduced issues**.
+No dependency versions were changed to suppress these failures. Duplicate Physics
+metadata in the first reused environment was isolated before the final successful
+recording and replay; its provenance resolver then confirmed the immutable
+`fd22389` checkout. Live CI status must be read from the PR checks; successful CPU/lint checks do
+not replace the missing native matrix and strict continuation gates.
 
 Evidence: Physics `numerical_sim/.tmp_tests/v011-hardening/`; Workflows
 `runs/endoluminal_navigation/20261216_v011_hardening/`. The isolated wheel
