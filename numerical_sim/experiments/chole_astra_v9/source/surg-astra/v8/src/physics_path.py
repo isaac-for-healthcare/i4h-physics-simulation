@@ -7,9 +7,9 @@ WORKTREE = I4H / "i4h-physics-simulation-worktrees/open-h-cmr-cases"
 PHYSICS = WORKTREE if (WORKTREE / "numerical_sim").is_dir() else I4H / "i4h-physics-simulation"
 NUM = PHYSICS / "numerical_sim"
 
-if __name__ == "__main__":
-    print(NUM)
-
 if os.environ.get('I4H_NUM'):
     NUM = Path(os.environ['I4H_NUM']).resolve()
     PHYSICS = NUM.parent
+
+if __name__ == "__main__":
+    print(NUM)

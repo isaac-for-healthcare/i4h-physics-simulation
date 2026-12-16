@@ -18,12 +18,12 @@ def main():
                          baseline=baseline, viewer=read('viewer'), geometry=read('geometry')))
     doc = ['# V9 qualification results', '',
            'All three cases passed sequential geometry, simulation, native keyboard grasp, browser and extracted-download launch checks. Each has five independently deformable solid tissue parts. The six original V8 cases remain unchanged.', '',
-           '| CMR | Tetrahedra | V9 step median / p95 (ms) | V8.3 median (ms) | Maximum attachment extension (mm) |',
-           '|---|---:|---:|---:|---:|']
+           '| CMR | Tetrahedra | V9 step median / p95 (ms) | V8.3 median (ms) | V8.3 maximum inverted cells | V9 maximum attachment extension (mm) |',
+           '|---|---:|---:|---:|---:|---:|']
     for row in rows:
         count = sum(part['tetrahedra'] for part in row['geometry']['parts'].values())
         median, p95 = row['benchmark']['step_ms_p50_p95']
-        doc.append(f"| {row['case']} | {count:,} | {median:.3f} / {p95:.3f} | {row['baseline']['step_ms_p50_p95'][0]:.3f} | {row['runtime']['max_connector_extension_mm']:.4f} |")
+        doc.append(f"| {row['case']} | {count:,} | {median:.3f} / {p95:.3f} | {row['baseline']['step_ms_p50_p95'][0]:.3f} | {row['baseline']['max_inverted_tets']} | {row['runtime']['max_connector_extension_mm']:.4f} |")
     doc += ['', 'Synchronized production timing excludes loading, compilation and graph capture. Hardware: RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb. Topology and case settings differ from V8.3.', '',
             '| CMR | Traction (mm) | Duct response (mm) | Artery response (mm) | Fat response (mm) | Recovery |',
             '|---|---:|---:|---:|---:|---:|']

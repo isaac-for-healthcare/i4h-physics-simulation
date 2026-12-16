@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "archive_sha256": "eeb60fd34699ccb8d8e2edec0afbe8e968e161e3f7c34f429e2ec8f6cdf1d611",
+  "base_commit": "22309b7",
+  "steps": 2,
+  "renderer": "noop",
+  "scope": "Extracted download launched in isolated base checkout with its bundled source extensions; native Slang window verified separately"
+}

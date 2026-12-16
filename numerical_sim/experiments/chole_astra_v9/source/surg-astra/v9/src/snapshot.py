@@ -26,12 +26,13 @@ def main():
     (project/'v71/models').mkdir(parents=True,exist_ok=True)
     (project/'v71/models/.gitkeep').write_text('')
     locator=project/'v8/src/physics_path.py'
-    locator.write_text(locator.read_text()+"\nif os.environ.get('I4H_NUM'):\n    NUM = Path(os.environ['I4H_NUM']).resolve()\n    PHYSICS = NUM.parent\n")
+    override="\nif os.environ.get('I4H_NUM'):\n    NUM = Path(os.environ['I4H_NUM']).resolve()\n    PHYSICS = NUM.parent\n"
+    locator.write_text(locator.read_text().replace('\nif __name__ == "__main__":',override+'\nif __name__ == "__main__":',1))
     for case in ('03','08','12'):
         casehome=ROOT/f'v9/cases/{case}'
         delivery=casehome/'delivery.json'
         if not delivery.exists() or not json.loads(delivery.read_text()).get('passed'):continue
-        for name in ('REPORT.md','acceptance.json','geometry.json','independent-geometry.json','silhouette.json','runtime.json','baseline.json','viewer.json','benchmark.json','browser.json','reconstruction.json','qualification-context.json'):
+        for name in ('REPORT.md','acceptance.json','delivery.json','archive.json','archive-check.json','geometry.json','independent-geometry.json','silhouette.json','runtime.json','baseline.json','viewer.json','benchmark.json','browser.json','reconstruction.json','qualification-context.json'):
             source=casehome/name
             if source.exists():
                 target=destination/'reports'/case/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
@@ -41,7 +42,7 @@ def main():
             source=casehome/name
             if source.exists():
                 target=project/f'v9/cases/{case}'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,target)
-    for name in ('regression.json','patch-check.json'):
+    for name in ('regression.json','patch-check.json','native-tests.log','final-checks.json'):
         if (ROOT/'v9'/name).exists():shutil.copy2(ROOT/'v9'/name,destination/name)
     save_json(destination/'source-manifest.json',dict(source_sha256=hashes,locator_adaptation='Copied physics_path.py additionally accepts I4H_NUM; source anatomy files are unchanged'))
     (destination/'rebuild.sh').write_text('''#!/usr/bin/env bash

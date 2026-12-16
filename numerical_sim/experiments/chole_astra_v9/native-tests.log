@@ -1,0 +1,15 @@
+........................                                                 [100%]
+=============================== warnings summary ===============================
+tests/runtime/test_positive_tets.py::test_local_limiter_preserves_positive_cells_and_masked_reset[False]
+tests/runtime/test_positive_tets.py::test_local_limiter_preserves_positive_cells_and_masked_reset[False]
+tests/runtime/test_positive_tets.py::test_local_limiter_preserves_positive_cells_and_masked_reset[True]
+tests/runtime/test_positive_tets.py::test_local_limiter_preserves_positive_cells_and_masked_reset[True]
+tests/runtime/test_positive_tets.py::test_limiter_repairs_free_nodes_without_moving_a_prescribed_corner[False]
+tests/runtime/test_positive_tets.py::test_limiter_repairs_free_nodes_without_moving_a_prescribed_corner[False]
+tests/runtime/test_positive_tets.py::test_limiter_repairs_free_nodes_without_moving_a_prescribed_corner[True]
+tests/runtime/test_positive_tets.py::test_limiter_repairs_free_nodes_without_moving_a_prescribed_corner[True]
+  /home/horde/projects/i4h/i4h-physics-simulation-worktrees/open-h-cmr-cases/numerical_sim/physics/src/i4h_physics/newton_model.py:103: NewtonDeprecationWarning: Passing 'radius', 'flags' positionally to ModelBuilder.add_particles() is deprecated. Pass these arguments as keyword arguments instead.
+    builder.add_particles(q0.tolist(), [(0.0, 0.0, 0.0)] * len(q0), _masses(inv_mass).tolist(), radius.tolist(),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+24 passed, 8 warnings in 4.66s

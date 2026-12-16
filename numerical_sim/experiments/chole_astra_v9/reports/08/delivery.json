@@ -1,0 +1,26 @@
+{
+  "case": "08",
+  "passed": true,
+  "files": {
+    "Inspect.html": "b6f66b60b9435bddb96d86dbe70451dd93a353795b753d6ba908f5730948738c",
+    "scene.js": "3fe5590e1de1a52a33af425204ae8c6413d8a4dbb2ae8dce69e55ac3112e3b32",
+    "opaque.jpg": "5e186d0ec92b2348b4d61c76b8201433edf60127cfd19e50a863b87f431d50d7",
+    "transparent.jpg": "3af88a175523d0154bedd79a6cd9e844fbaa093c49f9a538c3aac905c44aa829",
+    "anatomy.jpg": "1060a38217e0f00af8161739e963e57fd64eae55031b2d2d86538ad5dfbdf5e7",
+    "v8-rest.jpg": "3936d0067bf615f2fba9042be0bc55ec8052f0a427d12738362587d27d0288f0",
+    "gravity.mp4": "528485b5442c294ebceac481b38435595d41cd6f1cd4df2cd72ee583482f919f",
+    "traction.mp4": "009079bf1e59e212e2d4bcc80a6eb924ec810da6b00262b686e815734b730a61",
+    "viewer-39.png": "89cc228d538b50327a2f8ba1e4fd4d76a11c409dd7a844276fe7d00c2c9e41c5",
+    "viewer-99.png": "2a86b4b3f01ac345b4519b26550ab836703791648d82ff89fcaef6e9f3ef5317",
+    "viewer-149.png": "faecd0c4bd7a111bdceed18da8913d7c45d32184e4776a3c1dd35591275c92d4",
+    "REPORT.md": "2010a46fecf3db2e7b3a56ee51411a8f0f85b30d6f82005814fce5b29c17302f",
+    "geometry.json": "894d3e57877ba98292a669bb967975a6cee6457d6c0c1fe277e981297ecbc2ef",
+    "runtime.json": "271f0e4a97f28309bf40025fd3c3a486baf69ad49839c3570f20ad6c6878e5be",
+    "viewer.json": "25caa58624f52b25792f36c4844ad9f03964e889145528eb1e9f711fba346fcd",
+    "benchmark.json": "628cdabaa66dbe997c08df728926d45f748506c31fe94f41875d04c6415e7c0d",
+    "browser.json": "927bd64a9c67ff004ec664933e684fd5d0c4f96ab992993c52aac0477dccbc41",
+    "archive.json": "c160bae3615bd2cdc4fa9f17d91faed78da1ed2a6b33318f7f7ec7c09f9b5ef9",
+    "archive-check.json": "59312b0e91c3cacd199b28b05d947d1c7acf70d06bcb8b471e482dc8da474645",
+    "CMR_08_V9.zip": "c15a49d9018b9ea0dde43bf39e066b708173b7d885960261ca7cab9148223c8e"
+  }
+}

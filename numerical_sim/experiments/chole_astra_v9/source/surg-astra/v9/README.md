@@ -2,9 +2,9 @@
 
 Implementation of [the approved plan](APPROVED_PLAN.md), proceeding through CMR 03 before CMR 08 and CMR 12. All V8 inputs and six existing cases are retained.
 
-Current status: CMR03 passed geometry,300-step gravity,5/10/15 mm traction and release, native keyboard grasp, browser inspection and extracted-download launch checks. Its [inspection page and archive](http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/Inspect.html) are published. CMR08 is also qualified and published; CMR12 is under construction after passing the sequential gate. See [STATUS.md](STATUS.md).
+CMR03, CMR08 and CMR12 are qualified and published on the [experiment homepage](http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/), with inspection controls, real voxel cross-sections, recordings, reports and downloadable archives. See [RESULTS.md](RESULTS.md) for measured comparisons and [STATUS.md](STATUS.md) for scope and limits.
 
-Launch the qualified CMR03 case with `./v9/run.sh 03`. Rebuilding invalidates its qualification until the checks are repeated.
+Launch a case with `./v9/run.sh 03`, `./v9/run.sh 08` or `./v9/run.sh 12`. Rebuilding invalidates its qualification until the checks are repeated.
 
 Rebuild and qualify cases with the sequential pipeline in the existing Astra generation environment and pinned standalone runtime:
 

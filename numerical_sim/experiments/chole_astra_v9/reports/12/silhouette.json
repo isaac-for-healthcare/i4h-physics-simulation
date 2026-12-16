@@ -1,0 +1,17 @@
+{
+  "liver": {
+    "iou": 1.0,
+    "original_pixels": 573781,
+    "new_pixels": 573781,
+    "required_iou": 0.99
+  },
+  "gallbladder": {
+    "iou": 1.0,
+    "original_pixels": 78241,
+    "new_pixels": 78241,
+    "required_iou": 0.99
+  },
+  "passed": true,
+  "case_yaml_sha256": "2724925ac65c01eff56a0d4d710556d04185f09552c7b644befd6c180db7b87a",
+  "bundle_manifest_sha256": "8e58ee22a809f152eaa779d3fc66270cf92121fce68fcc3ae559669cc2b4b9c5"
+}

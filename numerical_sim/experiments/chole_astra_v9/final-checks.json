@@ -1,0 +1,97 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "case": "03",
+      "context_matches": true,
+      "acceptance_passed": true,
+      "delivery_passed": true,
+      "verified_files": 20,
+      "archive_sha256": "fc82673fbe0cd7f3f8f983989ff4687396bd11ee56740f0f9580e4e488cc6ad9"
+    },
+    {
+      "case": "08",
+      "context_matches": true,
+      "acceptance_passed": true,
+      "delivery_passed": true,
+      "verified_files": 20,
+      "archive_sha256": "c15a49d9018b9ea0dde43bf39e066b708173b7d885960261ca7cab9148223c8e"
+    },
+    {
+      "case": "12",
+      "context_matches": true,
+      "acceptance_passed": true,
+      "delivery_passed": true,
+      "verified_files": 20,
+      "archive_sha256": "eeb60fd34699ccb8d8e2edec0afbe8e968e161e3f7c34f429e2ec8f6cdf1d611"
+    }
+  ],
+  "http": [
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/Inspect.html",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/REPORT.md",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/CMR_03_V9.zip",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/gravity.mp4",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/03/traction.mp4",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/08/Inspect.html",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/08/REPORT.md",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/08/CMR_08_V9.zip",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/08/gravity.mp4",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/08/traction.mp4",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/12/Inspect.html",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/12/REPORT.md",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/12/CMR_12_V9.zip",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/12/gravity.mp4",
+      "status": 200
+    },
+    {
+      "url": "http://10.80.37.73:8080/d01713c6ccafd6619306a5fa031bccaa/v9/cases/12/traction.mp4",
+      "status": 200
+    }
+  ],
+  "original_v8_tracked_files_unchanged": true,
+  "full_native_suite_run": false
+}
