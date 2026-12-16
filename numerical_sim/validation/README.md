@@ -1,12 +1,16 @@
 # Validation
 
-Consider i4h when you need to run many simulations in parallel for robot learning or interactive control.
+i4h is well suited to **healthcare robot learning**. With [Isaac Lab](../isaaclab/README.md#train-and-evaluate),
+you can run many simulations in parallel to train and evaluate policies for tasks such as steering a
+catheter through the aorta or grasping tissue with a surgical instrument.
+
 On one NVIDIA RTX PRO 6000 Blackwell GPU, i4h ran **64 catheter simulations at 95.7 frames/s each**
-and **16 tissue simulations at 105 frames/s each**. Both workloads kept pace with real time at 60 frames/s.
+and **16 tissue simulations at 105 frames/s each**. Both exceeded the benchmark’s real-time
+target of 60 frames/s.
 
 In the [Isaac Lab ReachTarget task](performance/sofa-scaling/REPORT.md#isaac-lab-reachtarget-task-with-i4h),
 i4h processed **15,577 policy steps/s across 1,024 environments**, including observations, rewards and resets.
-A random policy drove the task.
+The benchmark used a random policy to measure simulation throughput.
 
 ## How does i4h compare with Newton VBD and SOFA?
 
