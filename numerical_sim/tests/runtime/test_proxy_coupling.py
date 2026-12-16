@@ -275,6 +275,14 @@ def test_live_feedback_transition_discards_pending_loads(captured, mode, relaxat
     _, state, ours, solver = proxy_coupled(iterations=2, mode=mode, relaxation_mode=relaxation_mode)
     run(solver, state, ours.control, 30)
     assert np.abs(feedback(solver)).max() > .1
+    pending_proxy = feedback(solver).copy()
+    pending_force = solver.mounts.groups[0].force.numpy().copy()
+    pending_torque = solver.mounts.groups[0].torque.numpy().copy()
+    for _ in range(3):
+        solver.mounts.set_feedback(True)
+    np.testing.assert_array_equal(feedback(solver), pending_proxy)
+    np.testing.assert_array_equal(solver.mounts.groups[0].force.numpy(), pending_force)
+    np.testing.assert_array_equal(solver.mounts.groups[0].torque.numpy(), pending_torque)
     graph = None
     if captured:
         with wp.ScopedCapture(device=state.body_q.device) as cap:
