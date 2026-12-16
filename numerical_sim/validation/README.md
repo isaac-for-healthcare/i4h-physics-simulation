@@ -1,79 +1,40 @@
 # Validation
 
-i4h is well suited to **healthcare robot learning**. With [Isaac Lab](../isaaclab/README.md#train-and-evaluate),
-you can run many simulations in parallel to train and evaluate policies for tasks such as steering a
-catheter through the aorta or grasping tissue with a surgical instrument.
+i4h runs parallel simulations in [Isaac Lab](../isaaclab/README.md#train-and-evaluate)
+for **healthcare robot learning**. We check accuracy against CT scans and beam theory,
+then compare i4h with two other simulation tools.
 
-On one NVIDIA RTX PRO 6000 Blackwell GPU, i4h ran **64 catheter simulations at 95.7 frames/s each**
-and **16 tissue simulations at 105 frames/s each**. Both exceeded the benchmark’s real-time
-target of 60 frames/s.
+- **[SOFA](https://github.com/sofa-framework/sofa)** is a medical simulation framework.
+  We use its CPU-based beam and finite element models as independent references for
+  instrument bending and tissue deformation. Under gravity, SOFA and FEBio predict nearly identical liver shapes.
+- **[Newton VBD](https://newton-physics.github.io/newton/latest/solvers/vbd.html)** (Vertex Block Descent)
+  is a GPU-accelerated solver that closely matches SOFA in the liver study. We vary its
+  iteration count to measure the trade-off between speed and catheter stretch.
 
-In the [Isaac Lab ReachTarget task](performance/sofa-scaling/REPORT.md#isaac-lab-reachtarget-task-with-i4h),
-i4h processed **15,577 policy steps/s across 1,024 environments**, including observations, rewards and resets.
-The benchmark used a random policy to measure simulation throughput.
+## Validation studies
+
+| Type | Study | What we check |
+| --- | --- | --- |
+| Accuracy | [Catheters and guidewires](accuracy/endoluminal-catheter-guidewire/REPORT.md) | How closely do simulated shafts and tips match CT scans of real instruments at three insertion depths? |
+| Accuracy | [Rod mechanics](accuracy/endoluminal-rod-mechanics/REPORT.md) | Does a catheter stretch, bend and twist as beam theory predicts? |
+| Parity | [Three-point bending](parity/endoluminal-guidewire-bending/REPORT.md) | How much force does each solver predict when bending the same shaft? |
+| Parity | [Liver deformation](parity/surgical-liver-softbody/REPORT.md) | How closely do i4h, VBD, SOFA and FEBio agree under gravity and applied loads? |
+| Convergence | [Probe contact](convergence/coupled-probe-xpbd/REPORT.md) | How much does probe force change when we halve the timestep? |
+| Repeatability | [Vessel motion](repeatability/endoluminal-repeatability/REPORT.md) | How much does aortic deformation vary when we repeat the same catheter motion? |
+| Performance | [Speed and memory](performance/sofa-scaling/REPORT.md) | How do speed and memory use change as we run more catheter or tissue simulations in parallel? |
 
 ## How does i4h compare with Newton VBD and SOFA?
 
-The [physics benchmark](performance/sofa-scaling/REPORT.md) ran 64 catheters in parallel without rendering.
-We measured speed and how much each shaft segment stretched or compressed after two simulated seconds.
+**Catheter speed.** With 64 catheters in parallel, i4h ran at **95.7 frames/s per catheter**,
+compared with **42.6** for [VBD at 128 iterations per substep](performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need)
+on the same GPU. SOFA ran at **2.79 frames/s** on 24 CPU cores using a different physics model.
 
-| Catheter solver | Frames/s per catheter | Mean segment length error |
-| --- | ---: | ---: |
-| i4h on GPU, one direct solve | 95.7 | 0.0135% |
-| Newton VBD on GPU, 128 iterations | 42.6 | 0.0212% |
-| SOFA on CPU | 2.79 | No shape recorded |
+**Shaft bending.** Across 15 shafts, i4h bending forces differed by at most **0.42% from SOFA**
+and **0.54% from VBD** at the reported displacements.
 
-At 64 catheters, **i4h delivered 2.25× the frame rate of Newton VBD** and had a lower mean
-segment length error. See [why we used 128 VBD iterations per substep](performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need).
+**Liver shape.** Under [gravity alone](parity/surgical-liver-softbody/REPORT.md#direct-solver-comparison),
+the root mean square difference from SOFA was **3.765 mm for i4h** and **0.123 mm for VBD**.
+VBD used more substeps and iterations than i4h.
 
-With **64 tissue simulations** and five instruments per scene, i4h ran at **30.4 frames/s** per environment,
-VBD at **17.7** and SOFA at **0.27**. Both GPU solvers used eight iterations per substep.
-
-Newton VBD used i4h controls and contact. SOFA used up to 24 CPU workers and its own physics models.
-These timings do not establish equal physical accuracy.
-
-## How closely does i4h match real instruments?
-
-Researchers scanned six guidewires and three catheters inside an Elastrat vascular phantom at three
-insertion depths. Across [27 comparisons with CT](accuracy/endoluminal-catheter-guidewire/REPORT.md),
-the median root mean square (RMS) error along the inserted shaft was **2.66 mm**.
-The median tip error was **6.08 mm**.
-
-![Simulated and CT-measured paths of three instruments at the deepest insertion.](accuracy/endoluminal-catheter-guidewire/figures/phantom-insertion.png)
-
-*Circles mark measured tips and crosses mark simulated tips. The Bentson guidewire (middle) illustrates
-why tip placement needs a separate check. Its shaft RMS error was 5.21 mm, but its tip error reached 32.77 mm.*
-
-## Where do the solvers agree or differ?
-
-**Shaft bending.** Across [15 simulated shafts](parity/endoluminal-guidewire-bending/REPORT.md),
-i4h bending forces differed by at most **0.42% from SOFA** and **0.54% from VBD** at the reported displacements.
-
-**Liver deformation.** Across [nine loading states](parity/surgical-liver-softbody/REPORT.md),
-i4h surface positions differed from FEBio, SOFA and VBD by **3.84–3.85 mm RMS** on average.
-After subtracting each solver’s gravity deformation, the average difference in response to applied loads
-fell to **0.803–0.815 mm RMS**.
-
-If static liver shape matters, [compare the gravity results](parity/surgical-liver-softbody/REPORT.md#direct-solver-comparison).
-VBD agreed more closely with FEBio than i4h did (**0.123 vs 3.764 mm RMS**).
-VBD used 20 substeps and 40 iterations per substep, compared with 8 and 8 for i4h.
-The study did not measure FEBio performance.
-
-## Other validation results
-
-| Question | Finding |
-| --- | --- |
-| [Does the catheter follow beam theory?](accuracy/endoluminal-rod-mechanics/REPORT.md) | The largest error was **0.175%** across 18 small-load extension, bending and twist cases. |
-| [Does probe force change with timestep?](convergence/coupled-probe-xpbd/REPORT.md) | Halving the timestep changed mean normal force by at most **2.02%** with 128 tissue and contact iterations per substep. These offline settings await release verification. |
-| [How repeatable is vessel motion?](repeatability/endoluminal-repeatability/REPORT.md) | Across ten runs per execution mode, regional peak displacement varied by up to **0.000465 scene units** within a mode. Sampled node positions differed by up to **0.00805 scene units**. |
-
-## Reproduction and related checks
-
-[Compare the current checkout with these results](COMPARISON.md) to see which scores improved or
-regressed. Review the proposed changes before updating the reports and figures.
-
-See the [coupled poke example and STAR verification status](../examples/coupled_poke/README.md)
-and the [catheter comparison scripts](../scripts/parity/) with their [tolerances](../scripts/parity/catheter.py).
-
-To add a study, create `<kind>/<domain>-<subject>/REPORT.md` with its kind, domain, status and summary,
-then link it here. Use `accuracy`, `parity`, `convergence`, `repeatability` or `performance` for the kind.
+[Run the comparison script](COMPARISON.md) to compare your branch with the published results
+and review proposed updates.

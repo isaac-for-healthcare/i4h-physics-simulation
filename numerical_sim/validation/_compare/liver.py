@@ -165,7 +165,7 @@ def render_liver(c):
     for i, row in enumerate(table):
         row[1:] = [f"{v[i]:.3f}" for v in vals]
     d.table(header, table)
-    pos, inc = ([v[j] for v in vals] for j in (0, 4))
+    pos = [v[0] for v in vals]
     for label, v in zip(SOLVERS.values(), pos, strict=True):
         c.score(label + " mean RMS (mm)", mean(float(r["rms_mm"]) for (ref, _), r in old.items() if ref == label), v)
     d.summary(f"Mean RMS position differences ranged from {min(pos):.3f} to {max(pos):.3f} mm across three references.")
@@ -248,22 +248,11 @@ def render_liver(c):
         ")\nagainst the",
         f"{c.revision[:7]}](https://github.com/isaac-for-healthcare/i4h-physics-simulation/commit/{c.revision}",
     )
+    vs_sofa = {
+        r["solver"]: number(r["rms_mm"]) for r in gravity if r["series"] == "pair" and r["reference"] == "SOFA"
+    }
     c.index.between(
-        "i4h surface positions differed from FEBio, SOFA and VBD by **",
-        " mm RMS** on average.",
-        f"{min(pos):.2f}–{max(pos):.2f}",
-    )
-    c.index.between(
-        "the average difference in response to applied loads\n", " mm RMS**.", f"was **{min(inc):.3f}–{max(inc):.3f}"
-    )
-    closer = "VBD" if vbd < diff else "i4h"
-    conclusion = (
-        f"{closer} agreed more closely with FEBio."
-        if round(vbd, 3) != round(diff, 3)
-        else "The reported differences were equal."
-    )
-    c.index.between(
-        "#direct-solver-comparison).\n",
-        "\nVBD used 20",
-        f"The RMS differences from FEBio were **{vbd:.3f} mm for VBD** and **{diff:.3f} mm for i4h**. {conclusion}",
+        "the root mean square difference from SOFA was **",
+        "**.\nVBD used more substeps",
+        f"{vs_sofa['i4h PBD']:.3f} mm for i4h** and **{vs_sofa['Newton VBD']:.3f} mm for VBD",
     )

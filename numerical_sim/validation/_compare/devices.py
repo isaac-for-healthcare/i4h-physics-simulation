@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import xml.etree.ElementTree as ET
+from decimal import ROUND_CEILING, Decimal
 from statistics import median
 
 import numpy as np
@@ -167,12 +168,6 @@ def render_phantom(c):
         "See the [18 profiled guidewire runs](repro/elastrat/guidewires_profiled/lumen_check.csv) and "
         "[nine catheter runs](repro/elastrat/catheters/lumen_check.csv).",
     )
-    c.index.between(
-        "error along the inserted shaft was **",
-        "**.\n\n![Simulated",
-        f"{rms:.2f} mm**.\nThe median tip error was **{tip:.2f} mm",
-    )
-    c.index.between("Its shaft RMS error was ", " mm.*", f"{brms:.2f} mm and its tip error was {btip:.2f}")
 
 
 def analytic(folder):
@@ -266,7 +261,6 @@ def render_rods(c, failed):
         "The [original results](results.json) also retain the earlier trials.",
         None,
     )
-    c.index.between("The largest error was **", "%** across 18", f"{maximum:.3f}")
 
 
 def bending(c):
@@ -285,6 +279,12 @@ def bending(c):
     c.publish(c.folder / "figures/shaft-solver-comparison.png")
 
 
+def bending_summary(values):
+    # Only the two reporting-point force differences are stated as upper bounds.
+    bounds = [Decimal(str(v)).quantize(Decimal("0.01"), rounding=ROUND_CEILING) for v in values[:2]]
+    return [*bounds, *values[2:]]
+
+
 def render_bending(c):
     d = c.doc
     rows = records(c.folder / "raw/comparison.csv")
@@ -301,9 +301,12 @@ def render_bending(c):
         old = [max(abs(number(r[m])) for r in previous.values()) for m in metrics]
     else:
         old = re.findall(r"([0-9.]+)%", d.text.split("Across all 15 shafts,")[1].split("![Reporting-point")[0])
-    maxima = [max(abs(number(r[m])) for r in rows) for m in metrics]
+    maxima = bending_summary([max(abs(number(r[m])) for r in rows) for m in metrics])
     for label, a, b in zip(
-        ("Max vs SOFA (%)", "Max vs VBD (%)", "Curve RMS vs SOFA (%)", "Curve RMS vs VBD (%)"), old, maxima, strict=True
+        ("Force bound vs SOFA (%)", "Force bound vs VBD (%)", "Curve RMS vs SOFA (%)", "Curve RMS vs VBD (%)"),
+        bending_summary(old),
+        maxima,
+        strict=True,
     ):
         c.score(label, a, b, ".2f")
     header = "Instrument | Displacement"
@@ -327,7 +330,7 @@ def render_bending(c):
     d.table(header, table)
     a, b, x, y = maxima
     d.summary(
-        f"Maximum reporting-point force differences over 15 shafts were {a:.2f}% from SOFA and {b:.2f}% from Newton VBD."
+        f"Reporting-point force differences over 15 shafts were at most {a:.2f}% from SOFA and {b:.2f}% from Newton VBD."
     )
     d.result(
         "forces",
@@ -339,5 +342,5 @@ def render_bending(c):
     c.index.between(
         "i4h bending forces differed by at most **",
         "** at the reported displacements.",
-        f"{a:.2f}% from SOFA** and **{b:.2f}% from VBD",
+        f"{a:.2f}% from SOFA**\nand **{b:.2f}% from VBD",
     )

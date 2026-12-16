@@ -193,7 +193,6 @@ def render_probe(c):
             f"{max(r['max_tool_error'] for r in matrix):.3g} N. The separate [coupling qualification](raw/qualification.rows.json) "
             f"passed **{count} of 8 checks** and **{sum(checks.values())} of 12 [CPU checks](raw/guards.json)** passed on revision `{c.revision[:8]}`.",
         )
-    c.index.between("Halving the timestep changed mean normal force by at most **", "%** with 128", f"{100*peak:.2f}")
 
 
 def repeatability(c):
@@ -357,9 +356,4 @@ def render_repeatability(c, folder):
         "[summary statistics](raw/current/summary.json), [checkpoint verification](raw/current/readback.json), "
         "[checksums](raw/current/checksums.json) and the [source manifest](raw/current/manifest.json). "
         "The [original campaign](raw/2026-12-09/) remains available. Tracking reference NVBug 7048561.",
-    )
-    c.index.between(
-        "regional peak displacement varied by up to **",
-        " scene units**.",
-        f"{peak:.6g} scene units** within a mode. Sampled node positions differed by up to **{node:.6g}",
     )

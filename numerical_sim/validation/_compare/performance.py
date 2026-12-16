@@ -156,7 +156,6 @@ def render_lab(c, timings):
         f"The highest measured throughput was {peak['steps']:,.0f} policy steps/s at {peak['envs']:,} environments. "
         f"One environment ran at {2000/grasp[0]['median']:.1f} frames/s.",
     )
-    c.index.between("i4h processed **", " policy steps/s across 1,024", f"{reach['steps']:,.0f}")
 
 
 def scaling(raw, scene):
@@ -198,16 +197,17 @@ def dashboard(c, cat, tissue):
         lead + f" At 1,024 catheters, i4h ran at {cat['i4h'][1024]['fps']:.1f} frames/s per environment. "
         "These timings cover physics alone. The [Isaac Lab tasks](#isaac-lab-tasks-and-memory) also include observations, rewards and resets.",
     )
-    c.index.result("hardware", "On one NVIDIA", lead + " The real-time target is 60 frames/s.")
-    for page, header in ((d, "Configuration | Frames/s"), (c.index, "Catheter solver | Frames/s")):
-        table = page.table(header)
-        for row, r in zip(table, (a, h, s), strict=True):
-            row[1] = cell(r, "fps")
-            if r is not s:
-                row[2] = f"{r['mean_pct']:.4f}%"
-                if len(row) > 3:
-                    row[3] = f"{r['max_pct']:.2f}%"
-        page.table(header, table)
+    header = "Configuration | Frames/s"
+    table = d.table(header)
+    for row, r in zip(table, (a, h, s), strict=True):
+        row[1] = cell(r, "fps")
+        if r is not s:
+            row[2] = f"{r['mean_pct']:.4f}%"
+            row[3] = f"{r['max_pct']:.2f}%"
+    d.table(header, table)
+    c.index.between("i4h ran at **", " frames/s per catheter**", cell(a, "fps"))
+    c.index.between("compared with **", "** for [VBD at 128", cell(h, "fps"))
+    c.index.between("SOFA ran at **", " frames/s**", cell(s, "fps"))
     factor = a["fps"] / h["fps"]
     error = round(a["mean_pct"], 4) - round(h["mean_pct"], 4)
     comparison = "a lower" if error < 0 else "a higher" if error > 0 else "the same"
@@ -223,14 +223,7 @@ def dashboard(c, cat, tissue):
         "we used 128 VBD iterations per substep and shows how the [catheter shape](#catheter-shape-comparison) "
         "changed with the iteration count.",
     )
-    c.index.result(
-        "tradeoff",
-        start,
-        trade + " See [why we used 128 VBD iterations per substep]"
-        "(performance/sofa-scaling/REPORT.md#how-many-vbd-iterations-does-the-catheter-need).",
-    )
     t = f"With **64 tissue simulations** and five instruments per scene, i4h ran at **{ti['fps']:.1f} frames/s** per environment, VBD at **{tv['fps']:.1f}** and SOFA at **{ts['fps']:.2f}**. Both GPU solvers used eight iterations per substep."
-    c.index.result("tissue", "With **64 tissue simulations**", t)
     ratios = [tissue["i4h"][n]["fps"] / tissue["vbd"][n]["fps"] for n in BATCHES]
     d.result(
         "tissue",

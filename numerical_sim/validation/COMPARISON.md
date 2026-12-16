@@ -79,9 +79,10 @@ and destination files since the comparison began.
 | [repeatability](repeatability/endoluminal-repeatability/REPORT.md) | Ten fresh processes per execution mode, regional peaks and sampled node positions | Previous campaign and fixed regional peak criterion |
 | [performance](performance/sofa-scaling/REPORT.md) | GPU catheter sweep, tissue timings, memory, plots and both Isaac Lab tasks unless excluded | Previous GPU measurements and fixed CPU SOFA timings |
 
-The first bending comparison uses the four published maximum errors and the
-six individual force rows in the report. Accepting it saves results for all
-15 shafts, enabling per-shaft comparisons in later runs.
+The first bending comparison uses the two published upper bounds on force
+differences, two curve RMS differences and six individual force rows. The script
+rounds force bounds up to the next hundredth of a percentage point so they
+cover every shaft. Accepting a run saves all 15 shafts for later comparisons.
 
 The catheter summary shows i4h and VBD at 128 iterations per substep. The
 scaling plots also show the saved SOFA timings. The
@@ -95,3 +96,12 @@ liver and shaft parity studies use fixed VBD references.
 Use the individual reports for commands that retain every intermediate file.
 The comparison command keeps the evidence needed to support the selected
 reports and discards temporary solver files when it exits.
+
+## Related checks and new studies
+
+See the [coupled poke example and STAR verification status](../examples/coupled_poke/README.md)
+and the [catheter comparison scripts](../scripts/parity/) with their [tolerances](../scripts/parity/catheter.py).
+
+To add a study, create `<kind>/<domain>-<subject>/REPORT.md` with its kind, domain,
+status and summary. Link it in the [validation overview](README.md#validation-studies)
+and register the report path in [PATHS](_compare/core.py) and the runner in [STUDIES](compare.py).
