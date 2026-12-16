@@ -1,126 +1,130 @@
 ---
 kind: convergence
 domain: coupling
-status: measured on corrected XPBD; release verification pending
-summary: Loaded probe passes the unchanged 5% timestep-refinement bound with 128 interleaved tissue/contact sweeps; 256 sweeps reduce the differences further.
+status: measured on corrected XPBD, release verification pending
+summary: Halving the timestep changed mean probe force by at most 2.02% at 128 tissue and contact updates per substep.
 ---
 
-# Loaded XPBD probe qualification (NVBug 6952732)
+# How sensitive is probe force to the simulation timestep?
 
-The corrected Tet XPBD solver needs an intentionally loaded probe fixture and a
-converged tissue/contact schedule. The qualification slide target changes from
-**0.14 to 0.15 m**, and each of four substeps now runs **128 tissue sweeps with
-contact projected every sweep**, replacing 32 tissue sweeps and three contact
-events. The normal-force refinement bound remains **5%**. Catheter configuration,
-material stiffness, contact model and other acceptance bounds are unchanged.
+**At 128 tissue sweeps with contact updated on every sweep, halving the timestep changed
+the mean normal force by at most 2.02%.** This was the lowest tested setting that met
+the 5% limit in both scenes. At 256 sweeps, the largest change fell to 0.29%.
 
-These are offline qualification settings. They do not change production case
-budgets or establish interactive performance. Four substeps with 128 iterations
-means 512 tissue/contact sweeps per outer frame. A faster solver is separate work.
+For a robot learning to press on tissue, a change in simulation settings can change the
+force signal the policy receives. This study measures how sensitive that signal is to the
+timestep. It uses a simulated tissue block and has no physical force measurement.
 
-This change depends on the consistent-Jacobi XPBD correction in
-[PR #75](https://github.com/isaac-for-healthcare/i4h-physics-simulation/pull/75).
-Verification on the intended merged release is still required.
+![A spring-supported probe pushes up against a hanging tissue block. The chart compares force changes for two meshes at five solver settings.](figures/probe-convergence.png)
 
-## Why the fixture changes
+*The tissue pushes down on the probe. Shorter bars mean the measured reaction changed
+less when we halved the timestep. Both bars must end within the shaded 5% region.*
 
-The legacy fixture relied on excessive tissue sag from the inconsistent XPBD
-update. After that update was corrected, the probe loses sustained contact: the
-previous unchanged qualification fell from 7/8 to 5/8 passing rows. Retained traces
-showed last-second contact in 60/60 frames in world 0 and 0/60 in world 1 at
-`dt=1/60`, and no contact in either world at `dt=1/120`. A zero-load relative-force
-comparison cannot qualify convergence.
+## What we simulated
 
-The new target was selected before the iteration study to raise the unloaded
-sphere by 1 cm. With holder start z=-0.1 m, target 0.15 m, mass 1 kg, spring
-1000 N/m and gravity 9.81 m/s², its unloaded equilibrium is z=0.04019 m. Including
-the 0.015 m sphere radius and 0.002 m contact margin, its top reaches z=0.05719 m,
-7.19 mm above the undeformed block bottom at z=0.05 m. Contact still deflects the
-holder, so the two-way interaction remains active. This is a documented fixture
-revision, not a passing result for the old load placement.
+A spring-supported holder raises a spherical probe against a soft block fixed at the top.
+MuJoCo-Warp moves the holder. The i4h extended position-based dynamics (XPBD) solver
+deforms the block and returns the contact force to the holder, which can move back
+under load. We disabled friction to isolate the normal reaction.
 
-The updated qualification additionally requires negative finite mean normal
-reaction and contact on every frame of the final averaging window in both worlds
-at both timesteps. Invalid or unloaded runs fail the refinement check without a
-zero-denominator division.
+We ran two scenes with different block grids. The second scene was also translated
+and rotated 90° around the vertical axis. Each scene is compared with **itself** at a
+smaller timestep. The experiment does not isolate the effect of changing the mesh.
 
-## Convergence study
+| Setting | Value |
+| --- | --- |
+| Block grids | 4 × 4 × 4 in scene 0 and 3 × 3 × 3 in scene 1, with 20 mm cells |
+| Probe | 15 mm radius, 10 mm offset from the holder, 2 mm contact margin |
+| Holder | 1 kg mass, 1,000 N/m spring, 100 N·s/m damping, 0.15 m slide target |
+| Tissue | 1,000 N/m per edge, 10¹⁰ N/m⁵ per tetrahedron, relaxation factor 4 |
+| Frame interval | 1/60 s and 1/120 s, each with four substeps |
+| Duration | Four simulated seconds, averaging the final second |
 
-Each row uses target 0.15 m, four substeps, four simulated seconds and the
-last-second mean at `dt=1/60` versus `1/120`. Materials remain spring=1000 N/m per
-edge and volume=1e10 N/m⁵ per tet, with Tet relaxation=4 and frictionless contact.
-Mesh variants, environment transforms, masses, rigid slide and damping are retained.
+## How the force changed
 
-| Tissue sweeps | Contact events | World 0 normal change | World 1 normal change | Original 5% bound |
+A **tissue sweep** updates the tissue constraints once. A **contact update** corrects
+the interaction between probe and block. We varied both counts within each substep.
+A valid comparison requires continuous contact throughout the averaging window and
+a finite downward mean force in each scene at both timesteps.
+
+We divide the absolute difference between the two mean vertical forces by the
+magnitude of the mean at 1/60 s. The existing qualification rule allows at most
+**5% change per scene**. We use unrounded measurements to make that decision.
+
+| Tissue sweeps | Contact updates | Scene 0 change | Scene 1 change | Both within 5%? |
 | ---: | ---: | ---: | ---: | --- |
-| 32 | 3 | 20.1978% | 23.8917% | fail |
-| 32 | 32 | 10.2096% | 10.3680% | fail |
-| 64 | 64 | 5.8474% | 4.9911% | fail |
-| 128 | 128 | 2.0167% | 1.3531% | pass |
-| 256 | 256 | 0.2922% | 0.0177% | pass |
+| 32 | 3 | 20.20% | 23.89% | No |
+| 32 | 32 | 10.21% | 10.37% | No |
+| 64 | 64 | 5.85% | 4.99% | No |
+| 128 | 128 | 2.02% | 1.35% | Yes |
+| 256 | 256 | 0.29% | 0.02% | Yes |
 
-Loading alone does not solve the failure. Increasing the solve budget and
-interleaving contact with tissue are necessary for this fixture. Settling time
-alone is insufficient: the lower-budget runs had steady final-second means.
+**Why 128 sweeps?** Updating contact on every sweep reduced the largest change at
+32 sweeps from 23.89% to 10.37%. At 64 sweeps, scene 1 met the limit but scene 0
+still exceeded it. The 128-sweep setting costs 512 tissue and contact updates per
+frame. These are offline qualification settings. The study does not measure real-time performance.
 
-At 128 sweeps the mean normal forces are [-5.65610625, -5.28755406] N at `1/60`
-and [-5.77017192, -5.35910043] N at `1/120`. The full-vector changes are 2.0149%
-and 1.6673%, reported for information. At 256 sweeps the full-vector changes are
-0.2957% and 0.6085%; this check supports convergence rather than replacing the
-normal-force acceptance rule.
+### Measured forces at 128 sweeps
 
-All matrix runs remain finite, have contact in both worlds throughout the final
-second, and report exact reaction == ToolForce for every sampled frame. This
-identity checks the reaction mapping, not independent material accuracy.
+| Scene | Mean at 1/60 s (N) | Mean at 1/120 s (N) | Absolute difference (N) |
+| --- | ---: | ---: | ---: |
+| 0 | −5.6561 | −5.7702 | 0.1141 |
+| 1 | −5.2876 | −5.3591 | 0.0715 |
 
-An isolation run at `dt=1/60` with eight substeps and 128 sweeps has the same
-internal duration `h=1/480` as `dt=1/120` with four substeps. Their settled mean
-normal forces differ by only 0.0000863% and 0.0000718%. This supports internal
-finite-iteration tissue/contact error as the dominant source in this scenario;
-it does not establish accuracy of every coupling configuration.
+Negative values indicate a downward reaction on the probe. For example, in scene 0
+the mean force changed by 0.1141 N relative to 5.6561 N, giving 2.02%.
 
-## Environment and evidence
+### What explains the difference?
 
-The final implementation passes **8/8 qualification rows**, including sustained
-loaded contact, reaction identity, holder deflection, moment bounds and all three
-unchanged catheter checks. The CPU guard tests pass **12/12**, covering the
-unchanged 5% rule and rejection of intermittent, unloaded, upward or non-finite
-mean reactions in either timestep run.
+We also held the internal substep duration fixed at 1/480 s. We compared eight substeps
+per frame at 1/60 s with four at 1/120 s, using 128 tissue and contact updates per substep.
 
-Measured on 2026-12-09 using RTX PRO 6000 Blackwell Workstation Edition, driver
-615.71.09, Python 3.12.12, Warp 1.19.0, Newton 1.9.0rc1 at
-`8cb799e785406b25c800de2a55a0599695e5d3a0`, MuJoCo-core/MuJoCo-Warp 4.1.0.
-The matrix used physics source `e282287c0779f96e865235b6ea1d53c6fcaff266` with
-explicit fixture overrides. Runs were sequential. Other GPU processes were
-present, so no performance comparison is claimed.
+The mean normal forces differed by **0.0000863% in scene 0** and **0.0000718% in scene 1**.
+The much smaller difference at equal substep duration suggests that the internal
+solver schedule contributed to the original discrepancy. This check cannot isolate the cause.
 
-- [Consolidated matrix](raw/matrix.json).
-- [Per-run summaries](raw/probe-summaries.json), including force variability,
-  consecutive averaging windows, continuous contact and finite-state results.
-- [Study provenance](raw/provenance.json), including source and lock fingerprints.
-- [Final qualification rows](raw/qualification.rows.json).
+## Scope and qualification history
+
+The earlier 0.14 m slide target relied on excess sag in the block. After the
+[XPBD correction](https://github.com/isaac-for-healthcare/i4h-physics-simulation/pull/75),
+one scene lost contact at 1/60 s and both lost contact at 1/120 s. We raised the
+target by 10 mm before the iteration study to restore a loaded comparison.
+With the new target, the unloaded probe would reach 7.19 mm above the undeformed
+bottom of the block, including the contact margin. Contact can still push the holder
+back. The force limit stayed at 5%. Verification on the intended release remains pending.
+
+All ten timestep runs maintained contact and finite states. The reaction passed to
+the holder matched the force recorded by i4h at every sampled frame. The separate
+[coupling qualification](raw/qualification.rows.json) passed **8 of 8 checks**,
+including holder deflection, contact moment and three catheter checks.
+All **12 CPU tests** of the acceptance rule passed.
+
+The [full results](raw/matrix.json) include the unrounded normal and full-vector
+changes. The [per-run summaries](raw/probe-summaries.json) include force variability,
+contact fractions and settling checks. See the [source fingerprints](raw/provenance.json)
+and [probe driver](repro/probe_study.py) for the recorded settings.
 
 ## Reproduction
 
-Run from `numerical_sim/` with production data present:
+The original study ran on 2026-12-09 on an NVIDIA RTX PRO 6000 Blackwell Workstation
+Edition, driver 615.71.09, Python 3.12.12, Warp 1.19.0, Newton 1.9.0rc1 (`8cb799e`)
+and MuJoCo-core/MuJoCo-Warp 4.1.0. The matrix used revision `e282287` with
+explicit fixture overrides. Tracking reference NVBug 6952732.
+
+From `numerical_sim/` with production data and CUDA available, run the
+[comparison command](../../COMPARISON.md) to reproduce the matrix and qualification.
+Use `--answer N` to review results without replacing the saved evidence.
 
 ```bash
-uv sync --locked --all-packages --extra coupled --group dev
-I4H_DATA="$PWD/data" uv run --locked python scripts/qualify_coupling.py --json coupling.json
-uv run --locked pytest tests/packages/test_coupling_qualification.py -q
+I4H_DATA="$PWD/data" uv run --locked --all-packages --extra coupled --group dev --with matplotlib \
+  python validation/compare.py --only probe --answer N
 ```
 
-To reproduce a matrix point, run the retained study driver; it records per-frame
-forces, torques, finite state, contact counts, holder positions and ToolForce error:
+For a single run with a full per-frame trace, use the following command.
 
 ```bash
-uv run --locked python validation/convergence/coupled-probe-xpbd/repro/probe_study.py \
+uv run --locked --all-packages --extra coupled python \
+  validation/convergence/coupled-probe-xpbd/repro/probe_study.py \
   --target 0.15 --iterations 128 --contact-iterations 128 --substeps 4 \
   --dt 0.016666666666666666 --output probe-dt60.json
 ```
-
-Repeat with `--dt 0.008333333333333333`; compare the absolute difference in mean
-normal force divided by the absolute coarse-timestep mean. Retain the 5% bound
-and both loaded-contact validity checks. The study driver can also reproduce the
-legacy 32/3 schedule with `--iterations 32 --contact-iterations 3`; use target
-0.14 m to inspect the old placement explicitly.

@@ -158,7 +158,7 @@ def plot_iterations(n, rows, out, save):
 def plot_shapes(rows, root, out, save):
     fig, panels = plt.subplots(2, 3, figsize=(12, 5.7), sharex=True, sharey="row")
     fig.subplots_adjust(left=0.073, right=0.973, top=0.69, bottom=0.19, hspace=0.3, wspace=0.095)
-    fig.text(0.027, 0.927, "The catheter doubles back at 160 VBD iterations", fontsize=19, weight="bold")
+    fig.text(0.027, 0.927, "Final catheter shape at three VBD iteration counts", fontsize=19, weight="bold")
     fig.text(
         0.027,
         0.86,

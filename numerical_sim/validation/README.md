@@ -71,6 +71,9 @@ The study did not measure FEBio performance.
 
 ## Reproduction and related checks
 
+[Compare the current checkout with these results](COMPARISON.md) to see which scores improved or
+regressed. Review the proposed changes before updating the reports and figures.
+
 See the [coupled poke example and STAR verification status](../examples/coupled_poke/README.md)
 and the [catheter comparison scripts](../scripts/parity/) with their [tolerances](../scripts/parity/catheter.py).
 

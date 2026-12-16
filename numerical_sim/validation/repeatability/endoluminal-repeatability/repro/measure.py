@@ -133,7 +133,9 @@ def worker(args):
                         initial_q=initial, final_scene_q=scene.q.numpy(), final_scene_qd=scene.qd.numpy(),
                         edges=edges, region_membership=member, actions=actions)
     packages = {n: importlib.metadata.version(n) for n in ("numpy", "warp-lang", "newton", "usd-core")}
-    newton_origin = json.loads(importlib.metadata.distribution("newton").read_text("direct_url.json"))
+    # Registry wheels carry the package version but have no direct installation URL.
+    origin = importlib.metadata.distribution("newton").read_text("direct_url.json")
+    newton_origin = json.loads(origin) if origin else None
     result = {"mode": args.mode, "trial": args.trial, "steps": args.steps, "envs": scene.envs,
               "dt": sim.dt, "substeps": sim.substeps, "iterations": sim.iterations,
               "graph_prepared": sim.graph is not None, "units": "scene_units", "finite_all_frames": True,
