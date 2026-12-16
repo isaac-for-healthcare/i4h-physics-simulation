@@ -1,0 +1,13 @@
+numpy==2.5.5
+scipy==1.18.1
+trimesh==5.2.5
+pymeshlab==2025.7.post1
+gmsh==4.15.2
+scikit-image==0.26.0
+manifold3d==4.0.0
+Pillow==13.0.0
+imageio-ffmpeg==0.8.2
+fast-simplification==0.2.0
+python-fcl==0.7.0.11
+rtree==1.4.1
+PyYAML==6.0.4

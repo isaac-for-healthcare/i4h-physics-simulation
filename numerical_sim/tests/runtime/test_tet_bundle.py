@@ -133,3 +133,56 @@ def test_data_path(monkeypatch):
 def test_tet_bundle_rejects_invalid_geometry_scale(scale):
     with pytest.raises(ValueError, match="scale"):
         add_tet_bundle(Scene("cpu", 1), "tissue", DATA, PARTS, scale=scale)
+
+
+def test_part_restricted_pin_regions():
+    scene, original = load()
+    center = original.rest.q0[0, original.parts['fat'].particle_start].tolist()
+    body = add_tet_bundle(Scene('cpu', 1), 'tissue', DATA, PARTS,
+                          translation=(0., -3., 0.), pin=PIN,
+                          pin_regions=[dict(part='fat', center=center, radius=.05)])
+    ids = body.pin.index[0]
+    ids = ids[ids >= 0]
+    legacy = set(original.pin.index[0].tolist())
+    added = np.array(sorted(set(ids.tolist()) - legacy))
+    fat = body.parts['fat']
+    assert len(added) > 0
+    assert np.all((added >= fat.particle_start) & (added < fat.particle_start + fat.particle_count))
+    assert legacy.issubset(ids.tolist())
+    assert np.allclose(body.pin.rest[0], body.rest.q0[0, ids])
+
+
+@pytest.mark.parametrize('region', [
+    dict(part='missing', center=[0., 0., 0.], radius=1.),
+    dict(part='liver', center=[float('nan'), 0., 0.], radius=1.),
+    dict(part='liver', center=[0., 0.], radius=1.),
+    dict(part='liver', center=[0., 0., 0.], radius=-1.),
+    dict(part='liver', center=[1000., 0., 0.], radius=.001),
+])
+def test_invalid_pin_regions(region):
+    with pytest.raises(ValueError, match='pin region'):
+        add_tet_bundle(Scene('cpu', 1), 'tissue', DATA, PARTS, pin_regions=[region])
+
+
+def test_pin_regions_with_unequal_variant_capacities(tmp_path):
+    from i4h_physics.loaders.tet_bundle import TET_EDGES, TET_FACES
+    roots = [tmp_path/'a', tmp_path/'b']
+    for variant, root in enumerate(roots):
+        for part, offset in [('first', 0.), ('second', 10.)]:
+            folder = root/part
+            folder.mkdir(parents=True)
+            q = np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.],[0.,0.,1.]]) + [offset,0.,0.]
+            if variant == 0 and part == 'first':
+                q = np.vstack([q, q + [0., 0., 3.]])
+                t = np.array([[0,1,2,3],[4,5,6,7]])
+            else:
+                t = np.array([[0,1,2,3]])
+            np.savetxt(folder/'model.vertices', q)
+            np.savetxt(folder/'model.tetras', t, fmt='%d')
+            np.savetxt(folder/'model.edges', t[:,TET_EDGES].reshape(-1,2), fmt='%d')
+            np.savetxt(folder/'model.tris', t[:,TET_FACES].reshape(-1,3), fmt='%d')
+    parts = {key: dict(spring=1., volume=1.) for key in ('first','second')}
+    body = add_tet_bundle(Scene('cpu', 2), 'tissue', roots, parts,
+                          pin_regions=[dict(part='second', center=[10.,0.,0.], radius=.1)])
+    assert body.pin.index.tolist() == [[8],[8]]
+    assert np.array_equal(body.pin.rest[:,0], [[10.,0.,0.],[10.,0.,0.]])

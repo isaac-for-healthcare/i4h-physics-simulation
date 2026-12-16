@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "errors": [],
+  "controls": "seven tissues, attachments, tet section, wire, three voxel axes, whole organs, focus",
+  "case": "03",
+  "inspect_sha256": "f02fc98eda901ab2255a480fd41de874432df3ba052cd11fcc41ff04768855d8",
+  "scene_sha256": "064e19a0cb4aaf213f66c910f86654111706db8ab7c83558df56c1f6bb282d44",
+  "case_yaml_sha256": "737a0952f52bad4fa7e9aa89bf93e71609a07e82ac19d96d0492019c35953331",
+  "bundle_manifest_sha256": "c7af4f23c1a3568b4d27ce4221a647c420b428d10ddcda616b53962bda4460c5"
+}

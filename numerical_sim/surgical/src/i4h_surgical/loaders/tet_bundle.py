@@ -33,7 +33,7 @@ def read_centreline(path: Path, particle_count: int) -> list[np.ndarray]:
 
 
 def add_tet_bundle(scene: Scene, name: str, path, parts: dict[str, dict], translation=(0.0, 0.0, 0.0), connectors=(),
-                   pin=None, centrelines=(), mass=0.1, radius=0.01, scale=1.0) -> Body:
+                   pin=None, centrelines=(), mass=0.1, radius=0.01, scale=1.0, pin_regions=()) -> Body:
     """Scale authored vertices/connector distances; other lengths are in destination units."""
     scale = check_float(f"tet bundle {name!r}: scale", scale)
     if not scale > 0.0:
@@ -100,6 +100,54 @@ def add_tet_bundle(scene: Scene, name: str, path, parts: dict[str, dict], transl
         for v, (idx, pos) in enumerate(selected):
             index[v, : len(idx)] = idx
             rest[v, : len(idx)] = pos
+        body.pin = PinSet(index, rest)
+
+    if pin_regions:
+        # Optional additional soft supports, restricted to a named part.
+        # The legacy single-sphere path is unchanged when this list is empty.
+        regions = []
+        for region in pin_regions:
+            part = region.get("part")
+            center = np.asarray(region.get("center"), dtype=np.float32)
+            radius = check_float("tet bundle pin region radius", region.get("radius"))
+            if (
+                part not in body.parts
+                or center.shape != (3,)
+                or not np.isfinite(center).all()
+                or radius <= 0.0
+            ):
+                raise ValueError(
+                    "tet bundle pin region requires a known part, finite center[3], and positive radius"
+                )
+            regions.append((part, center, radius))
+        selections = []
+        for v, variant in enumerate(variants):
+            ids = (
+                []
+                if body.pin is None
+                else body.pin.index[v][body.pin.index[v] >= 0].tolist()
+            )
+            for part, center, radius in regions:
+                local = np.flatnonzero(
+                    np.linalg.norm(variant[part].q0 - center, axis=1) < radius
+                )
+                if not local.size:
+                    raise ValueError(
+                        f"tet bundle pin region for {part!r} selects no particles"
+                    )
+                ids.extend((local + body.parts[part].particle_start).tolist())
+            ids = np.unique(np.asarray(ids, dtype=np.int32))
+            q0 = np.zeros((body.count, 3), dtype=np.float32)
+            for part, metadata in body.parts.items():
+                start = metadata.particle_start
+                q0[start : start + len(variant[part].q0)] = variant[part].q0
+            selections.append((ids, q0[ids]))
+        capacity = max(len(ids) for ids, _ in selections)
+        index = np.full((V, capacity), -1, np.int32)
+        rest = np.zeros((V, capacity, 3), np.float32)
+        for v, (ids, positions) in enumerate(selections):
+            index[v, : len(ids)] = ids
+            rest[v, : len(ids)] = positions
         body.pin = PinSet(index, rest)
 
     if centrelines:

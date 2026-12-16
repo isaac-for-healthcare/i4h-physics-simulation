@@ -1,0 +1,36 @@
+{
+  "case": "03",
+  "baseline": true,
+  "gravity_steps": 300,
+  "device": "cuda:1",
+  "cuda_graph": true,
+  "step_ms_p50_p95": [
+    13.854790478944778,
+    13.931593368761241
+  ],
+  "parts": {
+    "liver": 6423,
+    "fat": 2352,
+    "gallbladder": 810
+  },
+  "trials": [],
+  "volume_cutoff": {
+    "epsilon": 4.16493e-12,
+    "rest_constraints_below_cutoff": 10,
+    "minimum_rest_denom": 1.1752132944385906e-12
+  },
+  "max_inverted_tets": 154,
+  "minimum_volume_ratio": -8.812464393942257,
+  "max_connector_extension_mm": 4.776565074920654,
+  "finite": true,
+  "interactive_grasp": "pending standalone viewer qualification",
+  "acceptance_criteria": {
+    "gravity_steps": 300,
+    "maximum_inverted_tets": 0,
+    "all_rest_volume_constraints_active": true,
+    "minimum_coupled_response_mm": 0.05,
+    "maximum_connector_extension_mm": 2.0,
+    "positive_recovery": true
+  },
+  "accepted": false
+}

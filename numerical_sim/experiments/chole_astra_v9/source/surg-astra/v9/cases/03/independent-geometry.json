@@ -1,0 +1,83 @@
+{
+  "parts": {
+    "liver": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 5.444810383744628e-12,
+      "tetrahedra": 35560
+    },
+    "fat": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 7.64615975801139e-14,
+      "tetrahedra": 204120
+    },
+    "gallbladder": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 7.040752073801983e-12,
+      "tetrahedra": 38926
+    },
+    "biliary": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 3.671107975915196e-14,
+      "tetrahedra": 33770
+    },
+    "arterial": {
+      "components": 1,
+      "watertight": true,
+      "min_volume_m3": 1.745381494095484e-14,
+      "tetrahedra": 172940
+    }
+  },
+  "connectors": {
+    "fat-liver.connector": {
+      "rows": 2702,
+      "max_rest_error_m": 8.644535174490153e-12
+    },
+    "gallbladder-fat.connector": {
+      "rows": 397,
+      "max_rest_error_m": 7.72548897683828e-12
+    },
+    "neck.connector": {
+      "rows": 18,
+      "max_rest_error_m": 2.75576696878721e-12
+    },
+    "hepatic-duct-roots.connector": {
+      "rows": 182,
+      "max_rest_error_m": 4.967333076984215e-12
+    },
+    "hepatic-artery-roots.connector": {
+      "rows": 168,
+      "max_rest_error_m": 6.070084105497253e-12
+    },
+    "proximal-arterial-support.connector": {
+      "rows": 5826,
+      "max_rest_error_m": 5.442403472333268e-12
+    },
+    "cystic-terminals.connector": {
+      "rows": 43,
+      "max_rest_error_m": 6.068693290950389e-12
+    },
+    "duct-fat.connector": {
+      "rows": 1658,
+      "max_rest_error_m": 8.178124843993828e-12
+    },
+    "artery-fat.connector": {
+      "rows": 1120,
+      "max_rest_error_m": 7.7104718009674e-12
+    }
+  },
+  "failures": [],
+  "pins_by_part": {
+    "liver": 3667,
+    "fat": 0,
+    "gallbladder": 0,
+    "biliary": 0,
+    "arterial": 0
+  },
+  "case_yaml_sha256": "737a0952f52bad4fa7e9aa89bf93e71609a07e82ac19d96d0492019c35953331",
+  "bundle_manifest_sha256": "c7af4f23c1a3568b4d27ce4221a647c420b428d10ddcda616b53962bda4460c5",
+  "passed": true
+}

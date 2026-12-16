@@ -1,0 +1,315 @@
+# V9 CMR 03: synthetic solid biliary and layout-A arterial trees. Metres.
+sim:
+  device: cuda:0
+  dt: 0.016666667
+  substeps: 8
+  iterations: 8
+  envs: 1
+  gravity:
+  - 0.0
+  - -9.81
+  - 0.0
+assets:
+  tissue:
+    type: tet_bundle
+    path: ${DATA}/choly-astra-03-anatomy
+    scale: 1.0
+    translation:
+    - 0.005999999999999998
+    - 0.022999999999999993
+    - 0.12199999999999994
+    radius: 3.0e-05
+    parts:
+      liver:
+        spring: 1.0
+        volume: 1.0
+        visual:
+          diffuse: ${DATA}/choly-astra-03-anatomy/liver/projection.png
+      fat:
+        spring: 0.5
+        volume: 1.0
+        visual:
+          diffuse: ${DATA}/choly-astra-03-anatomy/fat/projection.png
+      gallbladder:
+        spring: 0.8
+        volume: 0.8
+        visual:
+          diffuse: ${DATA}/choly-astra-03-anatomy/gallbladder/projection.png
+      biliary:
+        spring: 1.0
+        volume: 1.0
+        visual:
+          diffuse: ${DATA}/choly-astra-03-anatomy/biliary/projection.png
+      arterial:
+        spring: 1.0
+        volume: 1.0
+        visual:
+          diffuse: ${DATA}/choly-astra-03-anatomy/arterial/projection.png
+    connectors:
+    - path: fat-liver.connector
+      particle_part: fat
+      triangle_part: liver
+      stiffness: 0.5
+      weight_ratio: 0.99
+    - path: gallbladder-fat.connector
+      particle_part: gallbladder
+      triangle_part: fat
+      stiffness: 0.8
+      weight_ratio: 0.5
+    - path: neck.connector
+      particle_part: biliary
+      triangle_part: gallbladder
+      stiffness: 0.15
+      weight_ratio: 0.95
+    - path: hepatic-duct-roots.connector
+      particle_part: biliary
+      triangle_part: liver
+      stiffness: 0.12
+      weight_ratio: 0.99
+    - path: hepatic-artery-roots.connector
+      particle_part: arterial
+      triangle_part: liver
+      stiffness: 0.12
+      weight_ratio: 0.99
+    - path: proximal-arterial-support.connector
+      particle_part: arterial
+      triangle_part: liver
+      stiffness: 0.35
+      weight_ratio: 1.0
+    - path: cystic-terminals.connector
+      particle_part: arterial
+      triangle_part: gallbladder
+      stiffness: 0.4
+      weight_ratio: 0.95
+    - path: duct-fat.connector
+      particle_part: biliary
+      triangle_part: fat
+      stiffness: 0.2
+      weight_ratio: 0.8
+    - path: artery-fat.connector
+      particle_part: arterial
+      triangle_part: fat
+      stiffness: 0.35
+      weight_ratio: 0.8
+    pin:
+      center:
+      - -6.938893903907228e-18
+      - -0.009000000000000008
+      - -0.18500000000000005
+      radius: 0.1081029
+    pin_regions:
+    - part: liver
+      center:
+      - 0.014619321505769998
+      - 0.023310328026918938
+      - -0.019409797607107065
+      radius: 0.025
+  cavity:
+    type: static_mesh
+    path: ${DATA}/choly-astra-03-anatomy/lining
+    scale: 1.0
+    translation:
+    - 0.005999999999999998
+    - 0.022999999999999993
+    - 0.12199999999999994
+    visual:
+      diffuse: ${DATA}/choly-astra-03-anatomy/lining/cavity_diffuse.tga
+      normal: ${DATA}/choly-astra-03-anatomy/lining/cavity_normals.tga
+      specular: ${DATA}/choly-astra-03-anatomy/lining/cavity_spec.png
+  fat_floor:
+    type: static_mesh
+    path: ${DATA}/choly-astra-03-anatomy/floor
+    scale: 1.0
+    translation:
+    - 0.005999999999999998
+    - 0.022999999999999993
+    - 0.12199999999999994
+    visual:
+      diffuse: ${DATA}/choly-astra-03-anatomy/floor/projection.png
+instruments:
+  grasper:
+    kind: grasper
+    mesh: ${DATA}/instruments/dvrk/dvrk_420049.usdc
+    prims:
+      shaft: /Instrument/shaft
+      body: /Instrument/body
+      jaw_left: /Instrument/jaw_left
+      jaw_right: /Instrument/jaw_right
+    scale: 1.0714285714285714
+    trocar:
+    - -0.201857
+    - 0.5432859999999999
+    - 0.965571
+    initial:
+      position:
+      - -0.011000000000000003
+      - 0.027999999999999997
+      - 0.05699999999999994
+    input: primary
+    shaft_spheres:
+      radius: 0.00571429
+      distance: 0.00285714
+    jaw_spheres:
+      count: 13
+      radius: 0.00214286
+      distance: 0.00214286
+      offset:
+      - 0.0
+      - -0.00214286
+      - 0.0
+inputs:
+  pickup:
+    distance: 0.0214286
+    proxy_radius: 0.00714286
+    keys:
+      primary: '1'
+  box:
+    backend: ibcontroller
+    settings:
+      device_index: 0
+      channels: 6
+  primary:
+    backend: minimou
+    scale:
+    - 0.001
+    - 0.001
+    - 0.001
+    settings:
+      device_index: 0
+      handle_readout: raw
+      position_offset:
+      - -0.059000000000000004
+      - 0.00042899999999998495
+      - -0.03442900000000004
+      handle:
+        box: box
+        channel: 1
+systems:
+- type: particles
+  max_velocity: 0.003
+  damping: 0.9
+  damping_at_finalize: true
+- type: tet
+  body: tissue
+  volume_epsilon: 1.0e-22
+  iterations: 5
+- type: surface
+  tet: tet
+- type: attachments
+  body: tissue
+  stiffness: 0.02
+- type: connectors
+  body: tissue
+- type: instrument_control
+  max_velocity: 0.0015
+- type: instrument_contact
+  instruments: instrument_control
+  surface: surface
+  front_side_only:
+  - liver
+  margin: 0.000285714
+- type: grasp
+  instruments: instrument_control
+  contacts: instrument_contact
+- type: volumetric_grasp
+  instruments: instrument_control
+  body: tissue
+- type: tool_force
+  instruments: instrument_control
+  contacts: instrument_contact
+  grasp: grasp
+  volumetric_grasp: volumetric_grasp
+- type: static_contact
+  body: tissue
+  mesh: cavity
+  parts: &id001
+  - liver
+  - fat
+  - gallbladder
+  - biliary
+  - arterial
+  margin: 2.0e-05
+  search: 0.00025
+  id: cavity_contact
+  stiffness: 0.1
+  max_correction: 1.2e-05
+- type: static_contact
+  body: tissue
+  mesh: fat_floor
+  parts: *id001
+  margin: 2.0e-05
+  search: 0.00025
+  id: fat_floor_contact
+  stiffness: 0.1
+  max_correction: 1.2e-05
+- type: bounds
+  lower:
+  - -0.344714
+  - -0.171
+  - -0.6058600000000001
+  upper:
+  - 0.22671400000000003
+  - 1.2575699999999999
+  - 0.10842899999999994
+- type: positive_tets
+  tet: tet
+  particles: particles
+  fraction: 0.05
+  backtracks: 64
+  repair_iterations: 32
+haptics:
+  enabled: false
+  newtons_per_unit: 0.01
+  max_force_n: 0.5
+  handles:
+    max_force_n: 30.0
+render:
+  backend: slang
+  size:
+  - 1280
+  - 720
+  env: 0
+  vsync: false
+  exposure: 0.972
+  tonemap: aces
+  post:
+    ao_enabled: true
+    ao_intensity: 1.637
+    ao_radius: 0.00185714
+    ao_bias: 0.00214286
+    ao_power: 1.608
+    bloom_enabled: true
+    bloom_threshold: 0.5
+    bloom_intensity: 1.783
+    bloom_radius: 6.182
+    fxaa_enabled: true
+  camera:
+    position:
+    - 0.005999999999999998
+    - 0.022999999999999993
+    - 0.16199999999999992
+    fov: 47.0
+    pitch: 0.0
+    yaw: 0.0
+    up:
+    - 0.0
+    - 1.0
+    - 0.0
+    near: 0.00142857
+    far: 14.2857
+  environment:
+    path: ${DATA}/environments/abdomen.hdr
+    intensity: 0.84
+    pitch_degrees: -90.0
+    rotation_degrees: 0.0
+    lighting: true
+  headlight:
+    color:
+    - 1.0
+    - 0.92
+    - 0.78
+    intensity: 0.59
+  debug_spheres: false
+  tip:
+    instrument: grasper
+    distance: 0.0

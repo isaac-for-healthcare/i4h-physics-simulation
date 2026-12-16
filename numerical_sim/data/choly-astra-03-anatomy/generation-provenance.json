@@ -1,0 +1,37 @@
+{
+  "case": "03",
+  "layout": "A",
+  "versions": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "trimesh": "5.2.5",
+    "pymeshlab": "2025.7.post1",
+    "gmsh": "4.15.2",
+    "scikit-image": "0.26.0",
+    "manifold3d": "4.0.0"
+  },
+  "generation_source_sha256": {
+    "common.py": "cbd8fdd7172dc1e4f9cdb05999c00376fa444d32fd20ec8e7b28c4bcd9cf58d1",
+    "reconstruct.py": "187ace3134a93462708da975615ee4c1846a11294fc1b2aac034410694299755",
+    "mesh.py": "095c5bf67c10fe554ec42db415f6376fb1c0107fb1f18aac7996644bd70e03ee",
+    "gmsh_mesh.py": "a51831a367040a5eff8b0a1a497ff6555437dd12a35a7cc0f4531ca29e9108cb",
+    "voxel_solid.py": "d24aab6701b380b4e38f5cf2864a29e9adb6d84710045d31513b0a3eb2ae515c",
+    "adaptive_fat.py": "cf340fb1048190bfd419d8e4087f321709e9933b3d944dd6ae1cce4ed29e21a0",
+    "root_support.py": "1c932114e3de5fa524a38e24bfbb392c620062b74353a09d72764ea9994c1d65",
+    "floor_channels.py": "7fe9d60af9664757c61aaa63c6554d5033feeb5c8dc0bcbd4c56b2c9018eea83",
+    "bundle.py": "298e5914fc38dd1c34d1ceb352c1b4a2b5428bea9ceb869c975e4c80bf83380c"
+  },
+  "coordinate_system": "Assets: original model camera millimetres converted to metres; world origin near hilum",
+  "model_origin_mm": [
+    -6.0,
+    23.0,
+    122.0
+  ],
+  "world_translation_m": [
+    0.006,
+    0.023,
+    0.122
+  ],
+  "arterial_surface_regularization_mm": 0.005,
+  "arterial_regularization_seed": 1003
+}

@@ -1,0 +1,10 @@
+{
+  "case": "03",
+  "passed": true,
+  "numerical": true,
+  "viewer": true,
+  "geometry": true,
+  "context": true,
+  "baseline": true,
+  "bundle_manifest_sha256": "c7af4f23c1a3568b4d27ce4221a647c420b428d10ddcda616b53962bda4460c5"
+}

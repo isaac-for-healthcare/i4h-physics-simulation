@@ -1,0 +1,11 @@
+{
+  "steps": 300,
+  "device": "cuda:0",
+  "step_ms_p50_p95": [
+    197.14095955714583,
+    209.41310026682913
+  ],
+  "case_yaml_sha256": "737a0952f52bad4fa7e9aa89bf93e71609a07e82ac19d96d0492019c35953331",
+  "bundle_manifest_sha256": "c7af4f23c1a3568b4d27ce4221a647c420b428d10ddcda616b53962bda4460c5",
+  "scope": "Production case without validation fixture; compilation/capture excluded; synchronized per frame"
+}

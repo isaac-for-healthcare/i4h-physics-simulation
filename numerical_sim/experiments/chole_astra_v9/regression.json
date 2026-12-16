@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "original_files_unchanged": true,
+  "checks": [
+    {
+      "case": "03",
+      "variant": "deformation",
+      "steps": 5,
+      "finite": true,
+      "yaml_sha256": "07186ed33c9623357eaa504a92e1d9eeb79d53a9317d1f2b80a439aaa5c423f0",
+      "new_features_enabled": false
+    },
+    {
+      "case": "03",
+      "variant": "cavity",
+      "steps": 5,
+      "finite": true,
+      "yaml_sha256": "2a0d52053bf4bf8ff39ca60b966f2fb09c253f61133a385df50576f7124e238e",
+      "new_features_enabled": false
+    },
+    {
+      "case": "08",
+      "variant": "deformation",
+      "steps": 5,
+      "finite": true,
+      "yaml_sha256": "16869af59d58d24f511ac1e696d643db7ed6a58c801c6e33409e30e6ab4737fe",
+      "new_features_enabled": false
+    },
+    {
+      "case": "08",
+      "variant": "cavity",
+      "steps": 5,
+      "finite": true,
+      "yaml_sha256": "02e28d4c17f0eeaa44d4d6fde9283dc2cab9e84990a3196d8b75733d2bb35088",
+      "new_features_enabled": false
+    },
+    {
+      "case": "12",
+      "variant": "deformation",
+      "steps": 5,
+      "finite": true,
+      "yaml_sha256": "48260119bc369504f51062ae5aa23cc494fe18d2817108db7904018936fea2ff",
+      "new_features_enabled": false
+    },
+    {
+      "case": "12",
+      "variant": "cavity",
+      "steps": 5,
+      "finite": true,
+      "yaml_sha256": "7741119a7e11624b2f21e194442b59a5c7c7358178a3818206cc0d57a4b1d515",
+      "new_features_enabled": false
+    }
+  ],
+  "note": "Five-step finite-state compatibility smoke check; does not establish long-term V8 stability"
+}

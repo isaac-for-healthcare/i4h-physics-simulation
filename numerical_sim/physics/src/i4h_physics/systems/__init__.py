@@ -17,6 +17,7 @@ from i4h_physics.systems.mechanics.shell import Shell
 from i4h_physics.systems.mechanics.stretch_breaking import StretchBreaking
 from i4h_physics.systems.mechanics.surface import Surface
 from i4h_physics.systems.mechanics.tet import Tet
+from i4h_physics.systems.mechanics.positive_tets import PositiveTets
 from i4h_physics.systems.rods.material import RodDirectMaterial, RodPbdMaterial
 from i4h_physics.systems.rods.rod_direct import RodDirect
 from i4h_physics.systems.rods.rod_pbd import RodPbd
@@ -26,6 +27,7 @@ from .base import System as System
 SYSTEMS = {
     "particles": Particles,
     "tet": Tet,
+    "positive_tets": PositiveTets,
     "part_contact": PartContact,
     "surface": Surface,
     "attachments": Attachments,

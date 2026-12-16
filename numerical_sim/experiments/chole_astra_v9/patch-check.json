@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "cuda_graph": false,
+      "endpoint_error_mm": 0.0,
+      "intermediate_displacements_mm": [
+        2.000000238418579,
+        3.9999988079071045,
+        5.999999046325684,
+        7.999999523162842
+      ]
+    },
+    {
+      "cuda_graph": true,
+      "endpoint_error_mm": 0.0
+    }
+  ]
+}
