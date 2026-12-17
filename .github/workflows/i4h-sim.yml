@@ -59,7 +59,8 @@ jobs:
           uv pip install --python "$INSTALL_ROOT/domain/bin/python" --find-links dist \
             "i4h-endoluminal[usd]==0.9.0"
           uv pip check --python "$INSTALL_ROOT/domain/bin/python"
+          uv run --locked python scripts/check_ga_metadata.py dist
           for environment in composition domain; do
-            "$INSTALL_ROOT/$environment/bin/python" -I -c 'from importlib.metadata import distribution; n = distribution("newton"); assert n.version == "1.9.0" and n.read_text("direct_url.json") is None'
+            "$INSTALL_ROOT/$environment/bin/python" -I scripts/check_ga_metadata.py
             "$INSTALL_ROOT/$environment/bin/python" -I -c 'from importlib.util import find_spec; from pathlib import Path; import sys; assert all(Path(find_spec(n).origin).is_relative_to(sys.prefix) for n in ("i4h_physics", "i4h_endoluminal", "newton"))'
           done

@@ -460,6 +460,10 @@ def test_live_feedback_toggle_keeps_contact_estimates(captured):
     _, _, _, reference, _ = run("one_way")
     np.testing.assert_allclose(state.body_q.numpy(), reference.body_q.numpy(), atol=1e-6)
 
+    pending = group.force.numpy().copy()
+    mounts.set_feedback(False)
+    np.testing.assert_array_equal(group.force.numpy(), pending)
+
     mounts.set_feedback(True)
     assert not group.force.numpy().any(), "enabling discards old pending reactions"
     for _ in range(2):

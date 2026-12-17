@@ -9,11 +9,13 @@ Use a separate, patched Lab environment. The numerical workspace does not instal
 Isaac Lab or RSL-RL.
 
 The current dependency target is Newton **1.9.0** from PyPI, Warp **1.19.0** and MuJoCo
-Core/Warp **4.1.0**. Runtime qualification of this combination is pending.
+Core/Warp **4.1.0**. The host target is Isaac Lab `0e073af84d22439a71dcbb5078d37e354673c058`.
+Runtime qualification of this combination is tracked in the
+[repair report](../docs/numerical-review-01-07.md).
 
 The table below records the earlier Lab stack for reproducibility. The direct
 qualification scripts retain their checks for that stack; their historical
-results do not qualify 1.9.0 GA. Preserve existing environments and create a separate
+results do not qualify GA. Preserve existing environments and create a separate
 one when qualifying the new target.
 
 | Component | Lab environment |

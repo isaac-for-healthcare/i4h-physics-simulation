@@ -137,6 +137,8 @@ class I4hHostMixin:
         self.i4h.sync_views()
         super()._reset_idx(env_ids)
         if len(ordinary):
+            self.scene.write_data_to_sim()
+            self.i4h.place_after_host_reset(ordinary)
             self.i4h.initialize_particle_history(ordinary)
             if task is not None:
                 self.i4h.reset_procedure(ordinary)

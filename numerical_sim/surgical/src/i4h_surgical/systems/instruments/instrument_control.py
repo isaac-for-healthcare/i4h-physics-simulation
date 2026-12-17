@@ -65,9 +65,13 @@ class InstrumentControl(System):
         return publish_instruments(authoring.scene, declarations, spec.get("id", spec["type"]),
                                    **{key: spec.get(key, getattr(cls, key)) for key in LIVE_FIELDS})
 
+    requires_active_consumers = True
+
     def prepare(self, scene):
         scene.storage.check()
         super().prepare(scene)
+        if not self.enabled:
+            self.zero(None, "held", "grasp_pending", "released", "energized", "fire_on", "fired", "jaw_delta")
 
     def __post_init__(self):
         from i4h_surgical.instrument_storage import LIVE_FIELDS, bind_instruments
@@ -150,6 +154,11 @@ class InstrumentControl(System):
         )
         self._place(scene, self._all, 0)
 
+    def place_after_host_reset(self, scene, mask, previous_mount):
+        wp.launch(place_mounted_pose, dim=(scene.envs, self.count),
+                  inputs=[mask, self.mounted, self.mount_pose], outputs=[self.root, self.shaft_q, self.wrist_q, self.jaw_q], device=scene.device)
+        place_instruments(self, scene, mask, 1, mounted_only=1)
+
     def reset(self, scene, mask):
         reset_instruments(self, scene, mask)
 
@@ -171,11 +180,11 @@ def reset_instruments(self, scene, mask):
     )
     place_instruments(self, scene, mask, 1)
 
-def place_instruments(self, scene, mask, copy_prev: int):
+def place_instruments(self, scene, mask, copy_prev: int, mounted_only: int = 0):
     wp.launch(
         place_spheres,
         dim=(scene.envs, self.sphere_count),
-        inputs=[mask, copy_prev, self.sphere_instrument, self.sphere_role, self.sphere_jaw_sign, self.sphere_local,
+        inputs=[mask, copy_prev, mounted_only, self.sphere_instrument, self.sphere_role, self.sphere_jaw_sign, self.sphere_local,
                 self.sphere_bind, self.sphere_chain, self.sphere_chain_index, self.sphere_chain_count,
                 self.jaw_root_a, self.jaw_root_b, self.wrist_end, self.has_wrist_end, self.wrist_end_bind,
                 self.trocar, self.mounted, self.shaft_spacing, self.wrist_pivot, self.jaw_anchor,
@@ -421,6 +430,7 @@ def reset_pose(
 def place_spheres(
     mask: wp.array(dtype=wp.bool),
     copy_prev: wp.int32,
+    mounted_only: wp.int32,
     sphere_instrument: wp.array(dtype=wp.int32),
     sphere_role: wp.array(dtype=wp.int32),
     sphere_jaw_sign: wp.array(dtype=wp.float32),
@@ -454,6 +464,8 @@ def place_spheres(
     if not mask[env]:
         return
     k = sphere_instrument[s]
+    if mounted_only != 0 and mounted[k] == 0:
+        return
     p = root[env, k]
     sq = shaft_q[env, k]
     wq = wrist_q[env, k]
@@ -504,3 +516,16 @@ def place_spheres(
         sphere_q_prev[env, s] = sphere_q[env, s]
     sphere_q[env, s] = point
     sphere_active[env, s] = active
+
+
+@wp.kernel
+def place_mounted_pose(mask: wp.array(dtype=wp.bool), mounted: wp.array(dtype=wp.int32),
+                       pose: wp.array2d(dtype=wp.transform), root: wp.array2d(dtype=wp.vec3),
+                       shaft: wp.array2d(dtype=wp.quat), wrist: wp.array2d(dtype=wp.quat),
+                       jaw: wp.array2d(dtype=wp.quat)):
+    e, k = wp.tid()
+    if mask[e] and mounted[k] != 0:
+        root[e, k] = wp.transform_get_translation(pose[e, k])
+        shaft[e, k] = wp.transform_get_rotation(pose[e, k])
+        wrist[e, k] = shaft[e, k]
+        jaw[e, k] = shaft[e, k]

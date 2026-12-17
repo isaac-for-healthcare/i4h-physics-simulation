@@ -181,3 +181,20 @@ def test_manual_mount_defaults_and_reset_persistence():
     sim.reset([0])
     np.testing.assert_array_equal(cc.root.numpy()[0], pose[0, :, :3])
     np.testing.assert_array_equal(cc.root.numpy()[1], root[1])
+
+
+@pytest.mark.parametrize('backend', ['rod_direct', 'rod_pbd'])
+@pytest.mark.parametrize('captured', [False, True])
+def test_disabled_numerical_rod_requires_disabling_its_controller(backend, captured):
+    cfg = case(rod=backend)
+    cfg['sim']['cuda_graph'] = captured
+    sim = load_case(cfg)
+    cc = control(sim)
+    sim.step()
+    cc.rod.enabled = False
+    with pytest.raises(ValueError, match='requires active producer'):
+        sim.prepare()
+    cc.enabled = False
+    sim.prepare()
+    sim.step()
+    assert not cc.impulse.numpy().any() and not cc.moment.numpy().any()
