@@ -1,0 +1,34 @@
+{
+  "case": "04",
+  "layout": "A",
+  "global_spacing_mm": 0.6,
+  "local_spacing_mm": 0.1,
+  "local_shape": [
+    571,
+    611,
+    491
+  ],
+  "local_origin_mm": [
+    -4.0,
+    3.0,
+    94.0
+  ],
+  "cystic_neck_trim_samples": 39,
+  "arterial_depth_offset_mm": 0.0,
+  "route_displacement_mm": {
+    "biliary": 0.0,
+    "arterial": 0.5646142948654249
+  },
+  "tree_clearance_sphere_bound_mm": 0.5677121642706338,
+  "arterial_nonincident_route_clearance_mm": 0.2543307837592784,
+  "source_labels_sha256": "0a96aa84ee2267261320ddea3a915faf1173e1783c80f3a34f4da766f914104a",
+  "fixed_floor_channels": true,
+  "assumptions": [
+    "Solid ducts and arteries; no lumens.",
+    "Hidden branches and physical scale are synthetic.",
+    "Local dense patch overrides the common global label volume, including carved background.",
+    "V7.1 layout A is retained; small wall-clearance corrections avoid the gallbladder and ducts.",
+    "The cystic neck and arterial tips are fused to the gallbladder during low-resolution export.",
+    "Fixed foreground fat is fitted around enlarged vessel channels."
+  ]
+}

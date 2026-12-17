@@ -71,7 +71,7 @@ def main():
             print('reusing',name,flush=True);continue
         print('meshing',name,flush=True)
         if name in PARTS[:3]:
-            m=read_surface(NUM/'data'/f'choly-astra-{CASE}'/name)
+            m=read_surface(ORGAN_SOURCE/name)
             original_volume=m.volume
             if name=='fat':
                 from voxel_solid import carved
@@ -97,6 +97,9 @@ def main():
             m.vertices+=m.vertex_normals*rng.uniform(-.005,.005,(len(m.vertices),1))
             assert m.is_volume
         m.export(WORK/(name+'-boundary.ply'))
+        if FRAME_CASE:
+            # The low-resolution builder welds these surfaces before meshing.
+            continue
         from gmsh_mesh import tetrahedralize
         fine={'liver':1.5,'fat':.65,'gallbladder':.9,'biliary':.6,'arterial':.3}[name]
         coarse={'liver':8.,'fat':1.85,'gallbladder':2.35,'biliary':.8,'arterial':.5}[name]

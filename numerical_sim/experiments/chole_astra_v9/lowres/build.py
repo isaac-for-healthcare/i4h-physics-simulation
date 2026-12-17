@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Build compact, solid CMR anatomy variants from the committed high-res cases."""
+"""Build compact, solid CMR anatomy variants from existing V9 cases or source frames."""
 
 from itertools import combinations
 from pathlib import Path
 import json
+import os
 import sys
 import tempfile
 
@@ -19,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 NUM = HERE.parents[2]
 CASES = NUM / "surgical/src/i4h_surgical/cases"
 SOURCE = HERE.parent / "source/surg-astra/v9"
+NEW_FRAMES = ("04", "05", "07", "10")
 sys.path.insert(0, str(SOURCE / "src"))
 from gmsh_mesh import tetrahedralize  # noqa: E402
 
@@ -52,7 +54,7 @@ def reduce_surface(mesh, budget):
     return out
 
 
-def merge(parts, routes, tolerance):
+def merge(parts, routes, tolerance, extend_tips=False):
     """Bridge the cystic neck and both cystic arterial tips with short solid caps."""
     gb = parts["gallbladder"]
     pieces = [gb, parts["arterial"], parts["biliary"]]
@@ -63,10 +65,14 @@ def merge(parts, routes, tolerance):
     ]:
         end = routes[branch][index, :3]
         closest = tm.proximity.closest_point(gb, end[None])[0][0]
+        points = [end, closest]
+        if extend_tips and branch.startswith("arterial__"):
+            # The 07 branches taper below the remesher's edge length.
+            # Include the actual terminal surface in the solid bridge.
+            tip = tm.proximity.closest_point(parts["arterial"], end[None])[0][0]
+            points.append(tip)
         ball = tm.creation.icosphere(subdivisions=1, radius=radius)
-        pieces.append(
-            tm.util.concatenate([ball.copy().apply_translation(p) for p in (end, closest)]).convex_hull
-        )
+        pieces.append(tm.util.concatenate([ball.copy().apply_translation(p) for p in points]).convex_hull)
     joined = tm.boolean.union(pieces, engine="manifold")
     assert joined.body_count == 1 and joined.is_volume
     solid = mf.Manifold(mf.Mesh(np.array(joined.vertices, "f"), np.array(joined.faces, "I")))
@@ -77,7 +83,7 @@ def merge(parts, routes, tolerance):
     return result
 
 
-def clear_interface(outer, inner):
+def clear_interface(outer, inner, smooth=False):
     # Move just the coarse channel walls that intrude on the combined solid.
     for _ in range(15):
         manager = tm.collision.CollisionManager()
@@ -86,7 +92,15 @@ def clear_interface(outer, inner):
         if not hit:
             return
         ids = np.unique(outer.faces[[p.index("outer") for p in pairs]])
-        outer.vertices[ids] -= 0.08 * outer.vertex_normals[ids]
+        if smooth:
+            # Distribute the displacement onto neighboring vertices to keep
+            # narrow fat ridges from folding back onto themselves.
+            offset = np.zeros_like(outer.vertices)
+            offset[ids] = -0.08 * outer.vertex_normals[ids]
+            average = tm.smoothing.laplacian_calculation(outer)
+            outer.vertices += offset * 0.6 + (average @ offset) * 0.8
+        else:
+            outer.vertices[ids] -= 0.08 * outer.vertex_normals[ids]
     raise ValueError("Could not clear coarse tissue interface")
 
 
@@ -104,19 +118,26 @@ def solid(name, mesh, samples):
 
 
 def geometry(case):
-    base = NUM / "data" / f"choly-astra-{case}-anatomy"
-    routes = dict(np.load(SOURCE / "cases" / case / "work/routes.npz"))
+    if case in NEW_FRAMES:
+        from frames import OUT as base, WORK
+
+        routes = dict(np.load(WORK / "routes.npz"))
+    else:
+        base = NUM / "data" / f"choly-astra-{case}-anatomy"
+        routes = dict(np.load(SOURCE / "cases" / case / "work/routes.npz"))
     samples = np.vstack(list(routes.values()))
     original = {name: surface(base / name) for name in BUDGET}
-    parts = {name: reduce_surface(mesh, BUDGET[name]) for name, mesh in original.items()}
-    parts["gallbladder"] = merge(parts, routes, 0.018 if case == "08" else 0.03)
+    # Preserve the narrow liver channel walls during decimation.
+    budget = dict(BUDGET, liver=8500) if case in ("05", "10") else BUDGET
+    parts = {name: reduce_surface(mesh, budget[name]) for name, mesh in original.items()}
+    parts["gallbladder"] = merge(parts, routes, 0.018 if case == "08" else 0.03, extend_tips=case == "07")
     # Break nearly coplanar surface configurations at a sub-voxel scale.
     rng = np.random.default_rng(1000 + int(case))
     for name in SIZES:
         mesh = parts[name]
         mesh.vertices += mesh.vertex_normals * rng.uniform(-0.002, 0.002, (len(mesh.vertices), 1))
     for name in ("liver", "fat"):
-        clear_interface(parts[name], parts["gallbladder"])
+        clear_interface(parts[name], parts["gallbladder"], smooth=case == "05" and name == "fat")
     solids = {name: solid(name, parts[name], samples) for name in SIZES}
     return base, original, routes, solids
 
@@ -247,11 +268,16 @@ def connect(stage, meshes, source, target, ids, spacing, limit, stiffness, weigh
 
 
 def configure(case, stage, meshes, routes, labels):
-    cfg = yaml.safe_load((CASES / f"chole_astra_{case}_1x_anatomy.yaml").read_text())
+    preset = "08" if case in NEW_FRAMES else case
+    cfg = yaml.safe_load((CASES / f"chole_astra_{preset}_1x_anatomy.yaml").read_text())
     tissue = cfg["assets"]["tissue"]
     tissue["type"] = "regional_tet_bundle"  # Standalone 0.9 handles regional pins and UV seams.
     tissue["path"] += "-lowres"
     tissue["parts"] = {name: tissue["parts"][name] for name in SIZES}
+    if case in NEW_FRAMES:
+        from frames import fit_case
+
+        fit_case(cfg, meshes, routes, stage)
     tissue["parts"]["gallbladder"].update(
         spring=0.9, volume=0.9, visual=dict(diffuse=tissue["path"] + "/gallbladder/projection.png")
     )
@@ -294,7 +320,7 @@ def configure(case, stage, meshes, routes, labels):
 
 
 def export(case, base, original, routes, solids):
-    dest = base.with_name(base.name + "-lowres")
+    dest = NUM / "data" / f"choly-astra-{case}-anatomy-lowres"
     scene = CASES / f"chole_astra_{case}_1x_anatomy_lowres.yaml"
     meshes = {name: pair[0] for name, pair in solids.items()}
     labels = face_labels(meshes["gallbladder"], original)
@@ -308,6 +334,10 @@ def export(case, base, original, routes, solids):
             stats["parts"][name] = write_part(
                 stage, name, mesh, t, base, material, cfg["assets"]["tissue"]["translation"]
             )
+        if case in NEW_FRAMES:
+            from frames import copy_inputs
+
+            copy_inputs(stage)
         stats["tetrahedra"] = sum(part["tetrahedra"] for part in stats["parts"].values())
         stats["material_faces"] = dict(
             zip(("gallbladder", "biliary", "arterial"), np.bincount(labels).tolist())
@@ -342,7 +372,23 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cases", nargs="*", default=["03", "08", "12"])
-    for case in parser.parse_args().cases:
-        if case not in ("03", "08", "12"):
-            parser.error("Expected 03, 08 or 12")
+    parser.add_argument(
+        "--prepared", action="store_true", help="Use an existing prepared frame scratch directory"
+    )
+    args = parser.parse_args()
+    for case in args.cases:
+        if case in NEW_FRAMES:
+            if not args.prepared:
+                from prepare_frames import prepare
+
+                prepare(case)
+                continue
+            if (
+                len(args.cases) != 1
+                or os.environ.get("CMR_CASE") != case
+                or not os.environ.get("ASTRA_BUILD_DIR")
+            ):
+                parser.error("Prepared builds require one matching CMR_CASE and ASTRA_BUILD_DIR")
+        elif case not in ("03", "08", "12"):
+            parser.error("Unknown CMR case")
         export(case, *geometry(case))

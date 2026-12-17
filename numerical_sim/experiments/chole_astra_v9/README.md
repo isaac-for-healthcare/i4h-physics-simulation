@@ -1,5 +1,7 @@
 # CMR V9 anatomy experiment
 
+For live simulation, see the [seven low-resolution cases](lowres/README.md), including CMR 04, 05, 07 and 10. These combine vessels with the gallbladder and have separate performance measurements. The qualification reports below cover the original high-resolution cases.
+
 This pipeline builds separate tet bundles with independently deformable solid biliary and layout-A arterial trees. Accepted cases are listed in the per-case reports. Existing six V8 scenes are retained. Case-specific reports and acceptance evidence are in `reports/`. Read their status before use.
 
 The source snapshot includes the synthetic centreline definitions, original case metadata, source images, region masks, coarse label inputs, generator, inspection page and validation scripts. Reconstruct one case with `ASTRA_PYTHON=/path/to/astra/python bash rebuild.sh 03`. Install `source/surg-astra/v9/requirements.txt` in a separate generation environment. C++17 and the system libraries required by Gmsh/PyMeshLab are needed. Compile `source/surg-astra/v71/src/sdf.cpp` to `sdf.so` with `g++ -O3 -shared -fPIC source/surg-astra/v71/src/sdf.cpp -o source/surg-astra/v71/src/sdf.so` before meshing. Output is the existing checkout's `numerical_sim/data` and a new anatomy YAML; V8 assets remain inputs.

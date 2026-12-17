@@ -1,0 +1,48 @@
+{
+  "case": "07",
+  "parts": {
+    "liver": {
+      "particles": 3952,
+      "tetrahedra": 12809,
+      "minimum_rest_volume_mm3": 0.2283138722079827,
+      "volume_ml": 1411.6273655856533,
+      "surface_faces": 6500
+    },
+    "fat": {
+      "particles": 5935,
+      "tetrahedra": 19389,
+      "minimum_rest_volume_mm3": 0.005791846458634299,
+      "volume_ml": 24.24104214061691,
+      "surface_faces": 10000
+    },
+    "gallbladder": {
+      "particles": 9399,
+      "tetrahedra": 30729,
+      "minimum_rest_volume_mm3": 5.665090809843844e-06,
+      "volume_ml": 49.678068304741714,
+      "surface_faces": 14744
+    }
+  },
+  "gap_mm": {
+    "liver-fat": 0.4498403605634016,
+    "liver-gallbladder": 0.002413402608017971,
+    "liver-lining": 43.98988469339749,
+    "liver-floor": 3.938885591096467,
+    "fat-gallbladder": 0.1820109014382711,
+    "fat-lining": 49.75455585448559,
+    "fat-floor": 15.359534073946962,
+    "gallbladder-lining": 50.90081532391012,
+    "gallbladder-floor": 10.049813751889257
+  },
+  "connectors": {
+    "fat-liver.connector": 466,
+    "gallbladder-fat.connector": 865,
+    "gallbladder-liver.connector": 84
+  },
+  "tetrahedra": 62927,
+  "material_faces": {
+    "gallbladder": 3105,
+    "biliary": 4008,
+    "arterial": 7631
+  }
+}

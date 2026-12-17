@@ -63,7 +63,7 @@ def benchmark(case):
 
 if __name__ == "__main__":
     for case in sys.argv[1:] or ("03", "08", "12"):
-        if case not in ("03", "08", "12"):
-            raise ValueError("Expected 03, 08 or 12")
+        if case not in ("03", "04", "05", "07", "08", "10", "12"):
+            raise ValueError("Unknown CMR case")
         result = benchmark(case)
         (HERE / f"benchmark-{case}.json").write_text(json.dumps(result, indent=2) + "\n")

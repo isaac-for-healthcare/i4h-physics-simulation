@@ -38,7 +38,7 @@ def main():
     duct={k:np.c_[c.world(v[:,:3]),v[:,3]] for k,v in c.duct.items()}
     artery={k:np.c_[c.world(v[:,:3]),v[:,3]] for k,v in c.routes('A').items()}
     original_routes={k:v.copy() for k,v in artery.items()}
-    gallbladder=read_surface(NUM/'data'/f'choly-astra-{CASE}/gallbladder')
+    gallbladder=read_surface(ORGAN_SOURCE/'gallbladder')
     # Assign the existing neck to the gallbladder. The separate duct starts
     # outside it, rather than carving away the photographed gallbladder outline.
     line=duct['Cystic duct']
@@ -105,7 +105,7 @@ def main():
             floor_channel=surface(nd.binary_fill_holes(balls(duct if name=='biliary' else artery,lo,shape,h,.70)),lo,h)
             floor_channel.export(WORK/(name+'-floor-channel.ply'))
         print(name,'components',m.body_count,'triangles',len(m.faces),flush=True)
-    src=ROOT/'v8'/('labels.npz' if CASE=='08' else f'cases/{CASE}/labels.npz')
+    src=BUILD_DIR/'v8'/('labels.npz' if CASE=='08' else f'cases/{CASE}/labels.npz')
     z=np.load(src)
     np.savez_compressed(HOME/'labels.npz',labels=z['labels'],origin_mm=z['origin_mm'],spacing_mm=z['spacing_mm'],names=['background',*PARTS])
     local=np.empty(shape,'B')
@@ -126,5 +126,7 @@ def main():
         tree_clearance_sphere_bound_mm=float(gap),arterial_nonincident_route_clearance_mm=float(self_gap.min()),source_labels_sha256=sha(src),fixed_floor_channels=carve_floor,
         assumptions=['Solid ducts and arteries; no lumens.','Hidden branches and physical scale are synthetic.',
         'Local dense patch overrides the common global label volume, including carved background.',
-        'V7.1 layout A is retained; small wall-clearance corrections avoid the gallbladder and ducts.', 'The existing gallbladder owns the neck; its original surface is preserved.', 'Hidden channels are carved in a V9 copy of the fixed V8.3 foreground fat.']))
+        'V7.1 layout A is retained; small wall-clearance corrections avoid the gallbladder and ducts.',
+        'The cystic neck and arterial tips are fused to the gallbladder during low-resolution export.' if FRAME_CASE else 'The existing gallbladder owns the neck; its original surface is preserved.',
+        'Fixed foreground fat is fitted around enlarged vessel channels.' if FRAME_CASE else 'Hidden channels are carved in a V9 copy of the fixed V8.3 foreground fat.']))
 if __name__=='__main__':main()

@@ -1,0 +1,105 @@
+{
+  "case": "04",
+  "particles": 18477,
+  "tetrahedra": 59032,
+  "connectors": 1089,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 2g.48gb",
+  "cuda_graph": true,
+  "steps": 300,
+  "physics_ms_median_p95": [
+    8.470070315524936,
+    8.546104561537504
+  ],
+  "samples": [
+    {
+      "step": 30,
+      "inverted": 4,
+      "max_displacement_mm": {
+        "liver": 1.6127210855484009,
+        "fat": 1.7283291816711426,
+        "gallbladder": 3.135416030883789
+      }
+    },
+    {
+      "step": 60,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7774134874343872,
+        "fat": 2.0964221954345703,
+        "gallbladder": 6.304370880126953
+      }
+    },
+    {
+      "step": 90,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7898342609405518,
+        "fat": 2.2481727600097656,
+        "gallbladder": 8.845243453979492
+      }
+    },
+    {
+      "step": 120,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7929677963256836,
+        "fat": 2.3100030422210693,
+        "gallbladder": 10.352070808410645
+      }
+    },
+    {
+      "step": 150,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7947951555252075,
+        "fat": 2.3306074142456055,
+        "gallbladder": 11.217903137207031
+      }
+    },
+    {
+      "step": 180,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7963823080062866,
+        "fat": 2.344708204269409,
+        "gallbladder": 12.59463882446289
+      }
+    },
+    {
+      "step": 210,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7975578308105469,
+        "fat": 2.3740949630737305,
+        "gallbladder": 14.865089416503906
+      }
+    },
+    {
+      "step": 240,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7983253002166748,
+        "fat": 2.4013826847076416,
+        "gallbladder": 17.161975860595703
+      }
+    },
+    {
+      "step": 270,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.798933506011963,
+        "fat": 2.428022861480713,
+        "gallbladder": 19.475427627563477
+      }
+    },
+    {
+      "step": 300,
+      "inverted": 6,
+      "max_displacement_mm": {
+        "liver": 1.7995524406433105,
+        "fat": 2.454909086227417,
+        "gallbladder": 21.776809692382812
+      }
+    }
+  ]
+}

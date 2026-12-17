@@ -6,16 +6,16 @@ from scipy import ndimage as nd
 import json, os
 ROOT=Path(__file__).resolve().parents[2]
 CASE=os.environ.get('CMR_CASE','08')
-if CASE not in ('03','08','12'):
-    raise ValueError('CMR_CASE must be 03, 08 or 12')
-V8=ROOT/'v8'
+if CASE not in ('03','04','05','07','08','10','12'):
+    raise ValueError('Unknown CMR case')
+V8=Path(os.environ.get('ASTRA_BUILD_DIR',ROOT))/'v8'
 HOME=V8 if CASE=='08' else V8/'cases'/CASE
 W=HOME/'work'
 PARTS=['liver','fat','gallbladder']
 SOURCES=[f'v4/organs/{CASE}/Liver.npz',f'v71/models/{CASE}/Fat.npz',f'v7_cases/work/{CASE}/Gallbladder.npz']
 def raster(z,lo,shape,h):
     faces=np.ascontiguousarray((z['v'][z['f']].astype('d')-lo)/h)
-    lib=ct.CDLL(str(ROOT/'v71/src/sdf.so'))
+    lib=ct.CDLL(os.environ.get('ASTRA_SDF',str(ROOT/'v71/src/sdf.so')))
     a=np.zeros(shape,'B')
     lib.fill(len(faces),ct.c_void_p(faces.ctypes.data),*shape,ct.c_void_p(a.ctypes.data))
     assert not a[:,:,-1].any()
