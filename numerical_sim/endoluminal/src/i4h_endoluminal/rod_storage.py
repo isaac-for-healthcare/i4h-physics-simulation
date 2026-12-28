@@ -6,17 +6,10 @@ from functools import partial
 
 import numpy as np
 import warp as wp
-from i4h_physics.rod_storage import Record, alias, bind_record, body_signature
+from i4h_physics.rod_storage import Record, alias, bind_record, body_signature, live_rows
 from i4h_physics.storage import Owner, defer_declaration, scene_record
 
 CATHETER_LIVE = ("track_length", "track_stiffness", "max_delta", "max_angular_speed", "rates", "lower", "upper")
-
-
-def _insertion_limits(value):
-    """Insertion limit (first component) of a shared (3,) vector or of every row of a {per_env: rows} mapping."""
-    if isinstance(value, dict):
-        value = value["per_env"]
-    return np.asarray(value)[..., 0]
 
 
 def declare_catheter_control(scene, rod, *, track_length, system_id="catheter_control", **settings):
@@ -80,11 +73,12 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         arc[v, :n], arc[v, n:] = a, a[-1]
         frames[v, :len(f)], frames[v, len(f):] = f, f[-1]
         counts[v] = n
-        if r.root_mode == "track":
-            lower = _insertion_limits(settings.get("lower", CatheterControl.lower))
-            upper = _insertion_limits(settings.get("upper", CatheterControl.upper))
-            if np.any(np.maximum(0, lower) > np.minimum(float(a[-1]), upper)):
-                raise ValueError("insertion limits do not intersect track_path")
+    if paths and r.root_mode == "track":
+        # Each environment's limits apply only to the route of its own rod variant, as in CatheterControl.prepare().
+        lower, upper = (live_rows(scene, settings.get(key, getattr(CatheterControl, key)))[:, 0]
+                        for key in ("lower", "upper"))
+        if np.any(np.maximum(0, lower) > np.minimum(arc[:, -1][body.variant_of_env], upper)):
+            raise ValueError("insertion limits do not intersect track_path")
     speed = settings.get("max_angular_speed", CatheterControl.max_angular_speed)
     if not np.isfinite(speed) or speed <= 0:
         raise ValueError("max_angular_speed must be finite and positive")
