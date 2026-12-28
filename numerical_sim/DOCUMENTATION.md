@@ -126,6 +126,8 @@ keep `CoupledSolver` until their release ships Newton 1.8 and Warp 1.17.
 Positions and commands use the component frame; quaternions use XYZW. The host
 applies environment placement at the boundary. Shipped cases do not share a verified
 SI calibration: report case-coordinate units unless a case is independently calibrated.
+This includes the wall and vessel displacement of the endoluminal cases: no case-unit to
+millimetre scale is defined, so a millimetre value or tolerance for them is not claimed.
 
 ## Known limitations
 
