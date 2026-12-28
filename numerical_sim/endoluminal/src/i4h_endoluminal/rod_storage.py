@@ -12,6 +12,13 @@ from i4h_physics.storage import Owner, defer_declaration, scene_record
 CATHETER_LIVE = ("track_length", "track_stiffness", "max_delta", "max_angular_speed", "rates", "lower", "upper")
 
 
+def _insertion_limits(value):
+    """Insertion limit (first component) of a shared (3,) vector or of every row of a {per_env: rows} mapping."""
+    if isinstance(value, dict):
+        value = value["per_env"]
+    return np.asarray(value)[..., 0]
+
+
 def declare_catheter_control(scene, rod, *, track_length, system_id="catheter_control", **settings):
     """Declare storage before allocation; explicit controller free-node counts must match this declaration."""
     defer_declaration(
@@ -37,8 +44,11 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         raise ValueError("catheter_control.tip_edges outside declared bend range")
     for key in CATHETER_LIVE:
         value = settings.get(key, getattr(CatheterControl, key, None))
-        if key in ("rates", "lower", "upper") and np.asarray(value).shape != (3,):
-            raise ValueError(f"catheter_control.{key} must have 3 entries")
+        if key in ("rates", "lower", "upper"):
+            # An explicit {per_env: rows} mapping is validated by r.live(); check each row, not the mapping.
+            rows = value["per_env"] if isinstance(value, dict) and set(value) == {"per_env"} else [value]
+            if any(np.asarray(row).shape != (3,) for row in rows):
+                raise ValueError(f"catheter_control.{key} must have 3 entries")
         r.live(key, value)
     free = settings.get("distal_free_nodes")
     if free is None:
@@ -71,9 +81,9 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         frames[v, :len(f)], frames[v, len(f):] = f, f[-1]
         counts[v] = n
         if r.root_mode == "track":
-            lower = np.asarray(settings.get("lower", CatheterControl.lower))
-            upper = np.asarray(settings.get("upper", CatheterControl.upper))
-            if max(0, lower[0]) > min(float(a[-1]), upper[0]):
+            lower = _insertion_limits(settings.get("lower", CatheterControl.lower))
+            upper = _insertion_limits(settings.get("upper", CatheterControl.upper))
+            if np.any(np.maximum(0, lower) > np.minimum(float(a[-1]), upper)):
                 raise ValueError("insertion limits do not intersect track_path")
     speed = settings.get("max_angular_speed", CatheterControl.max_angular_speed)
     if not np.isfinite(speed) or speed <= 0:
