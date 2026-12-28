@@ -85,3 +85,43 @@ def test_si_rigidity_revalidates_edited_rows_during_prepare(name, invalid):
     getattr(rod, name).assign(np.float32([100.0, invalid]))
     with pytest.raises(ValueError, match=f"{name} must be finite and positive"):
         rod.prepare(scene)
+
+
+@pytest.mark.parametrize("name,rows", [("rates", [[1.0, 2.0, 3.0], [2.0, 4.0, 6.0]]),
+                                       ("lower", [[0.0, -1.0, -1.0], [0.1, -2.0, -2.0]]),
+                                       ("upper", [[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]])])
+def test_catheter_control_accepts_per_env_vector_rows(name, rows):
+    scene = declared_scene(control={name: {"per_env": rows}})
+    rod = RodDirect(scene, body="rod")
+    controller = CatheterControl(scene, rod=rod, track_length=1.0, tip_edges=8, **{name: {"per_env": rows}})
+    controller.prepare(scene)
+    np.testing.assert_allclose(getattr(controller, name).numpy(), np.float32(rows))
+
+
+def test_catheter_control_per_env_rows_are_still_validated():
+    with pytest.raises(ValueError, match="per_env values must have one finite row per environment"):
+        declared_scene(control={"rates": {"per_env": [[1.0, 2.0, 3.0]]}})
+    with pytest.raises(ValueError, match="catheter_control.rates must have 3 entries"):
+        declared_scene(control={"rates": {"per_env": [[1.0, 2.0], [1.0, 2.0]]}})
+    with pytest.raises(ValueError, match="catheter_control.rates must have 3 entries"):
+        declared_scene(control={"rates": [1.0, 2.0]})
+
+
+# Variant 0 has a 0.3 route and variant 1 a 1.0 route; environment i uses variant i.
+MIXED_ROUTES = [[[0, 0, .2], [.3, 0, .2]], [[0, .1, .2], [1.0, .1, .2]]]
+
+
+def test_per_env_insertion_limits_are_checked_against_own_route():
+    lower = {"per_env": [[0.0, -1.0, -1.0], [0.6, -1.0, -1.0]]}
+    scene = declared_scene(control={"track_path": MIXED_ROUTES, "lower": lower})
+    np.testing.assert_array_equal(scene.body("rod").variant_of_env, [0, 1])
+    rod = RodDirect(scene, body="rod")
+    controller = CatheterControl(scene, rod=rod, track_length=1.0, tip_edges=8, track_path=MIXED_ROUTES, lower=lower)
+    controller.prepare(scene)
+    np.testing.assert_allclose(controller.lower.numpy(), np.float32(lower["per_env"]))
+
+
+@pytest.mark.parametrize("lower", [{"per_env": [[0.6, -1.0, -1.0], [0.0, -1.0, -1.0]]}, [0.6, -1.0, -1.0]])
+def test_insertion_limits_outside_own_route_are_rejected(lower):
+    with pytest.raises(ValueError, match="insertion limits do not intersect track_path"):
+        declared_scene(control={"track_path": MIXED_ROUTES, "lower": lower})

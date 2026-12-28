@@ -6,7 +6,7 @@ from functools import partial
 
 import numpy as np
 import warp as wp
-from i4h_physics.rod_storage import Record, alias, bind_record, body_signature
+from i4h_physics.rod_storage import Record, alias, bind_record, body_signature, live_rows
 from i4h_physics.storage import Owner, defer_declaration, scene_record
 
 CATHETER_LIVE = ("track_length", "track_stiffness", "max_delta", "max_angular_speed", "rates", "lower", "upper")
@@ -37,8 +37,11 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         raise ValueError("catheter_control.tip_edges outside declared bend range")
     for key in CATHETER_LIVE:
         value = settings.get(key, getattr(CatheterControl, key, None))
-        if key in ("rates", "lower", "upper") and np.asarray(value).shape != (3,):
-            raise ValueError(f"catheter_control.{key} must have 3 entries")
+        if key in ("rates", "lower", "upper"):
+            # An explicit {per_env: rows} mapping is validated by r.live(); check each row, not the mapping.
+            rows = value["per_env"] if isinstance(value, dict) and set(value) == {"per_env"} else [value]
+            if any(np.asarray(row).shape != (3,) for row in rows):
+                raise ValueError(f"catheter_control.{key} must have 3 entries")
         r.live(key, value)
     free = settings.get("distal_free_nodes")
     if free is None:
@@ -70,11 +73,12 @@ def publish_catheter_control(scene, declarations, system_id, *, rod, settings):
         arc[v, :n], arc[v, n:] = a, a[-1]
         frames[v, :len(f)], frames[v, len(f):] = f, f[-1]
         counts[v] = n
-        if r.root_mode == "track":
-            lower = np.asarray(settings.get("lower", CatheterControl.lower))
-            upper = np.asarray(settings.get("upper", CatheterControl.upper))
-            if max(0, lower[0]) > min(float(a[-1]), upper[0]):
-                raise ValueError("insertion limits do not intersect track_path")
+    if paths and r.root_mode == "track":
+        # Each environment's limits apply only to the route of its own rod variant, as in CatheterControl.prepare().
+        lower, upper = (live_rows(scene, settings.get(key, getattr(CatheterControl, key)))[:, 0]
+                        for key in ("lower", "upper"))
+        if np.any(np.maximum(0, lower) > np.minimum(arc[:, -1][body.variant_of_env], upper)):
+            raise ValueError("insertion limits do not intersect track_path")
     speed = settings.get("max_angular_speed", CatheterControl.max_angular_speed)
     if not np.isfinite(speed) or speed <= 0:
         raise ValueError("max_angular_speed must be finite and positive")
