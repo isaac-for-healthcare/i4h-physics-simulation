@@ -335,6 +335,12 @@ class I4hComponent:
         self._order("in")
         self._live().physics.reset(env_ids, mask=mask)
 
+    def place_after_host_reset(self, env_ids=None):
+        """Place ordinary mounted geometry after the host's reset events."""
+        self._order("in")
+        self._live().physics.place_after_host_reset(env_ids)
+        self.sync_views()
+
     def save(self, dst_state, dst_control, env_ids=None, *, mask=None) -> None:
         """Copy the selected worlds' i4h-owned rows into another State and Control of the host's Model."""
         self._order("in")

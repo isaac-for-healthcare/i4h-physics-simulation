@@ -46,10 +46,12 @@ def test_mixed_reset_preserves_restored_history():
     host = Host.__new__(Host)
     host.i4h = SimpleNamespace(
         reset=event("physical"),
+        place_after_host_reset=event("placement"),
         sync_views=lambda: trace.append(("sync", [])),
         initialize_particle_history=event("history"),
         reset_procedure=event("procedure"),
     )
+    host.scene = SimpleNamespace(write_data_to_sim=event("host_writes"))
     host.i4h_task = None
     host.extras = {}
     host._reset_idx(torch.tensor([0, 1, 2]))
@@ -58,6 +60,8 @@ def test_mixed_reset_preserves_restored_history():
         ("physical", [0, 2]),
         ("sync", []),
         ("lab_events", [0, 1, 2]),
+        ("host_writes", []),
+        ("placement", [0, 2]),
         ("history", [0, 2]),
         ("arena_reset", [0, 2]),
         ("restore", [1]),

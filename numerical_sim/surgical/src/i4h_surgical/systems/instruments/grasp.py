@@ -139,7 +139,7 @@ class Grasp(System):
     def prepare(self, scene):
         super().prepare(scene)
         if not self.enabled:  # no longer zeroed at step start: its last contribution would stay in the tool force
-            self.zero(None, *self.IMPULSES)
+            self.zero(None, *self.IMPULSES, "active", "count", "pending")
 
     def reset(self, scene, mask):
         E, n, G = scene.envs, self.instruments.count, int(self.slots)

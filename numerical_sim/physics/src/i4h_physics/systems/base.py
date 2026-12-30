@@ -84,6 +84,8 @@ class System:
     structural: ClassVar[tuple[str, ...]] = ("enabled",)
     refs: ClassVar[tuple[str, ...]] = ()
     state_products: ClassVar[tuple[str, ...]] = ()  # per-env products a host observes and records
+    active_refs: ClassVar[tuple[str, ...]] = ()
+    requires_active_consumers: ClassVar[bool] = False
     is_control: ClassVar[bool] = False  # reads ``actions`` written from outside the step
     command_view_spec: ClassVar[dict[str, tuple[int, int]] | None] = None
 
@@ -147,6 +149,17 @@ class System:
     def prepare(self, scene: Scene) -> None:
         """Called by ``Stepper.prepare()`` before the capture; check or rebuild structural state here (a subclass
         with more to do calls ``super().prepare(scene)`` first)."""
+        if self.enabled:
+            for name in self.refs:
+                producer = getattr(self, name, None)
+                if producer is not None and (name in self.active_refs or getattr(producer, "requires_active_consumers", False)) and not producer.enabled:
+                    raise ValueError(f"{self.id or type(self).__name__} requires active producer {producer.id or name}")
+        else:
+            # Reaction products must never be reused after their producer stops.
+            for name in ("impulse", "moment"):
+                value = getattr(self, name, None)
+                if isinstance(value, wp.array):
+                    value.zero_()
         names = getattr(self, "_frozen", ())
         if names and tuple(_frozen_value(getattr(self, n)) for n in names) != self._built:
             kind = type(self).__module__.rsplit(".", 1)[-1]  # the YAML kind (module name)
@@ -187,6 +200,14 @@ class System:
         pass
 
     def step_end(self, scene: Scene, dt: float) -> None:
+        pass
+
+    def step_commit(self, scene: Scene, dt: float) -> None:
+        """Publish accepted-step evidence once after the physical interval succeeds."""
+        pass
+
+    def place_after_host_reset(self, scene: Scene, mask: wp.array, previous_mount) -> None:
+        """Place domain geometry after host reset events and selected FK."""
         pass
 
     def reset(self, scene: Scene, mask: wp.array) -> None:

@@ -62,11 +62,9 @@ uv pip install --python /tmp/i4h-domain/bin/python --find-links dist \
 uv pip check --python /tmp/i4h-domain/bin/python
 ```
 
-Newton installs from PyPI at the version pinned in
-[physics/pyproject.toml](physics/pyproject.toml).
-The current target is Newton 1.9.0 GA with Warp 1.19.0 and optional MuJoCo
-Core/Warp 4.1.0. This dependency repin requires fresh runtime qualification;
-earlier results retain their original stack and do not qualify GA.
+Newton 1.9.0 is installed transitively from PyPI, with Warp 1.19.0 and optional
+MuJoCo Core/Warp 4.1.0. Earlier qualification results retain their original stack.
+See the [GA repair qualification](docs/numerical-review-01-07.md) for current gates and evidence.
 See the [composition example](examples/composition/README.md) for an external application.
 
 ## Documentation

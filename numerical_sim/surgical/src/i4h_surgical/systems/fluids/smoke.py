@@ -29,7 +29,7 @@ import warp as wp
 from i4h_physics.checks import check_float, check_int
 from i4h_physics.systems.base import System
 from i4h_surgical.systems.contact.instrument_contact import InstrumentContact
-from i4h_surgical.systems.fluids.emitter import take
+from i4h_surgical.systems.fluids.emitter import ring_index, spawn_cap, take, validate_emission
 from i4h_surgical.systems.instruments.instrument_control import PRIM_KINDS, InstrumentControl
 from i4h_surgical.systems.instruments.thermal import Thermal
 
@@ -64,6 +64,7 @@ class Smoke(System):
                              count=check_int("smoke.count", spec.get("count", cls.count), 1))
 
     def __post_init__(self):
+        validate_emission(self, ranges=("lifetime", "speed", "upward"), nonnegative=("rate", "spawn_radius"))
         scene = self.scene
         ic, cc, th = self.instruments, self.contacts, self.thermal
         if not isinstance(ic, InstrumentControl) or not isinstance(cc, InstrumentContact) or not isinstance(th, Thermal):
@@ -71,7 +72,7 @@ class Smoke(System):
         if self.instrument not in ic.names:
             raise ValueError(f"smoke: unknown instrument {self.instrument!r}; known: {ic.names}")
         self.count = check_int("smoke.count", self.count, 1)
-        self.max_spawn = check_int("smoke.max_spawn", self.max_spawn, 1)
+        self.max_spawn = spawn_cap("smoke.max_spawn", self.max_spawn)
         self.k = k = ic.names.index(self.instrument)
         kinds, owners = ic.host_prim_kind, ic.host_prim_instrument
         chain = (kinds == PRIM_KINDS["wrist"]) | (kinds == PRIM_KINDS["shaft"])
@@ -192,7 +193,7 @@ def spawn_smoke(
     t = take(acc[env], rate[env] * dt, max_spawn)
     n = int(t[0])
     acc[env] = t[1]
-    base = cursor[env]
+    base = ring_index(cursor[env], count)
     cursor[env] = (base + n) % count  # kept below count so it never wraps int32
     state = wp.rand_init(serial[env] * 7919 + 13, env * count + base)
     for j in range(n):

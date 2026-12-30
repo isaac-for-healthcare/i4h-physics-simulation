@@ -46,7 +46,7 @@ class TipEvidence(System):
         self.count.zero_()
         self.overflow.zero_()
 
-    def step_end(self, scene, dt):
+    def step_commit(self, scene, dt):
         wp.launch(record_tip, scene.envs, inputs=[self.q, self.flags, self.node],
                   outputs=[self.positions, self.active, self.count, self.overflow], device=scene.device)
 

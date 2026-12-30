@@ -16,5 +16,7 @@ uv pip check --python /tmp/i4h-composition/bin/python
 /tmp/i4h-composition/bin/i4h-mount-example
 ```
 
+Newton 1.9.0 is installed transitively from PyPI; see
+[built-package installation](../../README.md#install-built-packages-with-uv).
 The simulation requires CUDA but no production assets. The implementation is in
 [src/i4h_mount_example](src/i4h_mount_example).

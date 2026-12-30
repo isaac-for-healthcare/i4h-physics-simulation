@@ -4,14 +4,14 @@
 
 import inspect
 
-NEWTON_REVISION = "1.9.0"
+NEWTON_VERSION = "1.9.0"
 
 
 def require_model_finalizer(builder):
     """Check the bound registration call, without registering or running a callback."""
     hook = getattr(builder, "_add_custom_attribute_model_finalizer", None)
     message = (
-        f"i4h_physics requires Newton {NEWTON_REVISION}: callable "
+        f"i4h_physics requires Newton {NEWTON_VERSION}: callable "
         "ModelBuilder._add_custom_attribute_model_finalizer(key, finalizer), with "
         "finalizer(builder, model, custom_attribute) called during model finalization"
     )

@@ -169,6 +169,9 @@ class Continuation:
             if rows and any(row.shape != rows[0].shape for row in rows):
                 raise ValueError(f"nonuniform continuation rows: {name}")
             result[name] = np.stack(rows) if rows else np.empty((0, 0, *data.shape[1:]), data.dtype)
+        feedback = getattr(self, "proxy_feedback", None)
+        if feedback is not None:
+            result.update(feedback.export_worlds(ids))
         return result
 
     def validate_worlds(self, bundle, env_ids=None):
@@ -177,7 +180,10 @@ class Continuation:
         if ids.ndim != 1 or np.any(ids < 0) or np.any(ids >= self.scene.envs) or len(np.unique(ids)) != len(ids):
             raise ValueError("invalid continuation world selection")
         layout = self.portable_layout()
-        if set(bundle) != set(layout):
+        from i4h_physics.proxy_feedback import KEYS
+        feedback = getattr(self, "proxy_feedback", None)
+        expected = set(layout) | (KEYS if feedback is not None else set())
+        if set(bundle) != expected:
             raise ValueError("continuation fields differ")
         writes = []
         for name, (array, worlds) in layout.items():
@@ -199,6 +205,8 @@ class Continuation:
                     shared_value = value
                 data[selected] = values
             writes.append((array, data))
+        if feedback is not None:
+            writes.extend(feedback.validate_worlds(bundle, ids))
         return writes
 
     def import_worlds(self, bundle, env_ids=None):

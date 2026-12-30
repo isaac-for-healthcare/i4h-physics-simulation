@@ -26,11 +26,10 @@ from dataclasses import dataclass
 
 import numpy as np
 import warp as wp
-from i4h_physics.checks import check_int
 from i4h_physics.systems.base import System
 from i4h_physics.systems.fluids.fluid import Fluid
 from i4h_surgical.loaders.instrument_usd import CHAIN_FIXED
-from i4h_surgical.systems.fluids.emitter import release, take
+from i4h_surgical.systems.fluids.emitter import release, ring_index, spawn_cap, take, validate_emission
 from i4h_surgical.systems.instruments.clipping import Clipping
 from i4h_surgical.systems.instruments.cutting import Cutting
 from i4h_surgical.systems.instruments.instrument_control import InstrumentControl
@@ -64,8 +63,9 @@ class Bleeding(System):
         return publish_bleeding(authoring.scene, declarations, spec.get("id", spec["type"]), centreline=spec["centreline"])
 
     def __post_init__(self):
+        validate_emission(self, vectors=("direction",), nonnegative=("rate", "speed", "spawn_radius", "margin"))
         scene = self.scene
-        self.max_spawn = check_int("bleeding.max_spawn", self.max_spawn)
+        self.max_spawn = spawn_cap("bleeding.max_spawn", self.max_spawn, 0)
         E, dev = scene.envs, scene.device
         fl, cl, ic = self.fluid, self.centreline, self.instruments
         if not isinstance(fl, Fluid) or not isinstance(cl, Centreline) or not isinstance(ic, InstrumentControl):
@@ -111,6 +111,10 @@ class Bleeding(System):
         self.sources = wp.zeros(E, dtype=wp.int32, device=dev)
         self.clipped = self.clipping.clipped if self.clipping is not None else wp.zeros((E, K), dtype=wp.int32, device=dev)
 
+
+    def prepare(self, scene):
+        super().prepare(scene)
+        self.max_spawn = spawn_cap("bleeding.max_spawn", self.max_spawn, 0)
 
     def step_end(self, scene, dt):
         """Mark the cuts after the step's deletions, the centreline update and the cut signal of the same step."""
@@ -196,7 +200,7 @@ def find_leaks(
     cursor: wp.array2d(dtype=wp.int32),
 ):
     env = wp.tid()
-    cursor[env, f] = cursor[env, f] % count  # the sources add to the ring by atomics; keep it from wrapping int32
+    cursor[env, f] = ring_index(cursor[env, f], count)  # the sources add to the ring by atomics; keep it from wrapping int32
     first = wp.int32(-1)
     last = wp.int32(-1)
     for n in range(node_lo, node_hi):

@@ -19,6 +19,7 @@ class PhysicsBinding:
         self._core = sim.solver
         self._runtime = sim.solver
         self._prepare = None
+        self._placement_mounts = []
         self._prepare_episode_reset = None
         self._prepared = None
         self.procedure = self.after_step = self.observables = self.contacts = None
@@ -36,6 +37,8 @@ class PhysicsBinding:
         binding._standalone = None
         binding._core, binding._runtime, binding._prepare = core, runtime, prepare
         binding._prepare_episode_reset = prepare_episode_reset
+        binding._placement_mounts = [(system, wp.clone(system.mount_pose)) for system in core.systems
+                                     if hasattr(system, "mount_pose")]
         binding._prepared = None
         binding.procedure = binding.after_step = binding.observables = binding.contacts = None
         binding._output_arrays = []
@@ -52,6 +55,7 @@ class PhysicsBinding:
         self._standalone = self._core = self._runtime = self._prepare = None
         self.procedure = self.after_step = self.observables = self.contacts = None
         self._output_arrays = []
+        self._placement_mounts = []
         self._prepare_episode_reset = None
         self._prepared = None
         if hasattr(self, "world_mask"):
@@ -206,6 +210,30 @@ class PhysicsBinding:
         if not select_envs(selection, env_ids, mask, debug=self.debug):
             return False
         getattr(runtime, call)(state, control, worlds)
+        return True
+
+    def place_after_host_reset(self, env_ids=None, *, mask=None):
+        """Rebase ordinary mounted geometry after host joint writes and reset events."""
+        self.check_valid()
+        if self._standalone is not None or self._prepare_episode_reset is None:
+            return False
+        self.check_prepared()
+        if not select_envs(self.env_mask, env_ids, mask, debug=self.debug):
+            return False
+        for system, previous in self._placement_mounts:
+            wp.copy(previous, system.mount_pose)
+        self._prepare_episode_reset(self.world_mask)
+        for system, previous in self._placement_mounts:
+            system.place_after_host_reset(self.scene, self.env_mask, previous)
+        mounts = getattr(self._runtime, "mounts", None)
+        if mounts is not None:
+            mounts.reset(self.world_mask)
+            transition = getattr(self._runtime, "clear_selected_feedback", None)
+            if transition is not None:
+                transition(self.world_mask)
+            for group in mounts.groups:
+                for source in group.sources:
+                    source.zero(self.env_mask, "impulse", "moment")
         return True
 
     def reset_physics(self, env_ids=None, *, mask=None):
